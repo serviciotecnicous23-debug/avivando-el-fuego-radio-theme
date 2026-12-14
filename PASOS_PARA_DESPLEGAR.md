@@ -12,6 +12,12 @@ https://40.160.2.176.sslip.io/public/avivando_el_fuego
 - **dev/preview.html** — Banco de pruebas local: imita el DOM de AzuraCast para
   ver el tema sin tocar producción. Ábrelo con un servidor estático:
   `python -m http.server 8137` → http://127.0.0.1:8137/dev/preview.html
+- **dev/en-la-web.html** — (v20) La radio dentro de un marco, como en
+  ministerioavivandoelfuego.com/radio: barra de la web arriba, menú abajo, y el
+  saludo que contesta la web. Ahí se ve que la radio queda igual que en su página
+  (los cuatro botones) y qué abriría la web con «Juegos» y «Ministerio».
+  Con `?sinrespuesta=1` hace de web vieja (los botones hacen lo suyo):
+  http://localhost:8137/dev/en-la-web.html
 
 ## Cómo desplegar
 

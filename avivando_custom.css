@@ -283,12 +283,9 @@ img.album_art, .album-art img {
 /* ============================================================================
    v14 · La radio como app (teléfono primero)
    ========================================================================== */
-/* Dentro de la web del ministerio (iframe): la web ya pone menú e instalación;
-   queda "Compartir". Abierta como app instalada, no se ofrece instalarla otra vez. */
-html.af-embedded #af-cta-ministry,
-html.af-embedded #af-cta-games,
-html.af-embedded #af-cta-install,
-html.af-embedded #af-inst,
+/* v20 · Dentro de la web del ministerio (iframe en ministerioavivandoelfuego.com/radio) la
+   radio se ve IGUAL que en su página: los mismos cuatro botones (antes ahí solo quedaba
+   "Compartir"). Abierta como app instalada, no se ofrece instalarla otra vez. */
 html.af-standalone #af-cta-install { display: none !important; }
 
 /* botones del encabezado con ícono, del alto de un dedo */
@@ -447,11 +444,6 @@ html.af-games-open, html.af-games-open body { overflow: hidden !important; }
     font-size: 10.5px !important; letter-spacing: .6px !important;
   }
   #af-hero-actions svg { width: 20px; height: 20px; }
-  /* dentro de la web solo queda "Compartir": como píldora, centrado */
-  html.af-embedded #af-hero-actions { justify-content: center; }
-  html.af-embedded #af-hero-actions > * {
-    flex: 0 0 auto; flex-direction: row; min-height: 44px; padding: 0 18px !important; border-radius: 999px !important;
-  }
 }
 
 /* ============================================================================
