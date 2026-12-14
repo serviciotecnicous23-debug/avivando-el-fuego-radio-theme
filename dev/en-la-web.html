@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banco · la radio dentro de la web (v20)</title>
+<!--
+  Banco de pruebas de la v20: la radio (preview.html) dentro de un marco, como en
+  ministerioavivandoelfuego.com/radio (barra de la web arriba y menú abajo). Este marco
+  contesta el saludo de la radio igual que la web (RadioDock), así que «Juegos» y
+  «Ministerio» le piden abrir sus páginas: aquí solo se anota qué abriría la web.
+  Con ?sinrespuesta=1 no contesta (como una web vieja): los botones hacen lo suyo.
+  Se abre con el servidor «radio-tema»: http://localhost:8137/dev/en-la-web.html
+-->
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0b10; color: #fff; font: 14px system-ui, sans-serif; }
+  #barra { position: fixed; inset: 0 0 auto 0; height: 64px; display: flex; align-items: center; gap: 10px; padding: 0 16px; background: #111018; border-bottom: 1px solid #2a2735; }
+  #barra b { color: #fdba74; }
+  #abajo { position: fixed; inset: auto 0 0 0; height: 64px; display: flex; align-items: center; justify-content: space-around; background: #111018; border-top: 1px solid #2a2735; font-size: 12px; }
+  #marco { position: fixed; inset: 64px 0 64px 0; background: #08070a; }
+  #marco iframe { display: block; width: 100%; height: 100%; border: 0; }
+  #aviso { position: fixed; left: 12px; right: 12px; bottom: 76px; padding: 10px 12px; border-radius: 12px; background: #1f6f3a; display: none; }
+</style>
+</head>
+<body>
+<div id="barra"><b>Web del ministerio</b><span id="estado">esperando el saludo de la radio…</span></div>
+<div id="marco"><iframe id="radio" src="preview.html" title="Radio Avivando el Fuego"
+  allow="autoplay; fullscreen; web-share; clipboard-write"></iframe></div>
+<div id="abajo"><span>Inicio</span><span>Biblia</span><span>Radio</span><span>Juegos</span><span>Más</span></div>
+<div id="aviso" role="status"></div>
+<script>
+  // Lo mismo que hace la web (client/src/lib/radio-mensajes.ts y RadioDock.tsx).
+  var RUTAS = ['/juegos', '/bienvenida?desde=radio'];
+  var contesta = !/[?&]sinrespuesta=1/.test(location.search);
+  var marco = document.getElementById('radio');
+  var origen = new URL(marco.src, location.href).origin;
+  window.__mensajes = [];
+  window.addEventListener('message', function (e) {
+    if (e.source !== marco.contentWindow || e.origin !== origen) return;
+    var d = e.data; window.__mensajes.push(d);
+    if (!d || d.af !== 'radio') return;
+    if (d.tipo === 'hola') {
+      document.getElementById('estado').textContent = contesta ? 'la radio saludó y la web contestó' : 'la radio saludó (sin respuesta)';
+      if (contesta) marco.contentWindow.postMessage({ af: 'web', tipo: 'hola' }, origen);
+    } else if (d.tipo === 'ir' && RUTAS.indexOf(d.ruta) >= 0) {
+      var a = document.getElementById('aviso'); a.textContent = 'La web abriría ' + d.ruta + ' (la radio sigue sonando)'; a.style.display = 'block';
+      window.__abriria = d.ruta;
+    }
+  });
+</script>
+</body>
+</html>

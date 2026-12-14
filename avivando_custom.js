@@ -1,5 +1,11 @@
 /* ============================================================================
-   AVIVANDO EL FUEGO — Tema AzuraCast (público) · v19.1
+   AVIVANDO EL FUEGO — Tema AzuraCast (público) · v20
+   v20 · dentro de la web del ministerio (ministerioavivandoelfuego.com/radio) la radio se
+   ve IGUAL que en su página: los mismos cuatro botones (antes ahí solo quedaba
+   "Compartir"). La radio saluda a la web y, si la web contesta, "Juegos" y "Ministerio"
+   abren esas páginas en la propia web sin cortar la radio; "Instalar app" abre esta
+   página aparte con la guía ya abierta (#instalar), porque dentro de un marco el teléfono
+   instalaría la web y no la radio.
    v19.1 · «Ahora suena» siempre con los datos limpios: AzuraCast los vuelve a escribir
    con cada canción (título en bruto y una sola carátula) y el tema los repone al instante.
    v19 · la radio que no se rinde y que se ve en el carro: suena en UN solo <audio>
@@ -48,6 +54,11 @@
     // En cualquier otra dirección, "Juegos" lleva aquí con el panel abierto.
     radioUrl: 'https://radio.ministerioavivandoelfuego.com/public/avivando_el_fuego',
     officialHost: 'radio.ministerioavivandoelfuego.com',
+    // v20 · La web del ministerio, que muestra esta página dentro de /radio, y las páginas suyas
+    // que abren "Juegos" y "Ministerio" cuando la radio está ahí dentro.
+    webOrigin: 'https://ministerioavivandoelfuego.com',
+    webGames: '/juegos',
+    webMinistry: '/bienvenida?desde=radio',
     shortcode: 'avivando_el_fuego',
     // v19 · los servidores de la señal, en orden (el de esta página primero; el otro, de respaldo).
     servers: ['https://radio.ministerioavivandoelfuego.com', 'https://40.160.2.176.sslip.io'],
@@ -66,6 +77,13 @@
     CFG.gamesUrl = 'http://localhost:5073/juegos?incrustado=radio';
     CFG.radioUrl = 'http://localhost:' + (location.port || '8137') + '/dev/preview.html';
     CFG.officialHost = 'localhost';
+    // v20 · la web local que tiene a la radio dentro (en cualquier puerto de localhost)
+    CFG.webOrigin = (function () {
+      var o = '';
+      try { var a = location.ancestorOrigins; if (a && a.length) o = a[0]; } catch (e) {}
+      if (!o) { try { o = new URL(document.referrer).origin; } catch (e) {} }
+      return /^http:\/\/(([a-z0-9-]+\.)?localhost|127\.0\.0\.1)(:\d+)?$/.test(o) ? o : 'http://localhost:5073';
+    })();
   }
 
   window.addEventListener('beforeinstallprompt', function (e) {
@@ -80,14 +98,32 @@
   // visualizador ni botón de instalar, para que el formulario quede a la vista.
   var ACCOUNT_PAGE = /^\/(login|forgot|recover|setup|register)(\/|$)/.test(location.pathname);
   if (ACCOUNT_PAGE) document.documentElement.classList.add('af-account');
-  // Dentro de la web del ministerio (iframe en ministerioavivandoelfuego.com/radio):
-  // la web ya pone su menú y su propia instalación, así que aquí sobran "Sitio del
-  // Ministerio" y los botones de instalar (instalar tampoco funciona dentro de un iframe).
+  // Dentro de un marco (la web del ministerio la muestra en ministerioavivandoelfuego.com/radio).
+  // v20 · Ahí la radio se ve igual que aquí; solo cambia a dónde llevan algunos botones (en bind()).
   var EMBEDDED = (function () { try { return window.self !== window.top; } catch (e) { return true; } })();
   if (EMBEDDED) document.documentElement.classList.add('af-embedded');
-  // Abierta como app instalada: no se ofrece instalarla otra vez.
-  var STANDALONE = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  // Abierta como app instalada: no se ofrece instalarla otra vez. Dentro de un marco no cuenta:
+  // si la web está instalada como app, la radio de adentro sigue sin estarlo.
+  var STANDALONE = !EMBEDDED && ((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true);
   if (STANDALONE) document.documentElement.classList.add('af-standalone');
+  // v20 · ¿Es la web del ministerio la que tiene a la radio dentro? La radio la saluda y la web
+  // contesta. Solo si contesta, "Juegos" y "Ministerio" le piden a la web que abra esas páginas
+  // (la radio sigue sonando debajo); si no (otra página, o una web sin este cambio), hacen lo suyo.
+  var EN_LA_WEB = false;
+  if (EMBEDDED) {
+    window.addEventListener('message', function (e) {
+      if (e.source !== window.parent || e.origin !== CFG.webOrigin) return;
+      var d = e.data;
+      if (d && d.af === 'web' && d.tipo === 'hola') EN_LA_WEB = true;
+    });
+    try { window.parent.postMessage({ af: 'radio', tipo: 'hola' }, CFG.webOrigin); } catch (e) {}
+  }
+  function irEnLaWeb(ruta) {
+    if (!EN_LA_WEB) return false;
+    try { window.parent.postMessage({ af: 'radio', tipo: 'ir', ruta: ruta }, CFG.webOrigin); return true; } catch (e) { return false; }
+  }
+  // Abre una dirección en otra pestaña: desde un marco, sin sacar a nadie de la página de afuera.
+  function abrirAparte(url) { try { window.open(url, '_blank', 'noopener'); } catch (e) {} }
   // Barra del teléfono morada (AzuraCast trae azul) y título sin "AzuraCast".
   (function () {
     var meta = document.querySelector('meta[name="theme-color"]');
@@ -703,6 +739,11 @@
       try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
       Games.open();
     }
+    // v20 · llegada con #instalar ("Instalar app" de la radio dentro de la web): la guía ya abierta.
+    if (!EMBEDDED && location.hash === '#instalar') {
+      try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
+      if (!STANDALONE) openOverlay('af-inst');
+    }
   }
 
   function readNP() { function txt(s) { var n = document.querySelector(s); return n ? (n.innerText || '').trim() : ''; } var img = document.querySelector('img.album_art'); return { title: txt('.now-playing-title'), artist: txt('.now-playing-artist'), art: img ? img.src : '' }; }
@@ -718,9 +759,13 @@
   function bind() {
     document.addEventListener('click', function (e) {
       var art = e.target.closest && e.target.closest('a.album-art'); if (art) { e.preventDefault(); openOverlay('af-np'); return; }
-      if (e.target.closest && e.target.closest('#af-cta-install')) { e.preventDefault(); openInstall(); return; }
+      // v20 · Dentro de un marco, "Instalar app" abre esta página aparte con la guía: ahí sí se instala la radio.
+      if (e.target.closest && e.target.closest('#af-cta-install')) { e.preventDefault(); if (EMBEDDED) { abrirAparte(CFG.radioUrl + '#instalar'); return; } openInstall(); return; }
       if (e.target.closest && e.target.closest('#af-cta-share')) { e.preventDefault(); share(); return; }
-      if (e.target.closest && e.target.closest('#af-cta-games')) { e.preventDefault(); Games.open(); return; }
+      // v20 · En la web, sus juegos (la radio sigue sonando); en otro marco, la radio aparte con el panel abierto.
+      if (e.target.closest && e.target.closest('#af-cta-games')) { e.preventDefault(); if (irEnLaWeb(CFG.webGames)) return; if (EMBEDDED) { abrirAparte(CFG.radioUrl + '#juegos'); return; } Games.open(); return; }
+      // v20 · En la web, la bienvenida se abre ahí mismo; si no, el enlace abre otra pestaña como siempre.
+      if (e.target.closest && e.target.closest('#af-cta-ministry') && irEnLaWeb(CFG.webMinistry)) { e.preventDefault(); return; }
       if (e.target.closest && e.target.closest('#af-games-x')) { e.preventDefault(); Games.close(true); return; }
       if (e.target.closest && e.target.closest('#af-games-play')) { e.preventDefault(); var pb = document.querySelector('.radio-control-play-button'); if (pb) pb.click(); setTimeout(Games.sync, 250); return; }
       if (e.target.closest && e.target.closest('#af-timer-chip')) { e.preventDefault(); var cancel = document.getElementById('af-timer-cancel'); if (cancel) cancel.hidden = !Timer.end; openOverlay('af-timer'); return; }
