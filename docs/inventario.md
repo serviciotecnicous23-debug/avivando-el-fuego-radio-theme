@@ -1,7 +1,7 @@
 # Inventario de la radio · 29 de diciembre de 2026
 
 ## Hecho
-- **Transmitir en vivo**: la Cabina, para teléfono y computadora (v21).
+- **Transmitir en vivo**: la Cabina, para teléfono y computadora (v21), completa desde la v26: micrófono, canciones de la radio y del equipo en una fila, separadores con un toque y lo que ven los oyentes.
 - **Página de la radio**: letras de fuego que no dependen de nadie, tarjeta, programación, historial y temporizador (v22). Siempre en español.
 - **«En vivo ahora»** en la página de la radio, con el programa y quién habla.
 - **Reconexión sola**, pantalla bloqueada, CarPlay y Android Auto (v19).

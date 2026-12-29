@@ -1,4 +1,4 @@
-# Avivando el Fuego · Tema de la radio (AzuraCast) · v25
+# Avivando el Fuego · Tema de la radio (AzuraCast) · v26
 
 Radio: https://radio.ministerioavivandoelfuego.com/public/avivando_el_fuego
 Cabina para transmitir: https://radio.ministerioavivandoelfuego.com/public/avivando_el_fuego/dj
@@ -37,6 +37,17 @@ Para volver atrás: pegar los dos archivos de la versión anterior (están en el
 - **La radio mira sola si hay versión nueva** al volver a ella, y se recarga si no está sonando.
 - **Identidad**: violetas `#13062a #2d1147 #4a2070`, fuego `#cc1100 #ff4500 #ff8800`, dorados `#ffaa00 #ffd76a`.
   Siempre oscura.
+
+## La cabina completa (v26)
+
+`/public/avivando_el_fuego/dj`. En el teléfono, cuatro partes con botones abajo (Micrófono, Música, Separadores, Programa); en la computadora, todo a la vista.
+
+- **Micrófono** (`cabina.js`): en la computadora se pide siempre por su identificación (v25); «el del equipo» es un apodo y Edge puede entregar otro.
+- **Música y separadores** (`mesa.js`): las canciones salen de `/api/station/avivando_el_fuego/files` y suenan desde `…/file/<id>/play`. Solo las da a quien tiene la sesión del panel abierta en ese navegador; si no, se le pide entrar (en otra pestaña) y al volver aparecen. No se guarda ninguna clave.
+- La fila, los separadores elegidos y los volúmenes se recuerdan en `af:cabina` de ese navegador.
+- Los oyentes ven el nombre de la canción cuando el micrófono está apagado; al volver a hablar, el del programa.
+- «Oír antes» va directo a los audífonos: nunca pasa por la mezcla que recibe la emisora.
+- Pruebas: `node dev/banco.mjs` da una emisora de mentira con canciones (`/_control?panel=0` cierra la sesión del panel).
 
 ## La señal y los navegadores (v23)
 

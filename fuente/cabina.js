@@ -9,6 +9,8 @@
    recordarla es cosa del administrador de contraseñas del navegador.
    ========================================================================== */
 
+import { montarMesa, PARTE_MUSICA, PARTE_SEPARADORES, PARTE_BIBLIOTECA } from './mesa.js';
+
 const MIME = 'audio/webm;codecs=opus';
 const ESPERAS = [1000, 2000, 4000, 8000, 15000];   // reconexión: la última se repite
 const RENDIRSE = 10 * 60 * 1000;                    // tras 10 min sin poder volver, se da por terminada
@@ -24,20 +26,32 @@ const I = {
   sigue: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5.500v13l9-6.500zM16 5h2.600v14H16z"/></svg>',
   quitar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   ojo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/></svg>',
-  gente: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2.800" y="13.500" width="4.400" height="6.500" rx="2"/><rect x="16.800" y="13.500" width="4.400" height="6.500" rx="2"/></svg>'
+  gente: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2.800" y="13.500" width="4.400" height="6.500" rx="2"/><rect x="16.800" y="13.500" width="4.400" height="6.500" rx="2"/></svg>',
+  nota: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5.500l10-2V16"/><circle cx="6.300" cy="18" r="2.700"/><circle cx="16.300" cy="16" r="2.700"/></svg>',
+  rayo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.500L4.500 13.500H11l-1 8 8.500-11H12z"/></svg>',
+  hojita: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8.500L19 7.500V21H6zM14 3v5h5M9 12.500h7M9 16.500h5"/></svg>',
+  lupa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/></svg>',
+  mas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  bien: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>',
+  mango: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg>',
+  repite: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11V9.500A3.500 3.500 0 0 1 7.500 6H18M15 3l3 3-3 3M20 13v1.500a3.500 3.500 0 0 1-3.500 3.500H6M9 21l-3-3 3-3"/></svg>',
+  bocina: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg>',
+  baja: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6v12M9.700 9v9M14.300 12.500V18M19 15.500V18"/></svg>'
 };
 
 const reloj = (s) => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ':' : '') + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0'); };
 const megas = (b) => (b / 1048576 < 10 ? (b / 1048576).toFixed(1).replace('.', ',') : Math.round(b / 1048576)) + ' MB';
 
 const PLANTILLA = (letras, CFG) => `
-<div id="cb" data-fase="lista">
+<div id="cb" data-fase="lista" data-vista="mic">
   <header class="cb-alto">
     <a class="cb-redondo" href="/public/${CFG.shortcode}" aria-label="Volver a la radio">${I.atras}</a>
     <div class="cb-marca">${letras}<h1>Cabina</h1></div>
-    <button class="cb-pastilla" type="button" data-hoja="ayuda">Ayuda</button>
+    <span class="cb-hora" id="cb-hora"></span>
+    <button class="cb-pastilla" type="button" data-hoja="ayuda" aria-label="Ayuda"><span>Ayuda</span><b>?</b></button>
   </header>
   <div class="cb-cuerpo">
+    <div class="cb-izq">
     <section class="cb-frente" aria-label="Estado y micrófono">
       <div class="cb-estado">
         <p class="cb-luz" role="status"><i></i><b id="cb-luz">Fuera del aire</b></p>
@@ -50,27 +64,50 @@ const PLANTILLA = (letras, CFG) => `
         <button id="cb-mic" type="button"><span class="cb-i"></span><b>Probar micrófono</b></button>
       </div>
       <p class="cb-dice" id="cb-dice" role="status">Toca el micrófono para probarlo. Esto todavía no sale al aire.</p>
+      <div class="cb-nivel" aria-hidden="true"><i id="cb-nivel"></i></div>
       <div class="cb-prueba" id="cb-prueba" hidden>
         <button class="cb-suave" type="button" id="cb-grabarme">Grabar 6 segundos y oírme</button>
         <button class="cb-suave" type="button" id="cb-oirme" aria-pressed="false">Oírme en los audífonos</button>
       </div>
+      <div class="cb-listos" id="cb-listos" role="group" aria-label="Lo que hace falta para salir">
+        <button type="button" data-ir="mic">Micrófono</button><button type="button" data-ir="titulo">Programa</button><button type="button" data-ir="clave">Clave</button>
+      </div>
       <div class="cb-barra">
         <p class="cb-falta" id="cb-falta" role="alert" hidden></p>
         <button id="cb-aire" type="button"><b>Salir al aire</b><small>Te escucharán en toda la radio</small></button>
+        <nav class="cb-vistas" aria-label="Partes de la cabina">
+          <button type="button" data-ver="mic" aria-current="page">${I.mic}Micrófono</button>
+          <button type="button" data-ver="musica">${I.nota}Música</button>
+          <button type="button" data-ver="separadores">${I.rayo}Separadores</button>
+          <button type="button" data-ver="programa">${I.hojita}Programa</button>
+        </nav>
       </div>
     </section>
-    <div class="cb-pasos">
-      <div class="cb-col">
-      <section class="cb-tarjeta" id="cb-p-programa">
-        <h2><i>1</i>Tu programa</h2>
+    <section class="cb-tarjeta" id="cb-p-mic" data-parte="mic">
+      <h2><i class="cb-nota-i">${I.mic}</i>Micrófono</h2>
+      <label>Cuál uso<select id="cb-cual"><option value="">El de este equipo</option></select></label>
+      <div class="cb-dos" role="group" aria-label="Qué va a sonar">
+        <button type="button" data-modo="voz">Voz<small>Limpia el ruido</small></button>
+        <button type="button" data-modo="mesa">Culto o música<small>Sonido natural</small></button>
+      </div>
+      <label>Volumen del micrófono<input id="cb-vol" type="range" min="0" max="200" step="5" value="100"></label>
+    </section>
+    </div>
+${PARTE_MUSICA(I)}
+    <div class="cb-der">
+${PARTE_SEPARADORES(I)}
+    </div>
+    <div class="cb-prog">
+      <section class="cb-tarjeta" id="cb-p-programa" data-parte="programa">
+        <h2><i class="cb-nota-i">${I.hojita}</i>Tu programa</h2>
         <label>Nombre del programa<input id="cb-titulo" type="text" maxlength="80" autocomplete="off" placeholder="Culto de oración"></label>
         <label>Quién habla<input id="cb-habla" type="text" maxlength="60" autocomplete="off" placeholder="Pastor Luis"></label>
         <div class="cb-fichas" id="cb-recientes" hidden></div>
         <button class="cb-suave" type="button" id="cb-cambiar" hidden>Cambiar lo que ven los oyentes</button>
         <p class="cb-nota">Es lo que se lee en la radio, en el carro y en la pantalla del teléfono.</p>
       </section>
-      <section class="cb-tarjeta" id="cb-p-entrada">
-        <h2><i>2</i>Tu clave de locutor<span class="cb-bien" id="cb-entrada-bien" hidden>Lista</span></h2>
+      <section class="cb-tarjeta" id="cb-p-entrada" data-parte="programa">
+        <h2><i class="cb-nota-i">${I.ojo}</i>Tu clave de locutor<span class="cb-bien" id="cb-entrada-bien" hidden>Lista</span></h2>
         <form id="cb-entrada" novalidate>
           <label>Usuario de locutor<input id="cb-usuario" name="username" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off"></label>
           <label>Clave de locutor<span class="cb-clave"><input id="cb-clave" name="password" type="password" autocomplete="new-password"><button type="button" id="cb-ver" aria-label="Mostrar la clave" aria-pressed="false">${I.ojo}</button></span></label>
@@ -79,36 +116,16 @@ const PLANTILLA = (letras, CFG) => `
         <p class="cb-aviso" id="cb-entrada-dice" role="status" hidden></p>
         <p class="cb-nota"><b>No es la clave del panel.</b> Comprobarla no sale al aire. <button type="button" class="cb-enlace" data-hoja="clave">¿No la tienes?</button></p>
       </section>
-      </div>
-      <div class="cb-col">
-      <section class="cb-tarjeta" id="cb-p-mic">
-        <h2><i>3</i>Micrófono</h2>
-        <label>Cuál uso<select id="cb-cual"><option value="">El de este equipo</option></select></label>
-        <div class="cb-dos" role="group" aria-label="Qué va a sonar">
-          <button type="button" data-modo="voz">Voz<small>Limpia el ruido</small></button>
-          <button type="button" data-modo="mesa">Culto o música<small>Sonido natural</small></button>
-        </div>
-        <label>Volumen del micrófono<input id="cb-vol" type="range" min="0" max="200" step="5" value="100"></label>
-      </section>
-      <section class="cb-tarjeta" id="cb-p-musica">
-        <h2><i class="cb-nota-i">♪</i>Música de fondo<span class="cb-opcional">Si quieres</span></h2>
-        <label class="cb-suave cb-archivo">Agregar canciones de este equipo<input id="cb-archivos" type="file" accept="audio/*" multiple></label>
-        <div id="cb-mesa" hidden>
-          <div class="cb-toca"><button type="button" class="cb-redondo" id="cb-m-play" aria-label="Tocar">${I.play}</button><p id="cb-m-que"></p><button type="button" class="cb-redondo" id="cb-m-sigue" aria-label="La siguiente">${I.sigue}</button></div>
-          <label>Volumen de la música<input id="cb-m-vol" type="range" min="0" max="100" step="2" value="60"></label>
-          <label class="cb-si"><input id="cb-m-baja" type="checkbox" checked><span>Bajarla sola cuando hablo</span></label>
-          <ol id="cb-lista"></ol>
-        </div>
-      </section>
-      <section class="cb-tarjeta" id="cb-p-mas">
-        <h2><i class="cb-nota-i">＋</i>Más opciones</h2>
+      <section class="cb-tarjeta" id="cb-p-mas" data-parte="programa">
+        <h2><i class="cb-nota-i">${I.mas}</i>Más opciones</h2>
         <label class="cb-si"><input id="cb-copia" type="checkbox" checked><span>Guardar una copia del programa en este equipo</span></label>
+        <label class="cb-si"><input id="cb-anuncia" type="checkbox" checked><span>Mostrar la canción a los oyentes cuando mi micrófono está apagado</span></label>
         <label>Calidad del envío<select id="cb-kbps"><option value="64">Ligera · para internet lento</option><option value="128" selected>Normal</option><option value="192">Alta · con buen internet</option></select></label>
         <p class="cb-nota"><button type="button" class="cb-enlace" data-hoja="programas">Transmitir con otro programa</button> · <a class="cb-enlace" href="?original=1">Mesa original de AzuraCast</a></p>
       </section>
-      </div>
     </div>
   </div>
+${PARTE_BIBLIOTECA(I)}
   <div class="cb-hoja" id="cb-hoja" hidden role="dialog" aria-modal="true" aria-labelledby="cb-hoja-t"><div class="cb-papel"><h2 id="cb-hoja-t"></h2><div id="cb-hoja-c"></div><div class="cb-botones" id="cb-hoja-b"></div></div></div>
 </div>`;
 
@@ -119,6 +136,12 @@ const HOJAS = (CFG) => ({
     <li><b>Pon tu clave de locutor</b> y compruébala. Si el navegador ofrece guardarla, dile que sí.</li>
     <li><b>Toca «Salir al aire».</b> La música de la radio se quita sola y entras tú.</li>
     <li><b>Al acabar, toca «Terminar».</b> La radio sigue sola con su programación.</li></ol>
+    <h3>Música y separadores</h3><ul class="cb-lista">
+    <li>En <b>Música</b>, agrega canciones de la radio o de tu equipo. Arrastra las tres rayas para cambiar el orden y toca una para que suene ya.</li>
+    <li>Los <b>separadores</b> suenan al tocarlos, encima de la música. Con «Elegir» pones los que quieras a mano.</li>
+    <li>Fuera del aire solo lo oyes tú: prueba con confianza.</li>
+    <li>Si apagas tu micrófono mientras suena una canción, los oyentes ven el nombre de la canción.</li>
+    <li>En la computadora: <b>Espacio</b> toca o pausa la música, del <b>1</b> al <b>9</b> suenan los separadores y <b>M</b> apaga tu micrófono.</li></ul>
     <h3>Para que salga bien</h3><ul class="cb-lista">
     <li>Usa audífonos y no dejes la radio sonando cerca: se oiría doble.</li>
     <li>Los oyentes te escuchan entre 10 y 20 segundos después. Es normal.</li>
@@ -154,7 +177,7 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   /* ======================================================================
      EL SONIDO: micrófono + música → mezcla → límite para que no sature → emisora
      ====================================================================== */
-  let ctx = null, maestro, limite, salida, ganMic, grave, pareja, llave, anMic, oido, ganMus, agacha, anFuego;
+  let ctx = null, maestro, limite, salida, ganMic, grave, pareja, llave, anMic, oido, anSal, anFuego;
   let flujo = null, nodoMic = null, abriendo = false, oida = false;
   // v23 · Un micrófono de verdad siempre trae algo de ruido; el de un programa sin usar (Iriun…) da cero absoluto.
   // Solo se recuerda el que ya dio sonido, y si el abierto da cero se busca solo otro que sí.
@@ -178,7 +201,8 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
       ganMic.connect(anMic); ganMic.connect(anFuego);
       llave.connect(maestro); llave.connect(oido); oido.connect(ctx.destination);
       cadena();
-      ganMus = G(0.6); agacha = G(1); ganMus.connect(agacha); agacha.connect(maestro); agacha.connect(ctx.destination);
+      anSal = ctx.createAnalyser(); anSal.fftSize = 512; limite.connect(anSal);   // lo que de verdad sale
+      mesa.conectar({ ctx, maestro, G });
       // Un silencio de fondo: la emisora siempre recibe algo, aunque el micrófono esté apagado.
       const nada = ctx.createConstantSource(); nada.offset.value = 0; nada.connect(maestro); nada.start();
     }
@@ -280,11 +304,14 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   }
 
   /* ---------------- escuchar el nivel: lo que se dice y bajar la música ---------------- */
-  let pico = -99, silencioDesde = 0, fuerte = 0, hablando = 0, ultimoDicho = 0;
+  let revive = 0, pico = -99, silencioDesde = 0, fuerte = 0, hablando = 0, ultimoDicho = 0;
   const db = () => { anMic.getFloatTimeDomainData(muestras); let s = 0, p = 0; for (const v of muestras) { s += v * v; const a = Math.abs(v); if (a > p) p = a; } if (p > 0.985) fuerte = Date.now(); return 10 * Math.log10(s / muestras.length + 1e-10); };
   setInterval(() => {
-    if (!ctx || !flujo) return;
-    const ahora = Date.now(), n = db();
+    if (!ctx) return; const ahora = Date.now();
+    // Una llamada o un cambio de bocina pueden detener el sonido: al aire se vuelve a encender solo.
+    if (fase !== 'lista' && ctx.state !== 'running' && ahora - revive > 1200) { revive = ahora; ctx.resume().catch(() => {}); decir('El sonido se detuvo. Lo estoy encendiendo otra vez…', 'mal'); }
+    if (!flujo) { mesa.nivelar(false); return; }
+    const n = db();
     anCrudo.getFloatTimeDomainData(muestras);
     for (const v of muestras) if (v > 1e-5 || v < -1e-5) { if (!conSenal && O.microfono !== mic) { O.microfono = mic; recordar(); } conSenal = ahora; break; }
     const cero = ahora - Math.max(conSenal, abiertoEn);
@@ -292,7 +319,7 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
     pico = Math.max(pico - 1.1, n);
     if (n > -52) silencioDesde = ahora;
     if (n > -38) { hablando = ahora; oida = true; }
-    if (musica.audio && O.baja !== false) suave(agacha, !mudo && ahora - hablando < 900 ? 0.18 : 1, !mudo && ahora - hablando < 900 ? 0.09 : 0.5);
+    mesa.nivelar(!mudo && ahora - hablando < 900);
     if (grabando || abriendo || buscando || ahora - ultimoDicho < 700) return;
     ultimoDicho = ahora;
     if (mudo) decir(ahora - hablando < 600 && fase !== 'lista' ? 'Estás hablando con el micrófono apagado: no te oyen.' : 'Micrófono apagado. Tócalo para que te oigan.', 'ojo');
@@ -307,7 +334,7 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
 
   /* ---------------- el fuego alrededor del micrófono ---------------- */
   const lienzo = $('fuego'), pl = lienzo.getContext('2d'), espectro = new Uint8Array(128), quieto = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let lado = 0, previo = 0; const alturas = new Float32Array(72);
+  let lado = 0, previo = 0, sube = 0; const barra = $('nivel'), alturas = new Float32Array(72);
   function medir() { const r = lienzo.clientWidth || 260, d = Math.min(window.devicePixelRatio || 1, 2); lado = r; lienzo.width = lienzo.height = Math.round(r * d); pl.setTransform(d, 0, 0, d, 0, 0); }
   function dibujar(t) {
     requestAnimationFrame(dibujar);
@@ -326,6 +353,7 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
       pl.strokeStyle = mudo ? 'rgba(180,160,200,.35)' : `hsla(${8 + alturas[i] * 42},100%,${46 + alturas[i] * 24}%,${vivo ? 0.95 : 0.4})`;
       pl.lineWidth = lado * 0.0135; pl.beginPath(); pl.moveTo(c + x * r, c + y * r); pl.lineTo(c + x * (r + h), c + y * (r + h)); pl.stroke();
     }
+    if (ctx) { anSal.getFloatTimeDomainData(muestras); let p = 0; for (let k = 0; k < 512; k++) { const a = Math.abs(muestras[k]); if (a > p) p = a; } sube = Math.max(p, sube * 0.9); barra.style.transform = `scaleX(${Math.min(1, Math.pow(sube, 0.6)).toFixed(3)})`; }
     if (aire) { const p = 0.5 + 0.5 * Math.sin(t / 420); pl.strokeStyle = `rgba(255,70,20,${0.25 + p * 0.35})`; pl.lineWidth = 2; pl.beginPath(); pl.arc(c, c, r - 5, 0, 7); pl.stroke(); }
   }
   requestAnimationFrame(dibujar);
@@ -410,7 +438,7 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   }
   let cuentaT = 0;
   function contar() {
-    let q = 3; fase = 'conectando'; pintar(); window.scrollTo(0, 0);
+    let q = 3; fase = 'conectando'; mesa.cerrar(); ver('mic'); pintar(); window.scrollTo(0, 0);
     hoja('Sales al aire en', '<p class="cb-cuenta" id="cb-cuenta">3</p><p>Respira. En cuanto llegue a cero te escuchan.</p>', [['Todavía no', () => { clearTimeout(cuentaT); fase = 'lista'; cerrarHoja(); pintar(); }]]);
     const paso = () => { const n = $('cuenta'); if (n) n.textContent = q; if (q-- > 0) { cuentaT = setTimeout(paso, 1000); return; } focoAntes = $('mic'); cerrarHoja(); cred = leerClave(); desde = 0; intento = 0; cortadoEn = 0; maximo = 0; confirmada = false; entrar(); };
     paso();
@@ -461,13 +489,13 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
 
   function pedirTerminar() {
     if (fase === 'conectando') { terminada(''); return; }
-    hoja('¿Terminar la transmisión?', '<p>La radio sigue sola con su programación.</p>', [['Seguir al aire', cerrarHoja], ['Sí, terminar', () => { cerrarHoja(); terminada('fin'); }, 'fuerte']]);
+    hoja('¿Terminar la transmisión?', '<p>La radio sigue sola con su programación.</p>', [['Seguir al aire', cerrarHoja], ['Sí, terminar', () => { cerrarHoja(); suave(maestro, 0, 0.25); setTimeout(() => { terminada('fin'); suave(maestro, 1); }, 900); }, 'fuerte']]);
   }
   function terminada(porque) {
     clearTimeout(reintentoT); clearTimeout(cuentaT); reintentoT = 0;
     const duro = desde ? (Date.now() - desde) / 1000 : 0, yo = con; con = null; cred = null;
     if (yo) { yo.fin = true; if (yo.rec && yo.rec.state !== 'inactive') { try { yo.rec.stop(); } catch (e) {} } try { yo.ws.close(1000); } catch (e) {} }
-    fase = 'lista'; desde = 0; mudo = false; if (ctx) suave(llave, 1);
+    fase = 'lista'; desde = 0; mudo = false; if (ctx) suave(llave, 1); if (duro) mesa.callar();
     if (candado) { candado.release().catch(() => {}); candado = null; }
     const copia = cerrarCopia();
     try { if (history.state && history.state.afCabina) history.back(); } catch (e) {}
@@ -482,10 +510,16 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   }
 
   /* ---------------- lo que ven los oyentes ---------------- */
+  let anunciado = null, visto = '', vistoT = 0;
+  const mandar = (d) => { visto = d.title + '|' + d.artist; vistoT = 0; if (con && con.ws && con.ws.readyState === 1) con.ws.send(JSON.stringify({ type: 'metadata', data: d })); };
   function mandarDatos() {
     const t = $('titulo').value.trim(), h = $('habla').value.trim();
-    O.titulo = t; O.habla = h; recordar();
-    if (con && con.ws && con.ws.readyState === 1) con.ws.send(JSON.stringify({ type: 'metadata', data: { title: t || 'En vivo', artist: h || CFG.station } }));
+    O.titulo = t; O.habla = h; recordar(); anunciado = { title: t || 'En vivo', artist: h || CFG.station }; mandar(anunciado);
+  }
+  /** Con el micrófono apagado y una canción sonando, los oyentes ven la canción; al volver a hablar, el programa. */
+  function revisarDatos() {
+    if (fase !== 'aire' || !anunciado) return; const m = O.anuncia !== false && mudo && mesa.cancion(), d = m ? { title: m.t, artist: m.f ? CFG.station : m.a || CFG.station } : anunciado;
+    if (d.title + '|' + d.artist === visto) vistoT = 0; else if (!vistoT) vistoT = Date.now(); else if (Date.now() - vistoT > 1400) mandar(d);
   }
   function recordarPrograma() {
     const t = $('titulo').value.trim(), h = $('habla').value.trim(); if (!t) return;
@@ -512,11 +546,11 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   }
 
   /* ---------------- qué dice la emisora ---------------- */
-  let miraT = 0;
+  let miraT = 0, npEn = 0;
   function mirarEmisora() {
     clearTimeout(miraT);
     return fetch('/api/nowplaying/' + CFG.shortcode, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => {
-      np = d; const n = (d.listeners && d.listeners.current) || 0, vivo = !!(d.live && d.live.is_live);
+      np = d; npEn = Date.now(); const n = (d.listeners && d.listeners.current) || 0, vivo = !!(d.live && d.live.is_live);
       if (fase === 'aire') { maximo = Math.max(maximo, n); if (vivo) confirmada = true; }
       $('oyentes').innerHTML = I.gente + ' ' + n + (n === 1 ? ' oyente' : ' oyentes'); $('oyentes').hidden = false;
       pintarSuena();
@@ -529,37 +563,21 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
     else if (fase === 'conectando') l.textContent = 'Entrando a la emisora…';
     else if (!np) l.textContent = navigator.onLine === false ? 'Este equipo está sin internet.' : 'No se pudo consultar la emisora. Reintentando…';
     else if (np.live && np.live.is_live) l.textContent = 'Ahora mismo hay alguien al aire: ' + (limpiarTitulo(s && s.title) || 'programa en vivo');
-    else l.textContent = 'Suena ' + (limpiarTitulo(s && s.title) || 'la programación');
+    else {
+      const q = Math.round((np.now_playing && np.now_playing.remaining || 0) - (Date.now() - npEn) / 1000);
+      poner(l, 'En la radio suena ' + (limpiarTitulo(s && s.title) || 'la programación') + (q > 0 ? ' · le quedan ' + Math.floor(q / 60) + ':' + String(q % 60).padStart(2, '0') : ''));
+    }
   }
 
   /* ---------------- la pantalla encendida y no irse sin querer ---------------- */
   async function despierta() { try { if (navigator.wakeLock && fase !== 'lista' && !candado) { candado = await navigator.wakeLock.request('screen'); candado.addEventListener('release', () => { candado = null; }); } } catch (e) {} }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { despierta(); if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); if (fase === 'lista') mirarEmisora(); } });
   window.addEventListener('beforeunload', (e) => { if (fase === 'aire' || fase === 'volviendo') { e.preventDefault(); e.returnValue = ''; } });
-  window.addEventListener('popstate', () => { if (fase === 'aire' || fase === 'volviendo') { try { history.pushState({ afCabina: 1 }, ''); } catch (e) {} pedirTerminar(); } });
+  window.addEventListener('popstate', () => { if (mesa.atras()) return; if (fase === 'aire' || fase === 'volviendo') { try { history.pushState({ afCabina: 1 }, ''); } catch (e) {} pedirTerminar(); } });
 
-  /* ---------------- música de fondo ---------------- */
-  const musica = { audio: null, nodo: null, lista: [], i: -1 };
-  function agregar(archivos) { for (const f of archivos) musica.lista.push({ f, t: f.name.replace(/\.[^.]+$/, '') }); if (musica.i < 0 && musica.lista.length) musica.i = 0; pintarMusica(); }
-  function tocar(i) {
-    const m = musica.lista[i]; if (!m) return; motor(); musica.i = i;
-    if (!musica.audio) { const a = musica.audio = new Audio(); musica.nodo = ctx.createMediaElementSource(a); musica.nodo.connect(ganMus); a.onended = () => (musica.i + 1 < musica.lista.length ? tocar(musica.i + 1) : pintarMusica()); a.onplay = a.onpause = pintarMusica; a.onerror = () => { if (a.src) { $('m-que').textContent = 'Esa canción no se puede tocar aquí.'; } }; }
-    if (m.u !== musica.audio.src) { if (!m.u) m.u = URL.createObjectURL(m.f); musica.audio.src = m.u; }
-    musica.audio.play().catch(() => {}); pintarMusica();
-  }
-  function pintarMusica() {
-    const suena = musica.audio && !musica.audio.paused, a = musica.lista[musica.i];
-    $('mesa').hidden = !musica.lista.length; $('m-que').textContent = a ? a.t : '';
-    $('m-play').innerHTML = suena ? I.pausa : I.play; $('m-play').setAttribute('aria-label', suena ? 'Pausar la música' : 'Tocar la música');
-    const l = $('lista'); l.textContent = '';
-    musica.lista.forEach((m, i) => {
-      const li = document.createElement('li'), b = document.createElement('button'), q = document.createElement('button');
-      b.type = q.type = 'button'; b.textContent = m.t; b.className = i === musica.i ? 'on' : ''; b.onclick = () => tocar(i);
-      q.className = 'cb-x'; q.innerHTML = I.quitar; q.setAttribute('aria-label', 'Quitar ' + m.t);
-      q.onclick = () => { if (i === musica.i && musica.audio) musica.audio.pause(); if (m.u) URL.revokeObjectURL(m.u); musica.lista.splice(i, 1); if (musica.i >= i) musica.i = Math.min(Math.max(musica.i - (musica.i > i ? 1 : 0), 0), musica.lista.length - 1); pintarMusica(); };
-      li.append(b, q); l.appendChild(li);
-    });
-  }
+  /* ---------------- la música y los separadores (mesa.js) ---------------- */
+  const tapar = (si) => document.documentElement.classList.toggle('cb-tapado', si || !$('hoja').hidden);
+  const mesa = montarMesa({ $, I, CFG, O, recordar, motor, limpiarTitulo, movil, tapar, alAire: () => fase !== 'lista' });
 
   /* ======================================================================
      LA PANTALLA
@@ -567,9 +585,15 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   const poner = (e, t) => { if (e.textContent !== t) e.textContent = t; };
   function decir(t, tono) { const d = $('dice'); poner(d, t); d.dataset.tono = tono || ''; }
   function avisoClave(t, tono) { const d = $('entrada-dice'); d.hidden = !t; poner(d, t); d.dataset.tono = tono || ''; }
+  /* En el teléfono se ve una parte a la vez; en la computadora, todas. */
+  const PARTE = { mic: 'mic', cual: 'mic', titulo: 'programa', clave: 'programa', usuario: 'programa' };
+  function ver(v) {
+    if (cb.dataset.vista !== v) { cb.dataset.vista = v; cb.querySelectorAll('[data-ver]').forEach((b) => { if (b.dataset.ver === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); if (window.innerWidth < 900) window.scrollTo(0, 0); }
+    if (v === 'separadores') mesa.precargar();
+  }
   function faltar(t, campo) {
     const f = $('falta'); f.hidden = !t; poner(f, t);
-    if (campo) { const c = $(campo); c.scrollIntoView({ block: 'center', behavior: quieto ? 'auto' : 'smooth' }); setTimeout(() => c.focus({ preventScroll: true }), quieto ? 0 : 350); }
+    if (campo) { ver(PARTE[campo]); const c = $(campo); c.scrollIntoView({ block: 'center', behavior: quieto ? 'auto' : 'smooth' }); setTimeout(() => c.focus({ preventScroll: true }), quieto ? 0 : 350); }
   }
   let focoAntes = null;
   function hoja(titulo, html, botones) {
@@ -578,7 +602,7 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
     (botones || [['Entendido', cerrarHoja, 'fuerte']]).forEach(([t, fn, tipo]) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; x.className = tipo === 'fuerte' ? 'cb-fuerte' : 'cb-suave'; x.onclick = fn; b.appendChild(x); });
     $('hoja').hidden = false; document.documentElement.classList.add('cb-tapado'); b.lastChild.focus({ preventScroll: true });
   }
-  function cerrarHoja() { $('hoja').hidden = true; document.documentElement.classList.remove('cb-tapado'); if (focoAntes && focoAntes.focus) focoAntes.focus({ preventScroll: true }); }
+  function cerrarHoja() { $('hoja').hidden = true; document.documentElement.classList.toggle('cb-tapado', mesa.abierta()); if (focoAntes && focoAntes.focus) focoAntes.focus({ preventScroll: true }); }
 
   function pintar() {
     const aire = fase === 'aire', vivo = aire || fase === 'volviendo';
@@ -589,7 +613,8 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
     const m = $('mic'); m.querySelector('.cb-i').innerHTML = flujo && mudo ? I.micno : I.mic;
     const etiqueta = abriendo ? 'Abriendo…' : !flujo ? 'Probar micrófono' : vivo ? (mudo ? 'Encender' : 'Silenciar') : (mudo ? 'Encender' : 'Apagar');
     poner(m.querySelector('b'), etiqueta);
-    $('prueba').hidden = !flujo || fase !== 'lista';
+    $('prueba').hidden = !flujo || fase !== 'lista'; $('listos').hidden = fase !== 'lista';
+    poner($('m-donde'), vivo ? 'Sale al aire' : 'Fuera del aire solo la oyes tú'); $('m-donde').classList.toggle('cb-sale', vivo);
     if (!grabando) $('grabarme').textContent = repaso ? 'Parar la prueba' : 'Grabar 6 segundos y oírme';
     const a = $('aire'); a.classList.toggle('cb-fin', fase !== 'lista');
     poner(a.querySelector('b'), fase === 'lista' ? 'Salir al aire' : fase === 'conectando' ? 'Cancelar' : 'Terminar');
@@ -601,10 +626,18 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
     document.title = vivo ? '● AL AIRE · Cabina' : 'Cabina · Avivando el Fuego Radio';
   }
   setInterval(() => {
+    const h = new Date(); poner($('hora'), (h.getHours() % 12 || 12) + ':' + String(h.getMinutes()).padStart(2, '0') + (h.getHours() < 12 ? ' a. m.' : ' p. m.')); revisarDatos(); if (fase === 'lista') { pintarSuena(); listos(); }
     if (desde) poner($('reloj'), reloj((Date.now() - desde) / 1000));
     const s = $('senal'), atraso = con && con.ws ? con.ws.bufferedAmount : 0; s.hidden = fase !== 'aire';
     if (fase === 'aire') { const lento = atraso > O.kbps * 125 * 4; poner(s, lento ? 'Internet lento: puede cortarse' : 'Conexión buena'); s.dataset.tono = lento ? 'mal' : 'bien'; }
   }, 500);
+
+  /** Lo que ya está listo para salir al aire. */
+  function listos() {
+    let puesta = !!$('clave').value; try { puesta = puesta || $('clave').matches(':-webkit-autofill'); } catch (e) {}
+    const e = { mic: !!flujo && oida, titulo: !!$('titulo').value.trim(), clave: claveBien || (puesta && !!$('usuario').value.trim()) };
+    cb.querySelectorAll('[data-ir]').forEach((b) => { const si = String(e[b.dataset.ir]); if (b.dataset.si !== si) { b.dataset.si = si; b.setAttribute('aria-label', b.textContent + (e[b.dataset.ir] ? ': listo' : ': falta')); } });
+  }
 
   /* ---------------- los toques ---------------- */
   const apagar = () => { mudo = !mudo; suave(llave, mudo ? 0 : 1); ultimoDicho = 0; pintar(); };
@@ -627,20 +660,21 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   $('vol').oninput = (e) => { O.vol = Number(e.target.value); recordar(); if (ctx) suave(ganMic, O.vol / 100); };
   $('kbps').onchange = (e) => { O.kbps = Number(e.target.value); recordar(); };
   $('copia').onchange = (e) => { O.copia = e.target.checked; recordar(); };
-  $('archivos').onchange = (e) => { agregar(e.target.files); e.target.value = ''; };
-  $('m-play').onclick = () => { if (musica.audio && !musica.audio.paused) musica.audio.pause(); else tocar(Math.max(musica.i, 0)); };
-  $('m-sigue').onclick = () => tocar((musica.i + 1) % musica.lista.length);
-  $('m-vol').oninput = (e) => { motor(); suave(ganMus, Number(e.target.value) / 100); };
-  $('m-baja').onchange = (e) => { O.baja = e.target.checked; recordar(); if (!O.baja && ctx) suave(agacha, 1); };
+  $('anuncia').onchange = (e) => { O.anuncia = e.target.checked; recordar(); };
+  cb.querySelectorAll('[data-ver]').forEach((b) => { b.onclick = () => ver(b.dataset.ver); });
+  cb.querySelectorAll('[data-ir]').forEach((b) => { b.onclick = () => { if (b.dataset.ir === 'mic') { ver('mic'); if (!flujo) $('mic').click(); } else faltar('', b.dataset.ir); }; });
   cb.addEventListener('click', (e) => { const h = e.target.closest('[data-hoja]'); if (h) { const [t, c] = HOJAS(CFG)[h.dataset.hoja]; hoja(t, c); } else if (e.target.id === 'cb-hoja' && fase !== 'conectando') cerrarHoja(); });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !$('hoja').hidden && fase !== 'conectando') { cerrarHoja(); return; }
+    const escribe = /^(input|select|textarea)$/i.test(document.activeElement.tagName) && document.activeElement.type !== 'range';
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && $('hoja').hidden && (mesa.abierta() || !escribe) && mesa.tecla(e)) return;
+    if (mesa.abierta()) return;
     if ((e.key === 'm' || e.key === 'M') && !e.ctrlKey && !e.metaKey && !/^(input|select|textarea)$/i.test(document.activeElement.tagName) && flujo && fase !== 'lista') apagar();
   });
 
   /* ---------------- empezar ---------------- */
   listar();   // con el permiso ya dado, la lista dice de una vez cuál micrófono se va a usar
-  $('titulo').value = O.titulo || ''; $('habla').value = O.habla || ''; $('vol').value = O.vol; $('kbps').value = String(O.kbps); $('copia').checked = O.copia !== false; $('m-baja').checked = O.baja !== false;
+  $('titulo').value = O.titulo || ''; $('habla').value = O.habla || ''; $('vol').value = O.vol; $('kbps').value = String(O.kbps); $('copia').checked = O.copia !== false; $('anuncia').checked = O.anuncia !== false;
   if (O.usuario) {
     // Ya entró alguna vez: con su usuario puesto, el navegador rellena la clave de ESA cuenta y no la del panel.
     $('usuario').value = O.usuario; $('usuario').autocomplete = 'username'; $('clave').autocomplete = 'current-password';
@@ -648,5 +682,5 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   if (location.pathname.indexOf('/dj') > 0 && location.hostname !== CFG.officialHost && /sslip\.io$/.test(location.hostname)) decir('Estás en la dirección antigua. Mejor abre la cabina en ' + CFG.officialHost + '.', 'ojo');
   pintar(); mirarEmisora();
   // Para revisar desde la consola.
-  window.__afCabina = { fase: () => fase, mudo: () => mudo, confirmada: () => confirmada, nivel: () => pico, opciones: () => Object.assign({}, O) };
+  window.__afCabina = { fase: () => fase, mudo: () => mudo, confirmada: () => confirmada, nivel: () => pico, sale: () => sube, mesa: () => mesa._(), opciones: () => Object.assign({}, O) };
 }
