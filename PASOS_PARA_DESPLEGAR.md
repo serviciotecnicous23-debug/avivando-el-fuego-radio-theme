@@ -1,60 +1,39 @@
-# Avivando el Fuego — Tema personalizado de AzuraCast (v6)
+# Avivando el Fuego · Tema de la radio (AzuraCast) · v21
 
-Tema visual profesional para la radio **Avivando el Fuego** sobre AzuraCast en
-https://40.160.2.176.sslip.io/public/avivando_el_fuego
+Radio: https://radio.ministerioavivandoelfuego.com/public/avivando_el_fuego
+Cabina para transmitir: https://radio.ministerioavivandoelfuego.com/public/avivando_el_fuego/dj
 
-## Archivos
+## Dónde está cada cosa
 
-- **avivando_custom.css** — Estilos del reproductor público. Va en
-  AzuraCast Admin → Branding → *Custom CSS for Public Pages*.
-- **avivando_custom.js** — Inyecta el logo de fuego 3D (WebGL), el visualizador
-  audio-reactivo, los modales y la Media Session. Va en *Custom JS for Public Pages*.
-- **dev/preview.html** — Banco de pruebas local: imita el DOM de AzuraCast para
-  ver el tema sin tocar producción. Ábrelo con un servidor estático:
-  `python -m http.server 8137` → http://127.0.0.1:8137/dev/preview.html
-- **dev/en-la-web.html** — (v20) La radio dentro de un marco, como en
-  ministerioavivandoelfuego.com/radio: barra de la web arriba, menú abajo, y el
-  saludo que contesta la web. Ahí se ve que la radio queda igual que en su página
-  (los cuatro botones) y qué abriría la web con «Juegos» y «Ministerio».
-  Con `?sinrespuesta=1` hace de web vieja (los botones hacen lo suyo):
-  http://localhost:8137/dev/en-la-web.html
+- **fuente/** — lo que se edita: `tema.js` (la radio), `cabina.js` (la cabina para salir en vivo),
+  `letras.js` (las letras gruesas, dibujadas; se generan con `dev/contornos.py`) y los estilos
+  `tema.css`, `v21.css` y `cabina.css`.
+- **armar.mjs** — junta `fuente/` en los dos archivos que se pegan en AzuraCast. Usa el esbuild de
+  `../mi-web-proyecto-deps` (o el de la variable `ESBUILD`): `node armar.mjs`
+- **avivando_custom.css / avivando_custom.js** — lo armado. No se editan a mano.
+- **dev/banco.mjs** — banco de pruebas: las páginas públicas de verdad con el tema de esta carpeta y una
+  emisora de mentira que recibe la transmisión de la cabina. `node dev/banco.mjs` y abrir
+  http://localhost:8139/public/avivando_el_fuego/dj (usuario `luis`, clave `prueba`: solo sirven ahí).
+- **dev/en-la-web.html** — la radio dentro de un marco, como en ministerioavivandoelfuego.com/radio.
 
-## Cómo desplegar
+## Cómo publicar
 
-1. Copia el contenido COMPLETO de `avivando_custom.css`.
-2. Entra a https://40.160.2.176.sslip.io/admin/branding (login admin).
-3. Pega en *Custom CSS for Public Pages* (Ctrl+A para borrar lo viejo, Ctrl+V).
-4. Repite con `avivando_custom.js` en *Custom JS for Public Pages*.
-5. **SAVE CHANGES**.
-6. Recarga la página pública con Ctrl+Shift+R.
+1. Subir `VERSION` en `armar.mjs`: así las radios que se quedaron abiertas se ponen al día solas.
+2. `node armar.mjs` y probar con el banco.
+3. En el panel, **Administración → Marca personalizada** (`/admin/branding`), guardar antes una copia de lo que hay.
+4. Pegar completo `avivando_custom.css` en el CSS de las páginas públicas y `avivando_custom.js` en el
+   JavaScript de las páginas públicas. **Guardar cambios.** No hace falta reiniciar: nadie deja de oír.
+5. Abrir la radio y la cabina, y comprobar que lo publicado es igual a lo de aquí.
 
-## Qué hace la v6 (técnica profesional actual)
+Para volver atrás: pegar los dos archivos de la versión anterior (están en el historial de Git).
 
-- **Logo de fuego 3D**: shader WebGL (fragment shader con ruido fbm). Es una
-  llama real calculada en la GPU, no una imagen. Muy liviana en móvil.
-- **Visualizador audio-reactivo**: Web Audio API (`AnalyserNode`). Si no puede
-  leer el audio (CORS, etc.) cae a un movimiento sintético — nunca corta el audio.
-- **Media Session API**: metadatos en la pantalla de bloqueo y audio de fondo.
-- **Rendimiento**: pausa TODO el render cuando la pestaña se oculta
-  (Page Visibility API) → evita que el teléfono se ralentice en segundo plano.
-  Respeta `prefers-reduced-motion`.
-- **Un solo CSS limpio** (sin los triplicados de versiones anteriores) y JS modular.
+## Cosas que conviene saber
 
-## Selectores nativos de AzuraCast usados
-
-`.now-playing-title`, `.now-playing-artist`, `img.album_art`, `a.album-art`,
-`.progress-bar`, `.time-display-played`, `.time-display-total`,
-`.radio-control-play-button` (play), `.form-range` (volumen).
-> Nota: en versiones nuevas de AzuraCast el botón play es `.radio-control-play-button`
-> (antes `.btn-play`, ya obsoleto).
-
-## Identidad visual
-
-- Violetas: `#13062a` `#2d1147` `#4a2070` `#6b3290`
-- Fuego: `#cc1100` `#ff4500` `#ff6b00` `#ff8800`
-- Dorados: `#ffaa00` `#ffd700` `#ffe066`
-
-## Stack
-
-- AzuraCast self-hosted en VPS
-- Público: WebGL + Web Audio API + SVG/CSS, vanilla JS (sin dependencias)
+- **La cabina** habla con la emisora igual que la mesa de AzuraCast (un WebSocket `webcast` en
+  `/webdj/avivando_el_fuego/`). La mesa original sigue en `…/dj?original=1`.
+- **La clave de locutor** no se guarda en la página: la recuerda el navegador si se le dice que sí.
+- **Las letras** van dibujadas dentro del código. Antes dependían de una letra de Google: si no llegaba a
+  tiempo, el teléfono ponía la suya (fina) y se quedaba así.
+- **La radio mira sola si hay versión nueva** al volver a ella, y se recarga si no está sonando.
+- **Identidad**: violetas `#13062a #2d1147 #4a2070`, fuego `#cc1100 #ff4500 #ff8800`, dorados `#ffaa00 #ffd76a`.
+  Siempre oscura.
