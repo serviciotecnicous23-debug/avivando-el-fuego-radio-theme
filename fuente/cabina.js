@@ -203,11 +203,15 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
     const tarda = setTimeout(() => { abriendo = false; pintar(); decir('El navegador no abre el micrófono. Mira si arriba te pide permiso; si no, ciérralo del todo, vuelve a abrirlo y entra otra vez.', 'mal'); }, 9000);
     const voz = O.modo !== 'mesa';
     const pide = { echoCancellation: voz, noiseSuppression: voz, autoGainControl: voz, channelCount: { ideal: voz ? 1 : 2 } };
-    if (mic) pide.deviceId = { exact: mic };
+    await leerAparatos(); let uso = cualUso(); if (uso) pide.deviceId = { exact: uso.id }; else if (mic) pide.deviceId = { exact: mic };
     try {
       let f;
       try { f = await navigator.mediaDevices.getUserMedia({ audio: pide }); }
-      catch (e) { if (!mic || !/NotFound|Overconstrained/.test(e.name)) throw e; mic = ''; delete pide.deviceId; f = await navigator.mediaDevices.getUserMedia({ audio: pide }); }
+      catch (e) { if (!pide.deviceId || !/NotFound|Overconstrained/.test(e.name)) throw e; mic = ''; delete pide.deviceId; f = await navigator.mediaDevices.getUserMedia({ audio: pide }); }
+      if (!movil && !pide.deviceId) {   // la primera vez los nombres solo se saben después de permitir: si entregó otro, se cambia
+        await leerAparatos(); uso = cualUso();
+        if (uso && CLARO(f.getAudioTracks()[0].label) !== uso.n) { f.getTracks().forEach((t) => t.stop()); f = await navigator.mediaDevices.getUserMedia({ audio: Object.assign(pide, { deviceId: { exact: uso.id } }) }); }
+      }
       soltarMic(); flujo = f; nodoMic = ctx.createMediaStreamSource(f); nodoMic.connect(ganMic);
       anCrudo = ctx.createAnalyser(); anCrudo.fftSize = 1024; nodoMic.connect(anCrudo);   // uno nuevo cada vez: el anterior guarda restos del otro micrófono
       abiertoEn = Date.now(); conSenal = 0;
@@ -234,17 +238,25 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   function recuperarMic() { setTimeout(() => { if (!flujo && fase !== 'lista') abrirMic().then((ok) => { if (!ok) recuperarMic(); }); }, 2500); }
 
   const CLARO = (t) => t.replace(/^(predeterminado|default)\s*-\s*/i, '').replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*$/i, '').replace(/^(?:microphone|micrófono|mic)\s*\((.+)\)$/i, '$1');
+  // v25 · «El del equipo» es un apodo: el navegador guarda su propia preferencia y puede entregar otro (el Edge de Luis
+  // entregaba Iriun, mudo, diciendo DGM20). En la computadora se pide siempre uno de verdad, por su id. En el teléfono, si
+  // nadie eligió, decide el teléfono.
+  let aparatos = [];
+  async function leerAparatos() {
+    let l = []; try { l = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput' && d.label); } catch (e) {}
+    const base = l.find((d) => d.deviceId === 'default');
+    aparatos = l.filter((d) => d.deviceId && !/^(default|communications)$/.test(d.deviceId)).map((d) => ({ id: d.deviceId, n: CLARO(d.label), raro: RAROS.test(d.label), equipo: !!base && base.label.endsWith(d.label) }));
+    aparatos.sort((a, b) => a.raro - b.raro || b.equipo - a.equipo);
+  }
+  /** El que se va a usar: el elegido; si no, el del equipo, y los de programas al final. */
+  const cualUso = () => aparatos.find((a) => a.id === mic) || (movil ? null : aparatos[0]) || null;
   async function listar() {
-    let l = [];
-    try { l = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput' && d.deviceId !== 'communications'); } catch (e) {}
-    if (!l.length || !l[0].label) return;
-    const base = l.find((d) => d.deviceId === 'default'), resto = l.filter((d) => d.deviceId !== 'default');
-    resto.sort((a, b) => RAROS.test(a.label) - RAROS.test(b.label));
+    await leerAparatos(); if (!aparatos.length) return;
     const s = $('cual'); s.textContent = '';
     const pon = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; s.appendChild(o); };
-    pon('', base ? CLARO(base.label) + ' (el de este equipo)' : 'El de este equipo');
-    resto.forEach((d) => { if (!base || CLARO(d.label) !== CLARO(base.label)) pon(d.deviceId, CLARO(d.label) + (RAROS.test(d.label) ? ' · programa, no micrófono' : '')); });
-    s.value = mic && [...s.options].some((o) => o.value === mic) ? mic : '';
+    if (movil) pon('', 'El de este equipo');
+    aparatos.forEach((a) => pon(a.id, a.n + (a.equipo ? ' (el de este equipo)' : a.raro ? ' · programa, no micrófono' : '')));
+    const abierto = flujo && !movil && aparatos.find((a) => a.n === nombreMic()); s.value = (abierto || cualUso() || { id: '' }).id;
   }
   if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => { listar(); });
   const nombreMic = () => (flujo ? CLARO(flujo.getAudioTracks()[0].label) : '');
@@ -254,12 +266,10 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
     if (buscando || movil || fase !== 'lista') return;
     buscando = true;
     const mudoEs = nombreMic(), empezo = mic; sinSonido.add(mudoEs); decir(`«${mudoEs}» no da sonido. Pruebo otro micrófono…`, 'ojo');
-    let l = []; try { l = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput' && d.deviceId !== 'communications' && d.label); } catch (e) {}
-    l.sort((a, b) => RAROS.test(a.label) - RAROS.test(b.label) || (b.deviceId === 'default') - (a.deviceId === 'default'));
     const vistos = new Set([mudoEs]);
-    for (const d of l) {
-      const n = CLARO(d.label); if (vistos.has(n) || !flujo || fase !== 'lista') continue; vistos.add(n);
-      mic = d.deviceId === 'default' ? '' : d.deviceId;
+    for (const { id, n } of aparatos.slice()) {
+      if (vistos.has(n) || !flujo || fase !== 'lista') continue; vistos.add(n);
+      mic = id;
       if (!(await abrirMic())) continue;
       for (let i = 0; i < 14 && !conSenal; i++) await new Promise((r) => setTimeout(r, 100));
       if (conSenal) { buscando = false; decirAviso(`«${mudoEs}» no da sonido, así que puse «${n}». Habla para probarlo.`); return; }
