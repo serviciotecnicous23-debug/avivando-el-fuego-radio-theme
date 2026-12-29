@@ -1,0 +1,472 @@
+/* ============================================================================
+   AVIVANDO EL FUEGO — Tema AzuraCast (público)  ·  v6
+   Hoja única y limpia (sin duplicados). Mobile-first.
+   Va pegada en: AzuraCast Admin → Branding → "Custom CSS for Public Pages".
+   ========================================================================== */
+
+:root {
+  --af-violet-deep:#13062a; --af-violet:#2d1147; --af-violet-mid:#4a2070; --af-violet-soft:#6b3290;
+  --af-fire-deep:#cc1100; --af-fire:#ff4500; --af-fire-mid:#ff6b00; --af-fire-soft:#ff8800;
+  --af-amber:#ffaa00; --af-gold:#ffd700; --af-gold-light:#ffe066;
+  --af-ink:#f7e9c8; --af-muted:rgba(247,233,200,.62);
+  --af-card:rgba(36,14,58,.55); --af-card-brd:rgba(255,107,0,.32);
+  --af-font:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
+  --af-display:'Inter','Arial Black',Impact,sans-serif;
+}
+
+/* ---- Fondo --------------------------------------------------------------- */
+html, body {
+  background:
+    radial-gradient(120% 80% at 50% -10%, var(--af-violet-soft) 0%, var(--af-violet) 32%, var(--af-violet-deep) 64%, #08020f 100%) fixed,
+    #08020f !important;
+  color: var(--af-ink) !important;
+  min-height: 100vh;
+  font-family: var(--af-font);
+  position: relative; overflow-x: hidden;
+}
+body::before { /* malla tenue */
+  content:""; position:fixed; inset:0; z-index:0; pointer-events:none; opacity:.5;
+  background-image: radial-gradient(rgba(255,170,0,.08) 1px, transparent 1px);
+  background-size: 26px 26px;
+}
+body::after { /* resplandor de brasas inferior */
+  content:""; position:fixed; left:0; right:0; bottom:0; height:46%; z-index:0; pointer-events:none;
+  background: radial-gradient(ellipse 60% 100% at 50% 120%, rgba(255,90,0,.30), transparent 70%);
+}
+
+/* ============================================================================
+   HERO  ·  logo de fuego 3D (WebGL) + identidad
+   ========================================================================== */
+#af-hero {
+  position: relative; z-index: 3;
+  display: flex; flex-direction: column; align-items: center;
+  text-align: center; padding: 22px 18px 8px; gap: 0;
+}
+/* AVIVANDO + EL FUEGO en 3D real (Three.js + partículas + bloom) */
+#af-firetext {
+  position: relative; width: min(700px, 100%); aspect-ratio: 16 / 8;
+  margin: 2px auto -4px;
+}
+#af-firetext canvas { width: 100% !important; height: 100% !important; display: block;
+  filter: drop-shadow(0 0 14px rgba(255,80,0,.4)); }
+.af-firetext-fallback { /* respaldo sin WebGL */
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  font-family:var(--af-display); font-weight:900; letter-spacing:3px; text-transform:uppercase;
+}
+.af-firetext-fallback span:first-child { font-size:clamp(34px,9vw,72px);
+  background:linear-gradient(180deg,#fff,var(--af-gold) 40%,var(--af-fire) 75%,var(--af-fire-deep));
+  -webkit-background-clip:text; background-clip:text; color:transparent; }
+.af-firetext-fallback span:last-child { font-size:clamp(24px,6vw,48px); color:#9a5a2a; }
+
+#af-live {
+  display:inline-flex; align-items:center; gap:8px; margin-top:2px;
+  font-size:11px; font-weight:700; letter-spacing:2.4px; text-transform:uppercase;
+  color:var(--af-gold-light); background:rgba(255,107,0,.12);
+  border:1px solid rgba(255,107,0,.4); border-radius:999px; padding:6px 14px;
+}
+#af-live i {
+  width:8px; height:8px; border-radius:50%; background:var(--af-fire);
+  box-shadow:0 0 0 0 rgba(255,69,0,.7); animation:af-pulse 1.8s ease-out infinite;
+}
+@keyframes af-pulse { 0%{box-shadow:0 0 0 0 rgba(255,69,0,.7)} 70%{box-shadow:0 0 0 9px rgba(255,69,0,0)} 100%{box-shadow:0 0 0 0 rgba(255,69,0,0)} }
+
+#af-tagline { margin:10px 0 0; font-size:12.5px; letter-spacing:2.5px; text-transform:uppercase; color:var(--af-muted); }
+
+/* visualizador */
+#af-viz-mount { width:min(420px,100%); margin:16px auto 4px; }
+#af-viz { display:flex; align-items:flex-end; justify-content:center; gap:3px; height:54px; }
+#af-viz-bar, .af-viz-bar { width:7px; height:100%; transform-origin:bottom; transform:scaleY(.15);
+  border-radius:4px 4px 0 0; transition:transform .09s linear;
+  background:linear-gradient(to top,var(--af-fire-deep) 0%,var(--af-fire) 38%,var(--af-fire-soft) 68%,var(--af-gold) 100%); }
+
+/* acciones del hero */
+#af-hero-actions { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:18px; }
+#af-cta-ministry, #af-cta-install {
+  font-family:var(--af-font); font-size:12.5px; font-weight:700; letter-spacing:1px; text-transform:uppercase;
+  padding:11px 20px; border-radius:999px; cursor:pointer; border:1px solid transparent; transition:transform .18s ease, box-shadow .18s ease;
+}
+#af-cta-install { background:linear-gradient(135deg,var(--af-amber),var(--af-fire) 60%,var(--af-fire-deep)); color:#fff; box-shadow:0 8px 22px rgba(255,90,0,.4); }
+#af-cta-ministry { background:rgba(255,107,0,.1); color:var(--af-gold-light); border-color:rgba(255,107,0,.4); text-decoration:none; display:inline-flex; align-items:center; }
+#af-cta-install:hover, #af-cta-ministry:hover { transform:translateY(-2px); box-shadow:0 12px 28px rgba(255,90,0,.5); }
+
+/* ============================================================================
+   Reproductor nativo de AzuraCast (re-skin)
+   ========================================================================== */
+.card, .now-playing, .public-page .container, [class*="radio-player"], [class*="player-"] {
+  background: var(--af-card) !important; border:1px solid var(--af-card-brd) !important;
+  border-radius:20px !important; backdrop-filter:blur(12px);
+  color:var(--af-ink) !important; box-shadow:0 10px 38px rgba(0,0,0,.45), 0 0 26px rgba(255,107,0,.12);
+  position:relative; z-index:2;
+}
+.now-playing-title, .song-title, h1, h2, h3, h4, h5 { color:var(--af-gold-light) !important; font-weight:800 !important; }
+.now-playing-artist, .text-muted, .text-secondary, small { color:var(--af-muted) !important; }
+
+a.album-art { display:inline-block; cursor:pointer; position:relative; }
+a.album-art::after { content:"♪"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  font-size:26px; color:#fff; background:rgba(10,3,18,.55); border-radius:inherit; opacity:0; transition:opacity .25s ease; }
+a.album-art:hover::after { opacity:1; }
+img.album_art, .album-art img, img.cover {
+  border-radius:18px !important; border:2px solid var(--af-fire-mid) !important;
+  box-shadow:0 0 26px rgba(255,107,0,.4) !important; transition:transform .3s ease; }
+a.album-art:hover img.album_art { transform:scale(1.04); }
+
+/* botón PLAY (nuevo selector AzuraCast) */
+.radio-control-play-button, .btn[class*="play"] {
+  background:linear-gradient(135deg,var(--af-amber),var(--af-fire) 55%,var(--af-fire-deep)) !important;
+  border:none !important; color:#fff !important; border-radius:50% !important;
+  box-shadow:0 0 0 4px rgba(255,107,0,.15), 0 8px 26px rgba(255,90,0,.5) !important; transition:transform .2s ease; }
+.radio-control-play-button:hover { transform:scale(1.06); }
+.radio-control-play-button svg { color:#fff !important; }
+
+.volume-fill { background:linear-gradient(90deg,var(--af-fire-deep),var(--af-fire-mid),var(--af-gold)) !important; }
+
+/* Radio EN VIVO: ocultar tiempo y barra de progreso de pista (no es una cancion con duracion) */
+.time-display-played, .time-display-total, .progress-bar,
+[class*="time-display"], .radio-control-progress, .progress, .progress-wrap { display:none !important; }
+.form-range { accent-color: var(--af-fire); }
+.form-range::-webkit-slider-thumb { background:var(--af-gold) !important; }
+.form-range::-moz-range-thumb { background:var(--af-gold) !important; border:none; }
+
+/* enlaces utilitarios (Song history / Playlist / Powered by) */
+a { color: var(--af-fire-soft); }
+a:hover { color: var(--af-gold); }
+
+/* ============================================================================
+   Modales (ahora sonando / instalar)
+   ========================================================================== */
+.af-overlay { position:fixed; inset:0; z-index:99999; display:none; align-items:center; justify-content:center; padding:20px;
+  background:rgba(8,2,15,.82); backdrop-filter:blur(18px); }
+.af-overlay.show { display:flex; animation:af-fade .2s ease; }
+@keyframes af-fade { from{opacity:0} to{opacity:1} }
+.af-sheet { position:relative; width:100%; max-width:460px; padding:30px; text-align:center;
+  background:linear-gradient(150deg,rgba(45,17,71,.96),rgba(18,6,34,.97));
+  border:1px solid rgba(255,107,0,.5); border-radius:26px;
+  box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 70px rgba(255,107,0,.22);
+  max-height:86vh; overflow-y:auto; animation:af-rise .26s cubic-bezier(.2,.8,.2,1); }
+.af-sheet-left { text-align:left; }
+@keyframes af-rise { from{transform:translateY(16px) scale(.97); opacity:0} to{transform:none; opacity:1} }
+.af-x { position:absolute; top:14px; right:14px; width:36px; height:36px; border-radius:50%;
+  background:rgba(255,107,0,.14); border:1px solid rgba(255,107,0,.4); color:var(--af-gold-light);
+  font-size:20px; line-height:1; cursor:pointer; }
+.af-muted { color:var(--af-muted); font-size:14px; }
+
+.af-np-live { display:inline-flex; align-items:center; gap:7px; margin-bottom:14px;
+  font-size:11px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--af-gold-light);
+  background:rgba(255,107,0,.12); border:1px solid rgba(255,107,0,.4); border-radius:999px; padding:5px 13px; }
+.af-np-live i { width:8px; height:8px; border-radius:50%; background:var(--af-fire); animation:af-pulse 1.8s ease-out infinite; }
+#af-np-art { width:230px; height:230px; max-width:74%; object-fit:cover; border-radius:18px;
+  margin:6px auto 18px; display:block; border:3px solid var(--af-fire-mid); box-shadow:0 0 34px rgba(255,107,0,.5); }
+#af-np-title { margin:0 0 6px; font-size:21px; }
+#af-np-artist { margin:0 0 18px; font-size:14px; color:var(--af-muted); }
+#af-np-bar { height:6px; border-radius:3px; background:rgba(255,255,255,.08); overflow:hidden; }
+#af-np-fill { display:block; height:100%; width:0%; transition:width .5s ease;
+  background:linear-gradient(90deg,var(--af-fire-deep),var(--af-fire-mid),var(--af-gold)); }
+#af-np-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:18px; }
+#af-np-grid > div { background:rgba(255,107,0,.08); border:1px solid rgba(255,107,0,.2); border-radius:12px; padding:10px 12px; text-align:left; }
+#af-np-grid span { display:block; font-size:10px; letter-spacing:1.4px; text-transform:uppercase; color:var(--af-muted); margin-bottom:4px; }
+#af-np-grid b { font-size:14px; color:var(--af-gold-light); font-weight:600; }
+#af-np-grid .af-on { color:var(--af-fire-soft); }
+
+#af-inst h3 { margin:0 0 8px; font-size:22px; text-align:center; }
+#af-inst .af-muted { text-align:center; margin:0 0 18px; }
+#af-tabs { display:flex; gap:6px; justify-content:center; margin-bottom:16px; flex-wrap:wrap; }
+.af-tab { background:rgba(255,107,0,.08); border:1px solid rgba(255,107,0,.25); border-radius:14px;
+  padding:7px 16px; font-size:11px; font-weight:700; letter-spacing:.8px; text-transform:uppercase;
+  color:var(--af-muted); cursor:pointer; font-family:inherit; }
+.af-tab.active { background:linear-gradient(135deg,var(--af-amber),var(--af-fire)); color:#fff; border-color:transparent; }
+.af-pane { display:none; }
+.af-pane.active { display:block; }
+.af-pane ol { margin:0; padding-left:20px; color:var(--af-ink); font-size:14px; line-height:1.7; }
+.af-pane strong { color:var(--af-fire-soft); }
+
+/* botón flotante instalar */
+#af-install-btn { position:fixed; right:18px; bottom:18px; z-index:9998; display:flex; align-items:center; gap:8px;
+  padding:11px 17px; border:none; border-radius:999px; cursor:pointer; font-family:var(--af-font);
+  font-size:12px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:#fff;
+  background:linear-gradient(135deg,var(--af-amber),var(--af-fire)); box-shadow:0 8px 24px rgba(255,90,0,.45);
+  transition:transform .2s ease, box-shadow .2s ease; }
+#af-install-btn:hover { transform:translateY(-2px); box-shadow:0 12px 30px rgba(255,90,0,.6); }
+#af-install-btn svg { width:16px; height:16px; }
+#af-install-btn.ready { animation:af-fab 2.6s ease-in-out infinite; }
+@keyframes af-fab { 0%,100%{box-shadow:0 8px 24px rgba(255,90,0,.45)} 50%{box-shadow:0 8px 30px rgba(255,170,0,.7)} }
+
+/* ============================================================================
+   Responsive + accesibilidad
+   ========================================================================== */
+@media (max-width:600px) {
+  #af-install-btn span { display:none; }
+  #af-install-btn { padding:12px; border-radius:50%; }
+  #af-np-grid { grid-template-columns:1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #af-viz-bar, .af-viz-bar { transition:none; }
+  #af-live i { animation:none; }
+  #af-install-btn.ready { animation:none; }
+}
+
+/* ============================================================================
+   v13 · Actualización del reproductor (parte de abajo)
+   Mantiene TODOS los elementos y funciones; solo sube el acabado.
+   ========================================================================== */
+
+/* marco premium: borde degradado fuego-oro + vidrio más profundo */
+.public-page .card {
+  position: relative !important;
+  border: 1px solid transparent !important;
+  background:
+    linear-gradient(rgba(36,14,58,.88), rgba(24,9,40,.92)) padding-box,
+    linear-gradient(135deg, rgba(255,107,0,.6), rgba(255,215,0,.28) 45%, rgba(255,107,0,.55)) border-box !important;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 18px 48px rgba(0,0,0,.5), 0 0 30px rgba(255,107,0,.10) !important;
+}
+
+/* etiqueta editorial "AHORA SUENA" en la esquina de la tarjeta */
+.public-page .card::before {
+  content: "AHORA SUENA";
+  position: absolute; top: 14px; right: 16px;
+  font-size: 9.5px; font-weight: 700; letter-spacing: 2.4px;
+  color: var(--af-gold-light); opacity: .75;
+  border: 1px solid rgba(255,107,0,.35); border-radius: 999px;
+  padding: 4px 11px; background: rgba(255,107,0,.08);
+  animation: af13-chip 3s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes af13-chip { 0%,100% { opacity: .55; } 50% { opacity: .95; } }
+/* en las páginas de cuenta la tarjeta es el formulario, no el reproductor */
+html.af-account .public-page .card::before,
+.public-page .card:has(input[type="password"])::before { content: none; display: none; }
+
+/* el play es el foco: halo que late invitando a presionar */
+.radio-control-play-button { position: relative !important; }
+.radio-control-play-button::after {
+  content: ""; position: absolute; inset: -7px; border-radius: 50%;
+  border: 2px solid rgba(255,140,0,.55);
+  animation: af13-halo 2.4s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes af13-halo {
+  0% { transform: scale(.82); opacity: .9; }
+  70%, 100% { transform: scale(1.45); opacity: 0; }
+}
+
+/* portada con brasa que respira */
+img.album_art, .album-art img {
+  animation: af13-art 3.6s ease-in-out infinite;
+}
+@keyframes af13-art {
+  0%, 100% { box-shadow: 0 0 18px rgba(255,107,0,.30); }
+  50% { box-shadow: 0 0 34px rgba(255,140,0,.55); }
+}
+
+/* Song History / Playlist como chips (consistentes con los botones de arriba) */
+.public-page .card a:not(.album-art) {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid rgba(255,107,0,.3); border-radius: 999px;
+  padding: 7px 15px; background: rgba(255,107,0,.07);
+  font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase;
+  color: var(--af-gold-light); text-decoration: none;
+  transition: background .2s ease, border-color .2s ease;
+}
+.public-page .card a:not(.album-art):hover {
+  background: rgba(255,107,0,.16); border-color: var(--af-fire-mid); color: #fff;
+}
+
+/* volumen más fino y "Powered by" discreto */
+.form-range { height: 4px; }
+.powered, .public-page > p:last-child { opacity: .45; }
+
+@media (prefers-reduced-motion: reduce) {
+  .public-page .card::before, .radio-control-play-button::after,
+  img.album_art, .album-art img { animation: none; }
+}
+
+/* ============================================================================
+   v14 · La radio como app (teléfono primero)
+   ========================================================================== */
+/* v20 · Dentro de la web del ministerio (iframe en ministerioavivandoelfuego.com/radio) la
+   radio se ve IGUAL que en su página: los mismos cuatro botones (antes ahí solo quedaba
+   "Compartir"). Abierta como app instalada, no se ofrece instalarla otra vez. */
+html.af-standalone #af-cta-install { display: none !important; }
+
+/* botones del encabezado con ícono, del alto de un dedo */
+#af-hero-actions { gap: 8px; }
+#af-cta-ministry, #af-cta-install, #af-cta-share, #af-cta-games {
+  display: inline-flex !important; align-items: center; gap: 7px; min-height: 44px; padding: 0 16px !important;
+}
+/* v17 · "Juegos": dorado, para que se vea que es algo para hacer */
+#af-cta-games {
+  font-family: var(--af-font); font-size: 12.5px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+  border-radius: 999px; cursor: pointer; color: #2a1200;
+  background: linear-gradient(135deg, #ffe08a, #f5b13d 55%, #e08a1e); border: 1px solid rgba(255,214,120,.8);
+  box-shadow: 0 8px 22px rgba(245,177,61,.35); transition: transform .18s ease, box-shadow .18s ease;
+}
+#af-cta-games:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(245,177,61,.5); }
+#af-cta-games:focus-visible { outline: 3px solid #ffe08a; outline-offset: 3px; }
+
+/* v17 · el panel de los juegos: ocupa la pantalla; la radio sigue debajo */
+#af-games { position: fixed; inset: 0; z-index: 100000; display: flex; flex-direction: column; background: #0c0418; }
+#af-games[hidden] { display: none; }
+html.af-games-open, html.af-games-open body { overflow: hidden !important; }
+#af-games-bar {
+  display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 6px 10px;
+  padding-top: calc(6px + env(safe-area-inset-top, 0px));
+  background: linear-gradient(90deg, #2a0d4f, #13062a); border-bottom: 1px solid rgba(255,107,0,.35); color: #fff;
+}
+#af-games-play {
+  position: relative; flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; cursor: pointer;
+  background: linear-gradient(135deg, var(--af-amber), var(--af-fire) 60%, var(--af-fire-deep)); box-shadow: 0 4px 14px rgba(255,90,0,.45);
+}
+/* triángulo de play; con la radio sonando, dos barras de pausa */
+#af-games-play i { position: absolute; left: 15px; top: 12px; width: 0; height: 0; border-style: solid; border-width: 8px 0 8px 13px; border-color: transparent transparent transparent #fff; }
+#af-games-play.on i { left: 13px; top: 12px; width: 14px; height: 16px; border: 0; background: linear-gradient(90deg, #fff 0 5px, transparent 5px 9px, #fff 9px 14px); }
+#af-games-np { flex: 1; min-width: 0; margin: 0; line-height: 1.2; }
+#af-games-np span { display: block; font-size: 11px; letter-spacing: .5px; text-transform: uppercase; color: var(--af-gold-light); }
+#af-games-np b { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; font-weight: 700; }
+#af-games-ministry {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px;
+  color: var(--af-gold-light); text-decoration: none; font-size: 12px; font-weight: 700; background: rgba(255,107,0,.12); border: 1px solid rgba(255,107,0,.4);
+}
+#af-games-ministry svg { width: 15px; height: 15px; }
+#af-games-x { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: #fff; font-size: 24px; line-height: 1; cursor: pointer; }
+#af-games-frame { position: relative; flex: 1; min-height: 0; }
+#af-games-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #0c0418; }
+@media (max-width: 420px) { #af-games-ministry span { display: none; } #af-games-ministry { padding: 0 10px; } }
+#af-cta-share {
+  font-family: var(--af-font); font-size: 12.5px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+  border-radius: 999px; cursor: pointer; background: rgba(255,107,0,.1); color: var(--af-gold-light);
+  border: 1px solid rgba(255,107,0,.4); transition: transform .18s ease, box-shadow .18s ease;
+}
+#af-cta-share:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(255,90,0,.5); }
+#af-hero-actions svg { width: 16px; height: 16px; flex: none; }
+#af-cta-install.ready { animation: af-fab 2.6s ease-in-out infinite; }
+
+/* "AHORA SUENA" encima del nombre (antes lo tapaba en el teléfono) */
+.public-page .card::before { position: static; display: inline-block; margin: 16px 0 -2px 20px; }
+
+/* controles: play grande (la acción principal), calidad y volumen a la medida del dedo */
+.radio-controls { display: flex !important; flex-wrap: wrap; align-items: center; gap: 12px; }
+.radio-control-play-button {
+  width: 60px !important; height: 60px !important; min-width: 60px; flex: none;
+  display: inline-grid !important; place-items: center; padding: 0 !important;
+}
+.radio-control-play-button svg { width: 28px !important; height: 28px !important; }
+.radio-control-select-stream { flex: 1 1 150px; min-width: 0; }
+.radio-control-volume { flex: 1 1 100%; }
+.radio-control-volume button, .radio-control-volume .btn { min-width: 40px; min-height: 40px; }
+.form-range { height: 28px !important; }
+
+/* selector de calidad: antes un botón gris con "/RADIO.MP3 (192KBPS MP3)" */
+.radio-control-select-stream .dropdown-toggle {
+  width: 100%; display: inline-flex !important; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 40px; padding: 8px 14px !important; white-space: normal; text-align: left;
+  font-size: 12.5px !important; font-weight: 700; letter-spacing: .3px; text-transform: none !important;
+  color: var(--af-gold-light) !important; background: rgba(255,107,0,.1) !important;
+  border: 1px solid rgba(255,107,0,.4) !important; border-radius: 999px !important; box-shadow: none !important;
+}
+.dropdown-menu {
+  background: linear-gradient(150deg, rgba(45,17,71,.98), rgba(18,6,34,.98)) !important;
+  border: 1px solid rgba(255,107,0,.4) !important; border-radius: 16px !important; padding: 6px !important;
+  box-shadow: 0 18px 40px rgba(0,0,0,.5) !important;
+}
+.dropdown-item { color: var(--af-ink) !important; border-radius: 10px; padding: 10px 12px !important; font-size: 13px; }
+.dropdown-item:hover, .dropdown-item:focus, .dropdown-item.active {
+  background: rgba(255,107,0,.18) !important; color: #fff !important;
+}
+
+/* ventanas de AzuraCast (historial, lista) con el mismo morado y fuego */
+.modal-content {
+  background: linear-gradient(150deg, rgba(45,17,71,.98), rgba(18,6,34,.98)) !important;
+  border: 1px solid rgba(255,107,0,.45) !important; border-radius: 22px !important;
+  color: var(--af-ink) !important; box-shadow: 0 30px 80px rgba(0,0,0,.6) !important;
+}
+.modal-header, .modal-footer { border-color: rgba(255,107,0,.2) !important; }
+.modal-backdrop.show { background: #08020f !important; opacity: .8 !important; }
+
+/* "A continuación" */
+#af-next {
+  display: flex; align-items: baseline; gap: 8px; width: 100%; min-width: 0;
+  margin: 2px 0 12px; padding: 0 4px; font-size: 13px; line-height: 1.4; color: var(--af-muted);
+}
+#af-next[hidden] { display: none !important; }
+#af-next span { flex: none; font-size: 10px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: var(--af-fire-soft); }
+#af-next b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--af-ink); font-weight: 600; }
+
+/* temporizador: chip como los de historial y lista */
+.public-page .card a:not(.album-art) { min-height: 40px; }
+#af-timer-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin: 4px;
+  border: 1px solid rgba(255,107,0,.3); border-radius: 999px; padding: 7px 15px; background: rgba(255,107,0,.07);
+  font-family: var(--af-font); font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase;
+  color: var(--af-gold-light); cursor: pointer; transition: background .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+#af-timer-chip svg { width: 15px; height: 15px; }
+#af-timer-chip:hover { background: rgba(255,107,0,.16); border-color: var(--af-fire-mid); color: #fff; }
+#af-timer-chip.on { border-color: var(--af-fire-mid); background: rgba(255,107,0,.2); color: #fff; box-shadow: 0 0 18px rgba(255,107,0,.35); }
+#af-timer h3 { margin: 0 0 6px; font-size: 22px; }
+#af-timer-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px 0 8px; }
+.af-opt {
+  min-height: 54px; border-radius: 16px; cursor: pointer;
+  border: 1px solid rgba(255,107,0,.35); background: rgba(255,107,0,.1); color: var(--af-gold-light);
+  font-family: var(--af-font); font-size: 15px; font-weight: 700;
+}
+.af-opt:hover, .af-opt:focus-visible { background: linear-gradient(135deg, var(--af-amber), var(--af-fire)); color: #fff; outline: none; }
+#af-timer-cancel { background: none; border: 0; padding: 10px; cursor: pointer; color: var(--af-fire-soft); font: 600 13px var(--af-font); text-decoration: underline; }
+#af-timer-cancel[hidden] { display: none; }
+
+/* avisos cortos */
+#af-toast {
+  position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); z-index: 100000;
+  max-width: calc(100vw - 32px); padding: 11px 18px; border-radius: 999px; text-align: center;
+  font: 600 13px var(--af-font); color: #fff7ed; background: rgba(20,8,34,.95);
+  border: 1px solid rgba(255,107,0,.45); box-shadow: 0 12px 30px rgba(0,0,0,.45);
+  opacity: 0; transform: translate(-50%, 12px); transition: opacity .25s ease, transform .25s ease; pointer-events: none;
+}
+#af-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+#af-cta-ministry:focus-visible, #af-cta-share:focus-visible, #af-cta-install:focus-visible,
+#af-timer-chip:focus-visible, .af-x:focus-visible { outline: 2px solid var(--af-gold); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  #af-cta-install.ready { animation: none; }
+  #af-toast { transition: none; }
+}
+
+/* en el teléfono: la radio usa el ancho de la pantalla (antes 93 px de márgenes
+   sumados) y los tres botones de arriba son "acciones rápidas" (ícono y palabra) */
+@media (max-width: 600px) {
+  main { padding-left: 6px !important; padding-right: 6px !important; }
+  .public-page .card { margin-left: 0 !important; margin-right: 0 !important; }
+  #af-hero { padding-left: 8px; padding-right: 8px; }
+  #af-hero-actions { flex-wrap: nowrap; width: 100%; max-width: 360px; gap: 8px; }
+  #af-hero-actions > a, #af-hero-actions > button {
+    flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 5px;
+    min-height: 60px; padding: 6px 4px !important; border-radius: 16px !important;
+    font-size: 10.5px !important; letter-spacing: .6px !important;
+  }
+  #af-hero-actions svg { width: 20px; height: 20px; }
+}
+
+/* ============================================================================
+   v19 · La radio que no se rinde: el botón dice si suena y avisa si reconecta
+   ========================================================================== */
+/* Sonando: el play se vuelve «detener» (un cuadrado blanco en vez del triángulo de AzuraCast). */
+html.af-sonando .radio-control-play-button svg { display: none !important; }
+html.af-sonando .radio-control-play-button::before {
+  content: ""; display: block; width: 20px; height: 20px; border-radius: 4px; background: #fff;
+  box-shadow: 0 0 10px rgba(255,255,255,.35);
+}
+/* Conectando, cargando o reconectando: el halo gira en vez de latir. */
+html.af-ocupado .radio-control-play-button::after {
+  border-style: dashed; border-color: rgba(255,200,90,.85);
+  animation: af19-gira 1.4s linear infinite;
+}
+@keyframes af19-gira { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+/* El aviso: «Se cortó la señal · volviendo a conectar…», «Sin internet…» */
+#af-estado {
+  width: 100%; margin: 8px 4px 0; font-size: 13px; line-height: 1.4; font-weight: 600;
+  color: var(--af-fire-soft);
+}
+#af-estado[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  html.af-ocupado .radio-control-play-button::after { animation: none; }
+}
