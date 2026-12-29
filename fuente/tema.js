@@ -1,5 +1,5 @@
 /* ============================================================================
-   AVIVANDO EL FUEGO — Tema AzuraCast (público) · v25
+   AVIVANDO EL FUEGO — Tema AzuraCast (público) · v26
    v21 · las letras siempre gruesas: van dibujadas aquí dentro (letras.js), sin pedirle la letra a
    Google; antes, si no llegaba a tiempo, el teléfono ponía la suya, fina, y no la corregía. Si el
    teléfono suelta el fuego (memoria), quedan las letras y el fuego vuelve solo. Al volver a una
