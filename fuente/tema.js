@@ -1,5 +1,5 @@
 /* ============================================================================
-   AVIVANDO EL FUEGO — Tema AzuraCast (público) · v23
+   AVIVANDO EL FUEGO — Tema AzuraCast (público) · v24
    v21 · las letras siempre gruesas: van dibujadas aquí dentro (letras.js), sin pedirle la letra a
    Google; antes, si no llegaba a tiempo, el teléfono ponía la suya, fina, y no la corregía. Si el
    teléfono suelta el fuego (memoria), quedan las letras y el fuego vuelve solo. Al volver a una
@@ -498,7 +498,9 @@ import { montarCabina } from './cabina.js';
       fallo();
     }
     function direccion() {
-      var s = servidores(), base = s[indice % s.length] + forma()[1];
+      var s = servidores(), f = forma(), base = s[indice % s.length] + f[1];
+      // HLS va con la dirección limpia: con un añadido, la emisora no cuenta a ese oyente. Su lista nunca se guarda.
+      if (f[0] === 'hls') return base;
       // Una dirección nueva en cada conexión: el navegador no puede usar lo guardado (siempre al directo).
       return base + '?af=' + Date.now();
     }
