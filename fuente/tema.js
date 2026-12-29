@@ -1,5 +1,5 @@
 /* ============================================================================
-   AVIVANDO EL FUEGO — Tema AzuraCast (público) · v22
+   AVIVANDO EL FUEGO — Tema AzuraCast (público) · v23
    v21 · las letras siempre gruesas: van dibujadas aquí dentro (letras.js), sin pedirle la letra a
    Google; antes, si no llegaba a tiempo, el teléfono ponía la suya, fina, y no la corregía. Si el
    teléfono suelta el fuego (memoria), quedan las letras y el fuego vuelve solo. Al volver a una
@@ -452,7 +452,20 @@ import { montarCabina } from './cabina.js';
     var SIN_AVANCE = 12000;       // la señal congelada más de esto se da por perdida
     var CONEXION_MAXIMA = 15000;  // un intento que no suena en este tiempo se da por fallido
     var ESTABLE = 20000;          // sonando sin cortes este tiempo, la cuenta de intentos vuelve a 0
-    var MONTAJES = { normal: '/listen/' + CFG.shortcode + '/radio.mp3', ligero: '/listen/' + CFG.shortcode + '/ligero.aac' };
+    // v23 · La misma señal en tres formas. Edge 159 (dic-2026) recibe el MP3 en directo y nunca lo empieza: si a este
+    // navegador le llegan datos y no los entiende, la radio pasa sola a la siguiente forma, y lo recuerda.
+    var OYE = '/listen/' + CFG.shortcode + '/', HLS = '/hls/' + CFG.shortcode + '/';
+    var FORMAS = {
+      normal: [['mp3', OYE + 'radio.mp3'], ['hls', HLS + 'aac_hifi.m3u8'], ['aac', OYE + 'ligero.aac']],
+      ligero: [['aac', OYE + 'ligero.aac'], ['hls', HLS + 'aac_lofi.m3u8'], ['mp3', OYE + 'radio.mp3']]
+    };
+    // Datos que llegan este tiempo sin que el navegador los entienda. En el teléfono, más: con poca señal tarda sin estar mal.
+    var SIN_ENTENDER = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1 ? 7000 : 2500;
+    var noSirven = {}, entiendeT = 0;   // 2 = no la entiende (se recuerda) · 1 = falló ahora mismo (se vuelve a probar)
+    (function () {
+      try { var g = JSON.parse(localStorage.getItem('af:senal') || 'null'); if (g && g.ua === navigator.userAgent) g.no.forEach(function (f) { noSirven[f] = 2; }); } catch (e) {}
+      if (/\bEdg\/159\./.test(navigator.userAgent)) noSirven.mp3 = 2;   // ya se sabe: ni intentarlo
+    })();
     var audio = null, quiere = false, estado = 'idle', intento = 0, indice = 0;
     var reintentoT = 0, plazoT = 0, estableT = 0, vigiaT = 0;
     var ultimoAvance = 0, ultimaPosicion = -1, pausaPropiaHasta = 0;
@@ -471,8 +484,21 @@ import { montarCabina } from './cabina.js';
       for (var i = 0; i < todos.length; i++) if (todos[i] && lista.indexOf(todos[i]) < 0) lista.push(todos[i]);
       return lista;
     }
+    /** La primera forma de la señal que le sirve a este navegador. */
+    function forma() {
+      var l = FORMAS[calidad];
+      for (var i = 0; i < l.length; i++) if (!noSirven[l[i][0]]) return l[i];
+      noSirven = {}; return l[0];
+    }
+    /** Esta forma no suena aquí: a la siguiente, sin esperar. Si no queda ninguna, cuenta como un corte. */
+    function otraForma(cuanto) {
+      if (!quiere) return;
+      noSirven[forma()[0]] = cuanto;
+      for (var i = 0, l = FORMAS[calidad]; i < l.length; i++) if (!noSirven[l[i][0]]) { conectar(); return; }
+      fallo();
+    }
     function direccion() {
-      var s = servidores(), base = s[indice % s.length] + MONTAJES[calidad];
+      var s = servidores(), base = s[indice % s.length] + forma()[1];
       // Una dirección nueva en cada conexión: el navegador no puede usar lo guardado (siempre al directo).
       return base + '?af=' + Date.now();
     }
@@ -489,7 +515,13 @@ import { montarCabina } from './cabina.js';
       audio.addEventListener('timeupdate', alAvanzar);
       audio.addEventListener('waiting', alEsperar);
       audio.addEventListener('stalled', alEsperar);
-      audio.addEventListener('error', function () { if (audio.getAttribute('src')) fallo(); });
+      audio.addEventListener('progress', function () {
+        if (!entiendeT && audio.readyState === 0) entiendeT = setTimeout(function () { if (audio.readyState === 0) otraForma(2); }, SIN_ENTENDER);
+      });
+      audio.addEventListener('error', function () {
+        if (!audio.getAttribute('src')) return;
+        if (quiere && forma()[0] === 'hls') otraForma(1); else fallo();
+      });
       // Un directo no termina: si «terminó», se cortó la conexión.
       audio.addEventListener('ended', function () { fallo(); });
       audio.addEventListener('pause', alPausar);
@@ -498,7 +530,7 @@ import { montarCabina } from './cabina.js';
     }
 
     function conectar() {
-      clearTimeout(reintentoT); clearTimeout(plazoT); reintentoT = 0;
+      clearTimeout(reintentoT); clearTimeout(plazoT); clearTimeout(entiendeT); reintentoT = entiendeT = 0;
       if (!quiere) return;
       crearAudio();
       if (navigator.onLine === false) { poner('offline'); return; }
@@ -524,8 +556,13 @@ import { montarCabina } from './cabina.js';
       clearTimeout(plazoT);
       ultimoAvance = Date.now();
       poner('playing');
+      recordarForma();
       clearTimeout(estableT);
       if (intento) estableT = setTimeout(function () { intento = 0; avisar(); }, ESTABLE);
+    }
+    function recordarForma() {
+      var no = []; for (var f in noSirven) if (noSirven[f] === 2) no.push(f);
+      try { if (no.length) localStorage.setItem('af:senal', JSON.stringify({ ua: navigator.userAgent, no: no })); } catch (e) {}
     }
     function alAvanzar() {
       var t = audio.currentTime;
@@ -533,7 +570,12 @@ import { montarCabina } from './cabina.js';
       ultimaPosicion = t; ultimoAvance = Date.now();
       if (quiere && (estado === 'buffering' || estado === 'reconnecting' || estado === 'connecting') && !audio.paused) poner('playing');
     }
-    function alEsperar() { if (quiere && estado === 'playing') poner('buffering'); }
+    // Un tropiezo de un instante no se anuncia: solo si dura.
+    var esperaT = 0;
+    function alEsperar() {
+      if (esperaT || !quiere || estado !== 'playing' || audio.readyState > 2) return;
+      esperaT = setTimeout(function () { esperaT = 0; if (quiere && estado === 'playing' && audio.readyState < 3) poner('buffering'); }, 450);
+    }
     function vigilar() {
       clearInterval(vigiaT);
       vigiaT = setInterval(function () {
@@ -546,7 +588,8 @@ import { montarCabina } from './cabina.js';
     function fallo() {
       if (!quiere) return;
       if (estado === 'reconnecting' && reintentoT) return;  // un fallo = un intento, aunque llegue avisado dos veces
-      clearTimeout(plazoT); clearTimeout(estableT);
+      clearTimeout(plazoT); clearTimeout(estableT); clearTimeout(entiendeT);
+      for (var f in noSirven) if (noSirven[f] === 1) delete noSirven[f];
       intento++; indice++;
       if (navigator.onLine === false) { poner('offline'); return; }  // al volver internet conecta enseguida
       poner('reconnecting');
@@ -572,7 +615,7 @@ import { montarCabina } from './cabina.js';
     }
     function pause() {
       quiere = false;
-      clearTimeout(reintentoT); clearTimeout(plazoT); clearTimeout(estableT); clearInterval(vigiaT);
+      clearTimeout(reintentoT); clearTimeout(plazoT); clearTimeout(estableT); clearTimeout(entiendeT); clearInterval(vigiaT);
       reintentoT = plazoT = estableT = vigiaT = 0;
       if (audio) {
         pausaPropiaHasta = Date.now() + 1500;
@@ -684,7 +727,8 @@ import { montarCabina } from './cabina.js';
       calidad: function () { return calidad; },
       // Solo para revisar desde la consola (y las pruebas del tema).
       _audio: function () { return audio; },
-      _intento: function () { return intento; }
+      _intento: function () { return intento; },
+      _forma: function () { return forma()[0]; }
     };
   })();
 

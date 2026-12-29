@@ -1,4 +1,4 @@
-# Avivando el Fuego · Tema de la radio (AzuraCast) · v22
+# Avivando el Fuego · Tema de la radio (AzuraCast) · v23
 
 Radio: https://radio.ministerioavivandoelfuego.com/public/avivando_el_fuego
 Cabina para transmitir: https://radio.ministerioavivandoelfuego.com/public/avivando_el_fuego/dj
@@ -37,3 +37,10 @@ Para volver atrás: pegar los dos archivos de la versión anterior (están en el
 - **La radio mira sola si hay versión nueva** al volver a ella, y se recarga si no está sonando.
 - **Identidad**: violetas `#13062a #2d1147 #4a2070`, fuego `#cc1100 #ff4500 #ff8800`, dorados `#ffaa00 #ffd76a`.
   Siempre oscura.
+
+## La señal y los navegadores (v23)
+
+- La misma señal sale en tres formas: MP3 (`/listen/…/radio.mp3`), HLS (`/hls/…/aac_hifi.m3u8`, 192 kbps) y AAC ligera (`/listen/…/ligero.aac`).
+- **Edge 159 (diciembre de 2026) recibe el MP3 en directo y nunca lo empieza**: se queda en «Conectando…». Pasa con cualquier radio MP3, no solo con esta. La radio usa ahí la señal HLS.
+- Si a otro navegador le llega a pasar, la radio lo nota sola (datos que llegan y el navegador no entiende), cambia de forma y lo recuerda en `af:senal` hasta que ese navegador se actualice.
+- No quitar la señal HLS ni la ligera en el panel: son las que suenan cuando el MP3 falla.

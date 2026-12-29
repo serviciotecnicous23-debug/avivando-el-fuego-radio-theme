@@ -141,8 +141,10 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   const cb = document.getElementById('cb'), $ = (id) => document.getElementById('cb-' + id);
 
   /* ---------------- lo que se recuerda en este equipo (nunca la clave) ---------------- */
-  let O = { usuario: '', mic: '', modo: 'voz', kbps: 128, vol: 100, copia: true, titulo: '', habla: '', recientes: [] };
+  let O = { usuario: '', microfono: '', modo: 'voz', kbps: 128, vol: 100, copia: true, titulo: '', habla: '', recientes: [] };
   try { O = Object.assign(O, JSON.parse(localStorage.getItem('af:cabina') || '{}')); } catch (e) {}
+  // Hasta la v22 se recordaba cualquier micrófono, aunque fuera mudo (y se subía el volumen buscando sonido).
+  if ('mic' in O) { if (movil) O.microfono = O.mic; else if (O.mic && O.vol > 130) O.vol = 100; delete O.mic; }
   const recordar = () => { try { localStorage.setItem('af:cabina', JSON.stringify(O)); } catch (e) {} };
 
   let fase = 'lista';                 // lista · conectando · aire · volviendo
@@ -154,6 +156,9 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
      ====================================================================== */
   let ctx = null, maestro, limite, salida, ganMic, grave, pareja, llave, anMic, oido, ganMus, agacha, anFuego;
   let flujo = null, nodoMic = null, abriendo = false, oida = false;
+  // v23 · Un micrófono de verdad siempre trae algo de ruido; el de un programa sin usar (Iriun…) da cero absoluto.
+  // Solo se recuerda el que ya dio sonido, y si el abierto da cero se busca solo otro que sí.
+  let anCrudo, mic = O.microfono || '', abiertoEn = 0, conSenal = 0, buscando = false, insiste = false, aviso = '', avisoHasta = 0; const sinSonido = new Set();
   const muestras = new Float32Array(1024);
 
   function motor() {
@@ -194,16 +199,18 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { decir('Este navegador no deja usar el micrófono. Abre esta página en Chrome o en Safari.', 'mal'); return false; }
     abriendo = true; motor(); pintar();
     // El navegador puede estar preguntando, o esperar a que esta ventana quede delante: que se sepa.
-    decir('Abriendo el micrófono… Si el navegador te pregunta, toca «Permitir».', 'ojo');
+    if (!buscando) decir('Abriendo el micrófono… Si el navegador te pregunta, toca «Permitir».', 'ojo');
     const tarda = setTimeout(() => { abriendo = false; pintar(); decir('El navegador no abre el micrófono. Mira si arriba te pide permiso; si no, ciérralo del todo, vuelve a abrirlo y entra otra vez.', 'mal'); }, 9000);
     const voz = O.modo !== 'mesa';
     const pide = { echoCancellation: voz, noiseSuppression: voz, autoGainControl: voz, channelCount: { ideal: voz ? 1 : 2 } };
-    if (O.mic) pide.deviceId = { exact: O.mic };
+    if (mic) pide.deviceId = { exact: mic };
     try {
       let f;
       try { f = await navigator.mediaDevices.getUserMedia({ audio: pide }); }
-      catch (e) { if (!O.mic || !/NotFound|Overconstrained/.test(e.name)) throw e; O.mic = ''; delete pide.deviceId; f = await navigator.mediaDevices.getUserMedia({ audio: pide }); }
+      catch (e) { if (!mic || !/NotFound|Overconstrained/.test(e.name)) throw e; mic = ''; delete pide.deviceId; f = await navigator.mediaDevices.getUserMedia({ audio: pide }); }
       soltarMic(); flujo = f; nodoMic = ctx.createMediaStreamSource(f); nodoMic.connect(ganMic);
+      anCrudo = ctx.createAnalyser(); anCrudo.fftSize = 1024; nodoMic.connect(anCrudo);   // uno nuevo cada vez: el anterior guarda restos del otro micrófono
+      abiertoEn = Date.now(); conSenal = 0;
       const pista = f.getAudioTracks()[0];
       pista.addEventListener('ended', () => { if (flujo !== f) return; soltarMic(); decir('El micrófono se desconectó. Conéctalo y toca el círculo.', 'mal'); pintar(); if (fase !== 'lista') recuperarMic(); });
       silencioDesde = Date.now(); pico = -99; oida = false;
@@ -237,9 +244,30 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
     const pon = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; s.appendChild(o); };
     pon('', base ? CLARO(base.label) + ' (el de este equipo)' : 'El de este equipo');
     resto.forEach((d) => { if (!base || CLARO(d.label) !== CLARO(base.label)) pon(d.deviceId, CLARO(d.label) + (RAROS.test(d.label) ? ' · programa, no micrófono' : '')); });
-    s.value = O.mic && [...s.options].some((o) => o.value === O.mic) ? O.mic : '';
+    s.value = mic && [...s.options].some((o) => o.value === mic) ? mic : '';
   }
-  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => { if (flujo) listar(); });
+  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => { listar(); });
+  const nombreMic = () => (flujo ? CLARO(flujo.getAudioTracks()[0].label) : '');
+  const decirAviso = (t) => { aviso = t; avisoHasta = Date.now() + 7000; decir(t, 'ojo'); };
+  /** El micrófono abierto da cero absoluto: se prueban los demás y se queda el primero que traiga sonido. */
+  async function buscarOtro() {
+    if (buscando || movil || fase !== 'lista') return;
+    buscando = true;
+    const mudoEs = nombreMic(), empezo = mic; sinSonido.add(mudoEs); decir(`«${mudoEs}» no da sonido. Pruebo otro micrófono…`, 'ojo');
+    let l = []; try { l = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput' && d.deviceId !== 'communications' && d.label); } catch (e) {}
+    l.sort((a, b) => RAROS.test(a.label) - RAROS.test(b.label) || (b.deviceId === 'default') - (a.deviceId === 'default'));
+    const vistos = new Set([mudoEs]);
+    for (const d of l) {
+      const n = CLARO(d.label); if (vistos.has(n) || !flujo || fase !== 'lista') continue; vistos.add(n);
+      mic = d.deviceId === 'default' ? '' : d.deviceId;
+      if (!(await abrirMic())) continue;
+      for (let i = 0; i < 14 && !conSenal; i++) await new Promise((r) => setTimeout(r, 100));
+      if (conSenal) { buscando = false; decirAviso(`«${mudoEs}» no da sonido, así que puse «${n}». Habla para probarlo.`); return; }
+      sinSonido.add(n);
+    }
+    if (flujo && fase === 'lista') { mic = empezo; await abrirMic(); }
+    buscando = false; insiste = true;
+  }
 
   /* ---------------- escuchar el nivel: lo que se dice y bajar la música ---------------- */
   let pico = -99, silencioDesde = 0, fuerte = 0, hablando = 0, ultimoDicho = 0;
@@ -247,14 +275,20 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   setInterval(() => {
     if (!ctx || !flujo) return;
     const ahora = Date.now(), n = db();
+    anCrudo.getFloatTimeDomainData(muestras);
+    for (const v of muestras) if (v > 1e-5 || v < -1e-5) { if (!conSenal && O.microfono !== mic) { O.microfono = mic; recordar(); } conSenal = ahora; break; }
+    const cero = ahora - Math.max(conSenal, abiertoEn);
+    if (!conSenal && cero > 1500 && !insiste && !buscando && !movil && fase === 'lista') buscarOtro();
     pico = Math.max(pico - 1.1, n);
     if (n > -52) silencioDesde = ahora;
     if (n > -38) { hablando = ahora; oida = true; }
     if (musica.audio && O.baja !== false) suave(agacha, !mudo && ahora - hablando < 900 ? 0.18 : 1, !mudo && ahora - hablando < 900 ? 0.09 : 0.5);
-    if (grabando || ahora - ultimoDicho < 700) return;
+    if (grabando || abriendo || buscando || ahora - ultimoDicho < 700) return;
     ultimoDicho = ahora;
     if (mudo) decir(ahora - hablando < 600 && fase !== 'lista' ? 'Estás hablando con el micrófono apagado: no te oyen.' : 'Micrófono apagado. Tócalo para que te oigan.', 'ojo');
-    else if (ahora - silencioDesde > 3500) decir('No entra sonido. Revisa que el micrófono esté encendido o elige otro abajo.', 'mal');
+    else if (cero > 2500 && !(movil && conSenal)) decir(conSenal ? 'No entra nada por el micrófono. Si no estás en silencio, mira si tocaste su botón de apagar.' : 'No entra ningún sonido. Mira si el micrófono tiene un botón de silencio o elige otro abajo. Si sigue igual, cierra el navegador del todo y vuelve a abrirlo.', 'mal');
+    else if (ahora < avisoHasta && !oida) decir(aviso, 'ojo');
+    else if (ahora - silencioDesde > 3500) decir(fase === 'lista' ? 'Habla para probarlo: todavía no te oigo. Si ya estás hablando, acércate o elige otro abajo.' : 'No se oye tu voz. Si estás en silencio, todo va bien.', 'ojo');
     else if (ahora - fuerte < 1800) decir('Muy fuerte: aléjate un poco o baja el volumen del micrófono.', 'ojo');
     else if (pico < -34) decir('Se oye bajito. Acércate o sube el volumen del micrófono.', 'ojo');
     else if (fase === 'volviendo') decir('Tu micrófono está listo: en cuanto vuelva la conexión te oyen.', 'ojo');
@@ -578,7 +612,7 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   $('titulo').addEventListener('input', () => { O.titulo = $('titulo').value; recordar(); faltar(''); recientes(); });
   $('habla').addEventListener('input', () => { O.habla = $('habla').value; recordar(); });
   $('cambiar').onclick = () => { mandarDatos(); recordarPrograma(); const b = $('cambiar'); b.textContent = 'Cambiado'; setTimeout(() => { b.textContent = 'Cambiar lo que ven los oyentes'; }, 1800); };
-  $('cual').onchange = (e) => { O.mic = e.target.value; recordar(); if (flujo) abrirMic(); };
+  $('cual').onchange = (e) => { mic = e.target.value; avisoHasta = 0; insiste = sinSonido.has(e.target.selectedOptions[0].textContent.replace(/ (\(el de este equipo\)|· programa, no micrófono)$/, '')); if (flujo) abrirMic(); };
   cb.querySelectorAll('[data-modo]').forEach((b) => { b.onclick = () => { O.modo = b.dataset.modo; recordar(); cadena(); pintar(); if (flujo) abrirMic(); }; });
   $('vol').oninput = (e) => { O.vol = Number(e.target.value); recordar(); if (ctx) suave(ganMic, O.vol / 100); };
   $('kbps').onchange = (e) => { O.kbps = Number(e.target.value); recordar(); };
@@ -595,6 +629,7 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   });
 
   /* ---------------- empezar ---------------- */
+  listar();   // con el permiso ya dado, la lista dice de una vez cuál micrófono se va a usar
   $('titulo').value = O.titulo || ''; $('habla').value = O.habla || ''; $('vol').value = O.vol; $('kbps').value = String(O.kbps); $('copia').checked = O.copia !== false; $('m-baja').checked = O.baja !== false;
   if (O.usuario) {
     // Ya entró alguna vez: con su usuario puesto, el navegador rellena la clave de ESA cuenta y no la del panel.
