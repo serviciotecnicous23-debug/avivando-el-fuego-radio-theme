@@ -1,5 +1,5 @@
 /* ============================================================================
-   AVIVANDO EL FUEGO — Tema AzuraCast (público) · v21
+   AVIVANDO EL FUEGO — Tema AzuraCast (público) · v22
    v21 · las letras siempre gruesas: van dibujadas aquí dentro (letras.js), sin pedirle la letra a
    Google; antes, si no llegaba a tiempo, el teléfono ponía la suya, fina, y no la corregía. Si el
    teléfono suelta el fuego (memoria), quedan las letras y el fuego vuelve solo. Al volver a una
@@ -130,6 +130,15 @@ import { montarCabina } from './cabina.js';
   var DJ_PAGE = /^\/public\/[^/]+\/dj\/?$/.test(location.pathname) || /[?&]cabina=1/.test(location.search);
   var DJ_ORIGINAL = DJ_PAGE && /[?&]original=1/.test(location.search);
   var CABINA = DJ_PAGE && !DJ_ORIGINAL;
+  // v22 · Cada página pública, a lo suyo: la radio, los trozos para poner en otra web (sin encabezado) y las
+  // demás (con el encabezado chico). La programación tiene su hoja en la radio: la página suelta lleva a ella.
+  var RESTO = location.pathname.replace(/^\/public\/[^/]+\/?/, '').replace(/\/$/, '');
+  var WIDGET = !ACCOUNT_PAGE && /^(embed|history|embed-requests)$/.test(RESTO);
+  var SEGUNDA = !ACCOUNT_PAGE && /^(podcasts?|ondemand)(\/|$)/.test(RESTO);
+  if (WIDGET) document.documentElement.classList.add('af-widget');
+  else if (SEGUNDA) document.documentElement.classList.add('af-segunda');
+  else if (!ACCOUNT_PAGE && !DJ_PAGE) document.documentElement.classList.add('af-radio');
+  if (RESTO === 'schedule') { location.replace('/public/' + CFG.shortcode + '#programacion'); return; }
   if (CABINA) {
     document.documentElement.classList.add('af-cabina');
     // AzuraCast monta su mesa en #webdj y pide el micrófono al abrir: se le cambia el nombre antes de
@@ -371,7 +380,7 @@ import { montarCabina } from './cabina.js';
     '<header id="af-hero">' +
       '<span id="af-live" role="status"><i></i><b>AL AIRE · 24/7</b></span>' +
       '<div id="af-firetext"></div>' +
-      '<p id="af-tagline">' + CFG.tagline + '</p>' +
+      '<p id="af-tagline">' + CFG.tagline.replace(/ 24\/7$/, '') + '</p>' +
       '<p id="af-envivo" hidden></p>' +
       '<div id="af-viz-mount"></div>' +
       '<div id="af-hero-actions">' +
@@ -615,6 +624,8 @@ import { montarCabina } from './cabina.js';
       var b = document.querySelector('.radio-control-play-button');
       if (b) {
         var etiqueta = sonando ? 'Pausar la radio' : 'Escuchar la radio';
+        var dice = !sonando ? 'Escuchar' : estado === 'playing' ? 'Detener' : estado === 'offline' ? 'Sin internet' : estado === 'reconnecting' ? 'Volviendo…' : 'Conectando…';
+        if (b.getAttribute('data-af') !== dice) b.setAttribute('data-af', dice);
         if (b.getAttribute('aria-label') !== etiqueta) { b.setAttribute('aria-label', etiqueta); b.setAttribute('title', etiqueta); }
       }
       var caja = document.getElementById('af-estado');
@@ -630,7 +641,7 @@ import { montarCabina } from './cabina.js';
       // La calidad elegida en el botón de la lista (AzuraCast vuelve a pintar el suyo).
       var t = document.querySelector('.radio-control-select-stream .dropdown-toggle');
       if (t && t.firstChild && t.firstChild.nodeType === 3) {
-        var nombre = calidad === 'ligero' ? 'Ahorra datos · 64 kbps' : 'Calidad normal · 192 kbps';
+        var nombre = calidad === 'ligero' ? 'Ahorra datos' : 'Calidad normal';
         if (t.firstChild.nodeValue !== nombre) t.firstChild.nodeValue = nombre;
       }
     }
@@ -713,7 +724,7 @@ import { montarCabina } from './cabina.js';
       if (!ms) return;
       var d = lo();
       var titulo = limpiarTitulo(d.title) || CFG.station;
-      var artista = limpiarTitulo(d.artist) || (d.title ? CFG.station : 'En vivo · ' + CFG.tagline);
+      var artista = limpiarTitulo(d.artist) || (d.title ? CFG.station : CFG.tagline);
       var arte = d.art || CFG.logo;
       var clave = titulo + '|' + artista + '|' + arte;
       // AzuraCast vuelve a escribir «Ahora suena» con cada dato que le llega (el título en bruto, sin artista
@@ -750,11 +761,67 @@ import { montarCabina } from './cabina.js';
 
   function detectPlatform() { var u = navigator.userAgent; if (/iPhone|iPad|iPod/i.test(u)) return 'ios'; if (/Android/i.test(u)) return 'android'; return 'desktop'; }
 
+  /* ======================================================================
+     v22 · LA PROGRAMACIÓN, clara y a la hora de quien la mira
+     Sale de la programación pública de la emisora: los bloques seguidos con lo mismo se juntan.
+     ====================================================================== */
+  var ICON_CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4"/></svg>';
+  var Programa = (function () {
+    var hecha = 0;
+    // Las listas de la emisora se llaman como le sirven a quien la administra: aquí, como se le dicen al oyente.
+    function nombre(x) {
+      var n = String(x.title || x.name || '').trim();
+      if (x.type === 'streamer') return /@/.test(n) || !n ? 'Programa en vivo' : n;
+      if (/pr[eé]dica/i.test(n)) return 'Prédicas';
+      if (/adoraci[oó]n|ministraci[oó]n/i.test(n)) return 'Adoración y ministración';
+      if (/alabanza|coros/i.test(n)) return 'Alabanza y coros';
+      return n;
+    }
+    function hora(ms) { return new Date(ms).toLocaleTimeString('es-US', { hour: 'numeric', minute: '2-digit' }).replace(':00', '').replace(/\u202f/g, ' '); }
+    function dia(ms) {
+      var d = new Date(ms), h = new Date(), m = new Date(Date.now() + 86400000);
+      return d.toDateString() === h.toDateString() ? 'Hoy' : d.toDateString() === m.toDateString() ? 'Mañana' : d.toLocaleDateString('es-US', { weekday: 'long' }).replace(/^./, function (c) { return c.toUpperCase(); });
+    }
+    function bloques(l) {
+      var b = [];
+      l.slice().sort(function (x, y) { return x.start_timestamp - y.start_timestamp; }).forEach(function (x) {
+        var a = x.start_timestamp * 1000, f = Math.ceil(x.end_timestamp / 300) * 300000, n = nombre(x), u = b[b.length - 1];   // terminan en :59
+        if (u && u.n === n && a <= u.f + 60000) { u.f = Math.max(u.f, f); return; }
+        b.push({ n: n, a: a, f: f, vivo: x.type === 'streamer' });
+      });
+      return b;
+    }
+    function pintarLista(l) {
+      var ol = document.getElementById('af-prog-lista'), ahora = Date.now(), ultimo = ''; if (!ol) return; ol.textContent = '';
+      bloques(l).filter(function (x) { return x.f > ahora; }).forEach(function (x) {
+        var va = x.a <= ahora + 60000, d = va ? 'Ahora' : dia(x.a);
+        if (d !== ultimo) { var c = document.createElement('li'); c.className = 'af-dia'; c.textContent = d; ol.appendChild(c); ultimo = d; }
+        var li = document.createElement('li'), t = document.createElement('b'), h = document.createElement('span');
+        li.className = 'af-bloque' + (va ? ' on' : '') + (x.vivo ? ' vivo' : ''); t.textContent = x.n; h.textContent = (va ? 'Hasta las ' : hora(x.a) + ' a ') + hora(x.f); li.appendChild(t); li.appendChild(h);
+        if (va) { var r = document.createElement('i'); r.style.width = Math.min(100, Math.max(3, (ahora - x.a) / (x.f - x.a) * 100)) + '%'; li.appendChild(r); }
+        ol.appendChild(li);
+      });
+      if (!ol.children.length) aviso('Música cristiana las 24 horas.');
+    }
+    function aviso(t) { var ol = document.getElementById('af-prog-lista'); if (!ol) return; ol.textContent = ''; var li = document.createElement('li'); li.className = 'af-dia'; li.textContent = t; ol.appendChild(li); }
+    function abrir() {
+      openOverlay('af-prog');
+      if (Date.now() - hecha < 60000) return;
+      if (!hecha) aviso('Buscando la programación…');
+      fetch('/api/station/' + CFG.shortcode + '/schedule?rows=60', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : Promise.reject(); }).then(function (l) { hecha = Date.now(); pintarLista(l); })
+        .catch(function () { hecha = 0; aviso('No se pudo cargar la programación. Ciérrala y vuelve a tocar.'); });
+    }
+    return { abrir: abrir };
+  })();
+  var MODAL_PROG = '<div id="af-prog" class="af-overlay"><div class="af-sheet af-sheet-left"><button class="af-x" data-close="af-prog" aria-label="Cerrar">&times;</button><h3>Programación</h3><p class="af-prog-nota">A la hora de tu teléfono</p><ol id="af-prog-lista"></ol></div></div>';
+
   function inject() {
     if (ACCOUNT_PAGE || DJ_ORIGINAL || document.getElementById('af-hero')) return;
     var target = document.querySelector('main') || document.querySelector('.public-page') || document.body;
+    if (WIDGET) { setupMediaSession(); setInterval(function () { Radio.pintar(); Sesion.actualizar(); }, 1500); return; }
     if (CABINA) { montarCabina({ CFG: CFG, letras: letrasSVG('chico'), donde: target, limpiarTitulo: limpiarTitulo, movil: isMobile }); return; }
-    target.insertAdjacentElement('afterbegin', el(HERO_HTML));
+    target.insertAdjacentElement('afterbegin', el(HERO_HTML)); document.body.appendChild(el(MODAL_PROG));
+    if (SEGUNDA) document.getElementById('af-hero').appendChild(el('<a id="af-volver" href="/public/' + CFG.shortcode + '">Volver a la radio</a>'));
     document.body.appendChild(el(MODAL_NP)); document.body.appendChild(el(MODAL_INSTALL)); document.body.appendChild(el(MODAL_TIMER)); document.body.appendChild(el(TOAST_HTML));
     if (!EMBEDDED) document.body.appendChild(el(GAMES_HTML));
     FireText.mount(document.getElementById('af-firetext'));
@@ -769,6 +836,7 @@ import { montarCabina } from './cabina.js';
       Games.open();
     }
     // v20 · llegada con #instalar ("Instalar app" de la radio dentro de la web): la guía ya abierta.
+    if (location.hash === '#programacion') { try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {} Programa.abrir(); }
     if (!EMBEDDED && location.hash === '#instalar') {
       try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
       if (!STANDALONE) openOverlay('af-inst');
@@ -797,6 +865,7 @@ import { montarCabina } from './cabina.js';
       if (e.target.closest && e.target.closest('#af-cta-ministry') && irEnLaWeb(CFG.webMinistry)) { e.preventDefault(); return; }
       if (e.target.closest && e.target.closest('#af-games-x')) { e.preventDefault(); Games.close(true); return; }
       if (e.target.closest && e.target.closest('#af-games-play')) { e.preventDefault(); var pb = document.querySelector('.radio-control-play-button'); if (pb) pb.click(); setTimeout(Games.sync, 250); return; }
+      if (e.target.closest && e.target.closest('#af-prog-chip')) { e.preventDefault(); Programa.abrir(); return; }
       if (e.target.closest && e.target.closest('#af-timer-chip')) { e.preventDefault(); var cancel = document.getElementById('af-timer-cancel'); if (cancel) cancel.hidden = !Timer.end; openOverlay('af-timer'); return; }
       var opt = e.target.closest && e.target.closest('.af-opt'); if (opt) { setTimer(parseInt(opt.getAttribute('data-min'), 10)); return; }
       if (e.target.closest && e.target.closest('#af-timer-cancel')) { cancelTimer(false); return; }
@@ -901,6 +970,8 @@ import { montarCabina } from './cabina.js';
       area.appendChild(el('<button id="af-timer-chip" type="button">' + ICON_MOON + '<span>Temporizador</span></button>'));
       updateTimerChip();
     }
+    if (!document.getElementById('af-prog-chip')) area.appendChild(el('<button id="af-prog-chip" type="button">' + ICON_CAL + '<span>Programación</span></button>'));
+    var hs = area.querySelector('a:not([href$=".pls"]) span'); if (hs && hs.textContent !== 'Historial') hs.textContent = 'Historial';
   }
   var lastNext = '';
   function fetchNext() {
