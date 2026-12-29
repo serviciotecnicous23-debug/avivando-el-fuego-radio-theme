@@ -1,4 +1,4 @@
-# Avivando el Fuego · Tema de la radio (AzuraCast) · v21
+# Avivando el Fuego · Tema de la radio (AzuraCast) · v22
 
 Radio: https://radio.ministerioavivandoelfuego.com/public/avivando_el_fuego
 Cabina para transmitir: https://radio.ministerioavivandoelfuego.com/public/avivando_el_fuego/dj
@@ -7,7 +7,7 @@ Cabina para transmitir: https://radio.ministerioavivandoelfuego.com/public/aviva
 
 - **fuente/** — lo que se edita: `tema.js` (la radio), `cabina.js` (la cabina para salir en vivo),
   `letras.js` (las letras gruesas, dibujadas; se generan con `dev/contornos.py`) y los estilos
-  `tema.css`, `v21.css` y `cabina.css`.
+  `tema.css`, `v21.css`, `v22.css` y `cabina.css`.
 - **armar.mjs** — junta `fuente/` en los dos archivos que se pegan en AzuraCast. Usa el esbuild de
   `../mi-web-proyecto-deps` (o el de la variable `ESBUILD`): `node armar.mjs`
 - **avivando_custom.css / avivando_custom.js** — lo armado. No se editan a mano.

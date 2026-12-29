@@ -125,10 +125,10 @@ const HOJAS = (CFG) => ({
     <li>En el teléfono, deja la pantalla encendida en esta página y conéctalo a la corriente y al wifi.</li>
     <li>Si se va el internet, la cabina vuelve a entrar sola y mientras tanto suena la programación.</li></ul>`],
   clave: ['Poner tu clave de locutor', `<p>Para salir al aire hay una cuenta aparte, la de <b>locutor</b>. Se pone una vez, en el panel de la radio:</p><ol class="cb-lista">
-    <li>Abre <a href="/station/1/streamers" target="_blank" rel="noopener">Cuentas de locutor</a> (pide entrar al panel).</li>
-    <li>En tu cuenta toca <b>Editar</b>. Si no hay ninguna, <b>Añadir</b>.</li>
-    <li>En <b>Nombre de usuario</b> pon uno corto, por ejemplo <b>luis</b>, distinto al del panel. En <b>Nombre visible</b>, el que verán los oyentes.</li>
-    <li>Escribe una <b>contraseña nueva</b> y toca <b>Guardar</b>.</li></ol><p>Después vuelve aquí y escríbela. No hace falta reiniciar nada.</p>`],
+    <li>Abre <a href="/station/1/streamers" target="_blank" rel="noopener">Cuentas de streamer/DJ</a> (pide entrar al panel) y en tu cuenta toca <b>Editar</b>.</li>
+    <li>En <b>Nombre de usuario del streamer</b> pon uno corto, por ejemplo <b>luis</b>, distinto al del panel.</li>
+    <li>En <b>Nombre para mostrar del streamer</b> pon el que verán los oyentes.</li>
+    <li>En <b>Contraseña del streamer</b> escribe una nueva y toca <b>Guardar cambios</b>.</li></ol><p>Después vuelve aquí y escríbela. No hace falta reiniciar nada.</p>`],
   programas: ['Con otro programa', `<p>Con BUTT, Mixxx u otra aplicación, usa estos datos:</p><dl class="cb-dl">
     <dt>Tipo</dt><dd>Icecast 2</dd><dt>Servidor</dt><dd>${CFG.officialHost}</dd><dt>Puerto</dt><dd>${CFG.djPort}</dd><dt>Montaje</dt><dd>/</dd><dt>Usuario y clave</dt><dd>Los de locutor</dd><dt>Formato</dt><dd>MP3 · 128 kbps</dd></dl>`]
 });
@@ -192,7 +192,10 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   async function abrirMic() {
     if (abriendo) return false;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { decir('Este navegador no deja usar el micrófono. Abre esta página en Chrome o en Safari.', 'mal'); return false; }
-    abriendo = true; motor();
+    abriendo = true; motor(); pintar();
+    // El navegador puede estar preguntando, o esperar a que esta ventana quede delante: que se sepa.
+    decir('Abriendo el micrófono… Si el navegador te pregunta, toca «Permitir».', 'ojo');
+    const tarda = setTimeout(() => { abriendo = false; pintar(); decir('El navegador no abre el micrófono. Mira si arriba te pide permiso; si no, ciérralo del todo, vuelve a abrirlo y entra otra vez.', 'mal'); }, 9000);
     const voz = O.modo !== 'mesa';
     const pide = { echoCancellation: voz, noiseSuppression: voz, autoGainControl: voz, channelCount: { ideal: voz ? 1 : 2 } };
     if (O.mic) pide.deviceId = { exact: O.mic };
@@ -214,7 +217,7 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
           : n === 'NotReadableError' ? 'Otro programa está usando el micrófono. Ciérralo y vuelve a tocar.'
             : 'No se pudo abrir el micrófono. Vuelve a tocar para intentar otra vez.', 'mal');
       return false;
-    } finally { abriendo = false; pintar(); }
+    } finally { clearTimeout(tarda); abriendo = false; pintar(); }
   }
   function soltarMic() {
     if (nodoMic) { try { nodoMic.disconnect(); } catch (e) {} nodoMic = null; }
@@ -223,7 +226,7 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   /** Al aire y sin micrófono (se desconectó): se intenta con el que quede. */
   function recuperarMic() { setTimeout(() => { if (!flujo && fase !== 'lista') abrirMic().then((ok) => { if (!ok) recuperarMic(); }); }, 2500); }
 
-  const CLARO = (t) => t.replace(/^(predeterminado|default)\s*-\s*/i, '').replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*$/i, '');
+  const CLARO = (t) => t.replace(/^(predeterminado|default)\s*-\s*/i, '').replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*$/i, '').replace(/^(?:microphone|micrófono|mic)\s*\((.+)\)$/i, '$1');
   async function listar() {
     let l = [];
     try { l = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput' && d.deviceId !== 'communications'); } catch (e) {}
