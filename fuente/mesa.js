@@ -87,9 +87,9 @@ export function montarMesa(c) {
   /** La cabina la llama al encender el sonido, siempre desde un toque: así el iPhone deja sonar los cuatro. */
   function conectar(x) {
     ctx = x.ctx; ganMus = x.G(vol(O.volMus, 60)); agacha = x.G(1); ganSep = x.G(vol(O.volSep, 80)); ganMus.connect(agacha);
-    [agacha, ganSep].forEach((s) => { s.connect(x.maestro); s.connect(ctx.destination); });
+    [agacha, ganSep].forEach((s) => { s.connect(x.maestro); s.connect(x.casa); });
     const nuevo = (destino, v) => { const a = new Audio(), g = x.G(v); a.preload = 'auto'; ctx.createMediaElementSource(a).connect(g); g.connect(destino); try { a.load(); } catch (e) {} return { a, g, m: null, src: '', t: 0, espera: false }; };
-    A = nuevo(ganMus, 0); B = nuevo(ganMus, 0); sep = nuevo(ganSep, 1); pre = nuevo(ctx.destination, 1);   // «oír antes» va directo a tus audífonos
+    A = nuevo(ganMus, 0); B = nuevo(ganMus, 0); sep = nuevo(ganSep, 1); pre = nuevo(x.casa, 1);   // «oír antes» va directo a tus audífonos
     [A, B].forEach((p) => {
       p.a.addEventListener('timeupdate', () => { if (p === plato && !p.a.loop && !p.a.paused && !bajando && O.sola !== false && lista[i + 1] && p.a.duration > 20 && p.a.duration - p.a.currentTime < CRUCE + 0.8) tocar(i + 1); });
       p.a.addEventListener('ended', () => { if (p === plato) acabo(); });

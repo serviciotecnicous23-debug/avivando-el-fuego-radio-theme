@@ -1,4 +1,4 @@
-# Avivando el Fuego · Tema de la radio (AzuraCast) · v26
+# Avivando el Fuego · Tema de la radio (AzuraCast) · v27
 
 Radio: https://radio.ministerioavivandoelfuego.com/public/avivando_el_fuego
 Cabina para transmitir: https://radio.ministerioavivandoelfuego.com/public/avivando_el_fuego/dj
@@ -48,6 +48,16 @@ Para volver atrás: pegar los dos archivos de la versión anterior (están en el
 - Los oyentes ven el nombre de la canción cuando el micrófono está apagado; al volver a hablar, el del programa.
 - «Oír antes» va directo a los audífonos: nunca pasa por la mezcla que recibe la emisora.
 - Pruebas: `node dev/banco.mjs` da una emisora de mentira con canciones (`/_control?panel=0` cierra la sesión del panel).
+
+## Oírse en los audífonos (v27)
+
+`audifonos.js`. Por la radio uno se oye entre 20 segundos y un minuto tarde; «Oírme en mis audífonos» da la voz con la música al momento (unos 50 a 80 ms en la computadora), por el mismo limitador que la emisora. Todo lo que suena en el equipo pasa por `casa`; nada de eso sale al aire.
+
+- **Que no haga eco.** Fuera del aire suenan tres toques suaves: si el micrófono oye al menos dos, finos y a su ritmo, están saliendo por una bocina y no se enciende. Al aire no suena nada: se pregunta. «Sí, son audífonos» se recuerda con el nivel medido, por si son abiertos.
+- **Guardián**: si se desconecta un aparato, silencio al instante; si aparece un sonido parejo que no respira, se calla medio segundo y decide si era la bocina (se queda apagado) o alguien cantando (sigue).
+- Mientras uno se oye, el quita-eco va apagado: tomaría la propia voz por eco y la cortaría.
+- **Por dónde escucho** (solo computadora, en «¿No te oyes?»): parlantes, pantalla o los audífonos enchufados en el propio micrófono. Se recuerda en `af:cabina`.
+- Desde la consola, `__afCabina.audifonos()` dice qué está oyendo y qué midió.
 
 ## La señal y los navegadores (v23)
 
