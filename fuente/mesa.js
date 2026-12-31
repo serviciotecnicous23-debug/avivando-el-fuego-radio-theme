@@ -22,11 +22,23 @@ const varias = (n) => n + (n === 1 ? ' canción' : ' canciones');
 const GRUPOS = [[/alabanza/i, 'Alabanza'], [/adoraci/i, 'Adoración'], [/separador|jingle|cuña/i, 'Separadores'], [/ministerio/i, 'Del ministerio'], [/biblia/i, 'Biblia'], [/pr[eé]dica/i, 'Prédicas']];
 const grupoDe = (n) => { const g = GRUPOS.find(([r]) => r.test(n)); return g ? g[1] : n; };
 
+/** El botón que cierra solo la voz: el mismo en la barra de la cabina y en la lista de canciones. */
+export const LLAVE = '<button type="button" class="cb-llave" data-llave hidden><i></i><span><b></b><small></small></span></button>';
+
+/** Lo que suena y lo que sigue, a mano desde cualquier parte de la cabina (en el teléfono). */
+export const PARTE_MINI = (I) => `
+        <div class="cb-mini" id="cb-mini" hidden>
+          <button type="button" id="cb-mini-ver"><b id="cb-mini-que"></b><small id="cb-mini-luego"></small></button>
+          <button type="button" class="cb-redondo" id="cb-mini-play" aria-label="Tocar la música">${I.play}</button>
+          <button type="button" class="cb-redondo" id="cb-mini-otra" aria-label="Pasar a la que sigue">${I.sigue}</button>
+        </div>`;
+
 export const PARTE_MUSICA = (I) => `
     <section class="cb-tarjeta" id="cb-p-musica" data-parte="musica">
       <h2><i class="cb-nota-i">${I.nota}</i>Música<span class="cb-opcional" id="cb-m-donde"></span></h2>
       <div id="cb-plato" hidden>
         <div class="cb-m-que"><img id="cb-m-foto" alt="" width="64" height="64"><p><b id="cb-m-que"></b><small id="cb-m-quien"></small></p></div>
+        <p class="cb-luego" id="cb-m-luego"></p>
         <div class="cb-m-tiempo"><span id="cb-m-va">0:00</span><input id="cb-m-avance" type="range" min="0" max="1000" value="0" aria-label="Avance de la canción"><span id="cb-m-falta">0:00</span></div>
         <div class="cb-mandos">
           <button type="button" id="cb-m-repite" aria-pressed="false"><i>${I.repite}</i>Repetir</button>
@@ -67,6 +79,7 @@ export const PARTE_BIBLIOTECA = (I) => `
     <div id="cb-bib-dice" role="status"></div>
     <ul id="cb-canciones"></ul>
     <div class="cb-bib-pie"><p id="cb-bib-cuenta" role="status"></p><button type="button" class="cb-fuerte" id="cb-bib-listo">Listo</button></div>
+    <div class="cb-bib-aire">${LLAVE}</div>
   </div></div>`;
 
 /** c: lo que la cabina presta ($, cb, I, CFG, O, recordar, motor, limpiarTitulo, movil, alAire, tapar). */
@@ -91,7 +104,7 @@ export function montarMesa(c) {
     const nuevo = (destino, v) => { const a = new Audio(), g = x.G(v); a.preload = 'auto'; ctx.createMediaElementSource(a).connect(g); g.connect(destino); try { a.load(); } catch (e) {} return { a, g, m: null, src: '', t: 0, espera: false }; };
     A = nuevo(ganMus, 0); B = nuevo(ganMus, 0); sep = nuevo(ganSep, 1); pre = nuevo(x.casa, 1);   // «oír antes» va directo a tus audífonos
     [A, B].forEach((p) => {
-      p.a.addEventListener('timeupdate', () => { if (p === plato && !p.a.loop && !p.a.paused && !bajando && O.sola !== false && lista[i + 1] && p.a.duration > 20 && p.a.duration - p.a.currentTime < CRUCE + 0.8) tocar(i + 1); });
+      p.a.addEventListener('timeupdate', () => { if (p === plato && !p.a.loop && !p.a.paused && !bajando && sigueSola() && p.a.duration > 20 && p.a.duration - p.a.currentTime < CRUCE + 0.8) tocar(i + 1); });
       p.a.addEventListener('ended', () => { if (p === plato) acabo(); });
       p.a.addEventListener('error', () => { if (p === plato && p.src && p.m) fallo(p); });
       ['playing', 'pause', 'waiting'].forEach((n) => p.a.addEventListener(n, () => { if (p === plato) { p.espera = n === 'waiting'; pintar(); } }));
@@ -100,6 +113,8 @@ export function montarMesa(c) {
     sep.a.addEventListener('error', () => { if (!tocaSep || !sep.src) return; tocaSep = 0; pintarPads(); sesion(); });
     pre.a.addEventListener('ended', () => pararPre());
   }
+  /** ¿Va a entrar sola la próxima? No, si el locutor pidió hablar cuando acabe esta. */
+  const sigueSola = () => O.sola !== false && !!lista[i + 1] && !c.hablaLuego();
   const suena = () => !!(plato && plato.m && !plato.a.paused && !plato.a.ended);
 
   function tocar(n) {
@@ -108,10 +123,13 @@ export function montarMesa(c) {
     if (estaba) { clearTimeout(estaba.t); rampa(estaba.g, 0, cruza ? CRUCE : 0.04); estaba.t = setTimeout(() => { estaba.a.pause(); estaba.m = null; alistar(); }, cruza ? CRUCE * 1000 + 80 : 60); }
     plato = va; i = n; va.m = m; va.espera = true;
     const u = fuente(m); if (va.src !== u || va.a.error) { va.src = u; va.a.src = u; } else if (va.a.currentTime > 0.2) va.a.currentTime = 0;
-    va.a.loop = !!O.repite; rampa(va.g, 1, cruza ? 0.5 : 0.05);
+    va.a.loop = repite(); rampa(va.g, 1, cruza ? 0.5 : 0.05);
     const p = va.a.play(); if (p) p.catch(() => { if (va === plato) pintar(); });
     pintarTodo(); if (!estaba) setTimeout(alistar, 1500);
   }
+  const repite = () => !!O.repite && !c.hablaLuego();
+  /** Cambió el botón de la voz o lo que pasa al terminar la canción. */
+  function alDia() { if (plato) plato.a.loop = repite(); pintar(); }
   /** La próxima se va cargando en el plato libre, para que entre sin espera. */
   function alistar() {
     if (!ctx || !plato) return; const libre = plato === A ? B : A, m = lista[i + 1]; if (!m || !libre.a.paused) return;
@@ -124,12 +142,12 @@ export function montarMesa(c) {
   }
   function bajarYParar() {
     if (!suena() || bajando) return; const p = plato; bajando = true; clearTimeout(p.t); rampa(p.g, 0, BAJADA);
-    p.t = setTimeout(() => { p.a.pause(); p.m = null; bajando = false; if (lista[i + 1]) i++; pintarTodo(); }, BAJADA * 1000 + 60); pintar();
+    p.t = setTimeout(() => { p.a.pause(); p.m = null; bajando = false; if (lista[i + 1]) i++; pintarTodo(); c.sinMusica(); }, BAJADA * 1000 + 60); pintar();
   }
-  function acabo() { if (O.sola !== false && lista[i + 1]) { tocar(i + 1); return; } plato.m = null; if (lista[i + 1]) i++; else acabada = true; pintarTodo(); }
+  function acabo() { if (sigueSola()) { tocar(i + 1); return; } plato.m = null; if (lista[i + 1]) i++; else acabada = true; pintarTodo(); c.sinMusica(); }
   function fallo(p) {
     const m = p.m; p.m = null; p.src = ''; aviso = '«' + m.t + '» no se pudo tocar.'; avisoHasta = Date.now() + 6000;
-    if (m.id) sesion(); pintarTodo(); if (O.sola !== false && lista[i + 1] && bib.e !== 'cerrada') setTimeout(() => { if (!suena() && lista[i + 1]) tocar(i + 1); }, 900);
+    if (m.id) sesion(); pintarTodo(); if (c.hablaLuego()) { c.sinMusica(); return; } if (O.sola !== false && lista[i + 1] && bib.e !== 'cerrada') setTimeout(() => { if (!suena() && lista[i + 1]) tocar(i + 1); }, 900);
   }
   let aviso = '', avisoHasta = 0;
   /** Se acabó el programa: nada queda sonando. */
@@ -158,11 +176,14 @@ export function montarMesa(c) {
   }
   function quitar(n) {
     const m = lista[n]; if (!m) return;
-    if (plato && plato.m === m) { const p = plato; clearTimeout(p.t); bajando = false; rampa(p.g, 0, 0.3); p.m = null; p.t = setTimeout(() => p.a.pause(), 320); }
+    if (plato && plato.m === m) { const p = plato; clearTimeout(p.t); bajando = false; rampa(p.g, 0, 0.3); p.m = null; p.t = setTimeout(() => { p.a.pause(); if (!suena()) c.sinMusica(); }, 320); }
     lista.splice(n, 1); if (m.u) setTimeout(() => URL.revokeObjectURL(m.u), 800);
     if (n < i || i >= lista.length) i = lista.length ? Math.max(i - 1, 0) : -1; guardar(); pintarTodo();
   }
   function mover(de, a) { if (a < 0 || a >= lista.length || a === de) return; const yo = lista[i], [m] = lista.splice(de, 1); lista.splice(a, 0, m); i = lista.indexOf(yo); guardar(); alistar(); pintarFila(); }
+
+  /** «Que siga»: la pone justo después de la que suena, sin tocar lo que está al aire. */
+  const siga = (n) => mover(n, n < i ? i : i + 1);
 
   let arrastra = false;
   function arrastrar(ev, li, de) {
@@ -179,29 +200,33 @@ export function montarMesa(c) {
   function pintarFila() {
     if (arrastra) return; const ol = $('lista'); ol.textContent = '';
     lista.forEach((m, n) => {
-      const li = hacer('li', n === i ? 'on' : n < i ? 'ya' : ''), mango = hacer('button', 'cb-mango'), b = hacer('button', 'cb-cancion'), x = hacer('button', 'cb-x'), s = hacer('span');
+      const li = hacer('li', n === i ? 'on' : n < i ? 'ya' : ''), mango = hacer('button', 'cb-mango'), b = hacer('button', 'cb-cancion'), x = hacer('button', 'cb-x'), s = hacer('span'), q = n === i ? 'Ahora' : n === i + 1 ? 'Sigue' : '';
       mango.innerHTML = I.mango; mango.setAttribute('aria-label', 'Mover «' + m.t + '»: arrastra, o usa las flechas'); mango.onpointerdown = (e) => arrastrar(e, li, n);
       mango.onkeydown = (e) => { const d = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0; if (!d) return; e.preventDefault(); mover(n, n + d); const h = ol.children[Math.max(0, Math.min(lista.length - 1, n + d))]; if (h) h.firstChild.focus(); };
-      s.append(hacer('b', '', m.t), hacer('small', '', [m.a, m.s ? corto(m.s) : ''].filter(Boolean).join(' · '))); b.append(s); b.setAttribute('aria-label', 'Tocar ya «' + m.t + '»'); b.onclick = () => tocar(n);
+      const de = hacer('small', '', [m.a, m.s ? corto(m.s) : ''].filter(Boolean).join(' · ')); if (q) de.prepend(hacer('em', '', q)); s.append(hacer('b', '', m.t), de); b.append(s); b.setAttribute('aria-label', 'Tocar ya «' + m.t + '»'); b.onclick = () => tocar(n);
       x.innerHTML = I.quitar; x.setAttribute('aria-label', 'Quitar «' + m.t + '» de la fila'); x.onclick = () => quitar(n);
-      li.append(mango, b, x); ol.appendChild(li);
+      li.append(mango, b); if (!q && lista.length > 2) { const g = hacer('button', 'cb-luego-b', 'Que siga'); g.setAttribute('aria-label', 'Que «' + m.t + '» sea la que sigue'); g.onclick = () => siga(n); li.append(g); } li.append(x); ol.appendChild(li);
     });
     const total = lista.reduce((t, m) => t + (m.s || 0), 0); $('m-cabeza').hidden = !lista.length; poner($('m-total'), varias(lista.length) + (total ? ' · ' + largo(total) : ''));
   }
   function pintar() {
-    const m = lista[i], va = suena(); $('plato').hidden = !m; $('m-vacia').hidden = !!m; if (!m) return;
+    const m = lista[i], va = suena(), n = lista[i + 1]; $('mini').hidden = !m || !(va || c.alAire()); $('plato').hidden = !m; $('m-vacia').hidden = !!m; if (!m) return;
     poner($('m-que'), m.t); poner($('m-quien'), Date.now() < avisoHasta ? aviso : va && plato.espera ? 'Cargando…' : bajando ? 'Bajando…' : m.a || 'De la radio');
     const f = $('m-foto'), foto = m.art || '/static/img/generic_song.jpg'; if (f.dataset.de !== foto) { f.dataset.de = foto; f.src = foto; }
     const b = $('m-play'), si = va && !bajando; if (b.dataset.va !== String(si)) { b.dataset.va = String(si); b.firstChild.innerHTML = si ? I.pausa : I.play; poner(b.lastChild, si ? 'Pausa' : 'Tocar'); }
     $('m-sigue').disabled = !lista[i + 1]; $('m-parar').disabled = !si; $('m-repite').setAttribute('aria-pressed', String(!!O.repite));
+    const luego = c.hablaLuego() ? 'Al terminar se abre tu micrófono' : O.repite ? 'Se repite hasta que la pares' : !n ? 'No hay otra después' : O.sola === false ? 'Al terminar se detiene. Después: ' + n.t : 'Sigue: ' + n.t; poner($('m-luego'), luego);
+    const mb = $('mini-play'); if (mb.dataset.va !== String(si)) { mb.dataset.va = String(si); mb.innerHTML = si ? I.pausa : I.play; mb.setAttribute('aria-label', si ? 'Pausar la música' : 'Tocar la música'); } $('mini-otra').disabled = !n; poner($('mini-que'), m.t); miniLuego = luego;
     tiempo();
   }
   const pintarTodo = () => { pintarFila(); pintar(); };
-  let mueveAvance = false;
+  let mueveAvance = false, miniLuego = '';
+  /** Los segundos que le quedan a la canción que suena (0 si no suena ninguna). */
+  const queda = () => (suena() && isFinite(plato.a.duration) ? Math.max(0, plato.a.duration - plato.a.currentTime) : 0);
   function tiempo() {
     const m = lista[i]; if (m) {
       const a = plato && plato.m === m ? plato.a : null, d = a && isFinite(a.duration) && a.duration ? a.duration : m.s || 0, v = a ? a.currentTime : 0, q = $('m-avance');
-      if (!mueveAvance) { q.value = d ? Math.round(v / d * 1000) : 0; poner($('m-va'), corto(v)); poner($('m-falta'), '-' + corto(d - v)); } q.disabled = !a;
+      if (!mueveAvance) { q.value = d ? Math.round(v / d * 1000) : 0; poner($('m-va'), corto(v)); poner($('m-falta'), '-' + corto(d - v)); } q.disabled = !a; poner($('mini-luego'), (suena() ? 'Quedan ' + corto(d - v) : 'En pausa') + ' · ' + miniLuego);
       $('m-falta').dataset.tono = suena() && !O.repite && d - v < 20 ? 'ojo' : '';
     }
     if (tocaSep) { const b = $('pads').querySelector('[aria-pressed=true]'), a = sep.a; if (b && a.duration) { b.querySelector('i').style.transform = `scaleX(${a.currentTime / a.duration})`; poner(b.querySelector('small'), 'Quedan ' + Math.ceil(a.duration - a.currentTime) + ' s'); } }
@@ -311,16 +336,17 @@ export function montarMesa(c) {
   $('canciones').addEventListener('scroll', (e) => { const u = e.currentTarget; if (u.dataset.hay === 'true' && u.scrollTop + u.clientHeight > u.scrollHeight - 500) { const y = u.scrollTop; tope += 80; pintarBib(); u.scrollTop = y; } }, { passive: true });
 
   function pintarOye() { $('canciones').querySelectorAll('li').forEach((li) => { const si = Number(li.dataset.id) === oyeId; li.firstChild.innerHTML = si ? I.pausa : I.play; li.firstChild.classList.toggle('on', si); }); }
-  function preoir(m) { motor(); if (oyeId === m.id) { pararPre(); return; } oyeId = m.id; pre.src = fuente(m); pre.a.src = pre.src; const p = pre.a.play(); if (p) p.catch(() => {}); pintarOye(); poner($('bib-cuenta'), 'Oyes «' + m.t + '». Esto no sale al aire.'); }
+  function preoir(m) { motor(); if (oyeId === m.id) { pararPre(); return; } oyeId = m.id; pre.src = fuente(m); pre.a.src = pre.src; const p = pre.a.play(); if (p) p.catch(() => {}); pintarOye(); poner($('bib-cuenta'), c.sinFonos() ? 'Suena en tu equipo. Sin audífonos, silencia antes tu micrófono.' : 'Oyes «' + m.t + '». Esto no sale al aire.'); }
   function pararPre() { if (!oyeId) return; oyeId = 0; pre.a.pause(); pintarOye(); contar(); }
 
   /* ---------------- los toques ---------------- */
   $('m-vol').value = O.volMus == null ? 60 : O.volMus; $('s-vol').value = O.volSep == null ? 80 : O.volSep; $('m-baja').checked = O.baja !== false; $('m-sola').checked = O.sola !== false;
   $('m-play').onclick = alternar; $('m-sigue').onclick = () => tocar(i + 1); $('m-parar').onclick = bajarYParar;
-  $('m-repite').onclick = () => { O.repite = !O.repite; recordar(); if (plato) plato.a.loop = O.repite; pintar(); };
+  $('m-repite').onclick = () => { O.repite = !O.repite; recordar(); alDia(); };
+  $('mini-play').onclick = alternar; $('mini-otra').onclick = () => tocar(i + 1); $('mini-ver').onclick = () => c.ver('musica');
   $('m-vol').oninput = (e) => { O.volMus = Number(e.target.value); recordar(); if (ctx) ganMus.gain.setTargetAtTime(O.volMus / 100, ctx.currentTime, 0.03); };
   $('s-vol').oninput = (e) => { O.volSep = Number(e.target.value); recordar(); };
-  $('m-baja').onchange = (e) => { O.baja = e.target.checked; recordar(); }; $('m-sola').onchange = (e) => { O.sola = e.target.checked; recordar(); };
+  $('m-baja').onchange = (e) => { O.baja = e.target.checked; recordar(); }; $('m-sola').onchange = (e) => { O.sola = e.target.checked; recordar(); pintar(); };
   $('m-avance').oninput = (e) => { const a = plato && plato.a; if (!a || !isFinite(a.duration)) return; mueveAvance = true; const v = Number(e.target.value) / 1000 * a.duration; poner($('m-va'), corto(v)); poner($('m-falta'), '-' + corto(a.duration - v)); };
   $('m-avance').onchange = (e) => { const a = plato && plato.a; mueveAvance = false; if (a && isFinite(a.duration)) a.currentTime = Math.min(Number(e.target.value) / 1000 * a.duration, a.duration - 1); };
   $('m-vaciar').onclick = () => { const p = suena() ? plato.m : null; for (let n = lista.length - 1; n >= 0; n--) if (lista[n] !== p) quitar(n); if (!p) { i = -1; pintarTodo(); } };
@@ -339,7 +365,7 @@ export function montarMesa(c) {
   }
 
   pintarTodo(); pintarPads(); setTimeout(cargar, 700);
-  return { conectar, nivelar, callar, precargar, tecla, atras, cerrar, abierta: () => !$('bib').hidden,
+  return { conectar, nivelar, callar, alDia, queda, precargar, tecla, atras, cerrar, abierta: () => !$('bib').hidden,
     cancion: () => (suena() && !bajando ? plato.m : null), separador: () => tocaSep,
     _: () => ({ lista: lista.map((m) => m.t), i, suena: suena(), bib: bib.e, todas: bib.todas.length, va: plato ? plato.a.currentTime : 0, nivel, guardados: guardados.size, plato: plato === A ? 'A' : plato === B ? 'B' : '' }) };
 }

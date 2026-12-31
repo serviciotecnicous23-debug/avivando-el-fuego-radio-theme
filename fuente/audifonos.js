@@ -2,6 +2,7 @@
    TUS AUDÍFONOS · oír al momento lo mismo que sale al aire: la voz con la música
    Por la radio uno se oye entre 20 segundos y un minuto tarde: así no se puede hablar.
    Si la voz sale por una bocina, el micrófono la vuelve a tomar y en la radio se oye un eco o un pitido. Por eso:
+   · la voz se toma ANTES del botón de silenciar: cerrar el micrófono es para los oyentes, uno se sigue oyendo;
    · fuera del aire suenan tres toques suaves y, si el micrófono los oye, no se enciende;
    · al aire no suena nada de prueba: se pregunta;
    · si se desconectan los audífonos se calla al instante, y si aun así empieza un pitido, se apaga solo.
@@ -39,7 +40,7 @@ export function montarAudifonos({ $, O, recordar, motor, suave, hoja, cerrarHoja
   /** Todo lo que se oye en este equipo pasa por aquí, con el mismo limitador de la emisora para que suene igual. Nada de esto sale al aire. */
   function conectar(x) {
     ctx = x.ctx; casa = x.G(1); oido = x.G(0); sube = x.G(vol() / 100); const l = x.limitador();
-    x.llave.connect(oido); oido.connect(casa); casa.connect(l); l.connect(sube); sube.connect(ctx.destination);
+    x.voz.connect(oido); oido.connect(casa); casa.connect(l); l.connect(sube); sube.connect(ctx.destination);
     ponerSalida(); return casa;
   }
 
@@ -150,7 +151,7 @@ export function montarAudifonos({ $, O, recordar, motor, suave, hoja, cerrarHoja
       o toca, se vuelve a encender y se tarda más en volver a dudar. */
   const banda = new Float32Array(512), niveles = []; let pita = 0, tono = 0, calla = 0, medio = 0, hondo = 0, tregua = 0, falsas = 0;
   function vigilar(ahora) {
-    if (!si || yo().mudo) { niveles.length = 0; return; }
+    if (!si) { niveles.length = 0; return; }
     const a = yo().crudo; a.smoothingTimeConstant = 0; a.getFloatFrequencyData(banda);
     let k = 8, todo = 1e-12, solo = 0; for (let i = 8; i < 420; i++) { todo += Math.pow(10, banda[i] / 10); if (banda[i] > banda[k]) k = i; }
     const n = 10 * Math.log10(todo);
@@ -173,14 +174,14 @@ export function montarAudifonos({ $, O, recordar, motor, suave, hoja, cerrarHoja
   function pintarOido() {
     const b = $('oirme'), e = yo(); b.setAttribute('aria-checked', String(si)); b.dataset.prueba = String(probando);
     poner(b.querySelector('b'), probando ? 'Un momento…' : si ? 'Te estás oyendo' : 'Oírme en mis audífonos');
-    poner(b.querySelector('small'), probando ? (e.fase === 'lista' ? 'Suenan tres toques suaves' : 'Preparando el micrófono') : !si ? 'Tu voz con la música, al momento' : e.mudo ? 'Ahora no: el micrófono está apagado' : tarde() ? 'Sin cable te llega un poco tarde' : 'Igual que sale al aire');
+    poner(b.querySelector('small'), probando ? (e.fase === 'lista' ? 'Suenan tres toques suaves' : 'Preparando el micrófono') : !si ? 'Tu voz con la música, al momento' : e.mudo ? 'Solo tú: los oyentes no te escuchan' : tarde() ? 'Sin cable te llega un poco tarde' : 'Igual que sale al aire');
     $('oidos-mas').hidden = !si && vol() === 100; $('oido-no').hidden = !si;
   }
   $('oirme').onclick = () => alternar(); $('oido-no').onclick = () => hojaDe('nada');
   $('voido').value = vol(); $('voido').oninput = (e) => { O.volOido = Number(e.target.value); recordar(); if (sube) suave(sube, O.volOido / 100, 0.03); };
 
   let anOigo = null, muestra = null;
-  return { conectar, leer, por, sinEco, alternar, antes, cambio, vigilar, pintar: pintarOido, revisar: ponerSalida,
+  return { conectar, leer, por, oye: () => si, sinEco, alternar, antes, cambio, vigilar, pintar: pintarOido, revisar: ponerSalida,
     abierto: () => { if (O.oirme && !si && yo().fase === 'lista') alternar(true); },
     cerrado: () => { si = false; if (oido) suave(oido, 0, 0.008); },
     _: () => {   // para revisar desde la consola: qué está oyendo de verdad quien transmite
