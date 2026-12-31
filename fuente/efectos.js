@@ -32,12 +32,11 @@ export const PARTE_EFECTOS = (I) => `
       <section class="cb-tarjeta" id="cb-p-efectos" data-parte="efectos">
         <h2><i class="cb-nota-i">${I.efecto}</i>Efectos</h2>
         <div class="cb-lados" role="group" aria-label="Qué efectos ver"><button type="button" data-lado="voz" aria-pressed="true">Tu voz</button><button type="button" data-lado="sonidos" aria-pressed="false">Sonidos</button></div>
-        <label class="cb-si cb-prueba" id="cb-e-prueba" hidden><input type="checkbox"><span><b>Probar antes</b><small></small></span></label>
+        <div class="cb-antes-f"><label class="cb-si cb-antes" id="cb-e-prueba" hidden><input type="checkbox"><span><b>Probar antes</b><small></small></span></label><button class="cb-fuerte" type="button" id="cb-e-sacar" hidden>Sacar al aire</button></div>
         <div data-zona="voz">
         <h3 id="cb-e-voz">Tu voz</h3>
         <div class="cb-voces" id="cb-voces" role="group" aria-labelledby="cb-e-voz">${VOCES.map(([k, n, d]) => `<button type="button" data-voz="${k}" aria-pressed="false"><b>${n}</b><small>${d}</small></button>`).join('')}</div>
         <div class="cb-fuerza" id="cb-fuerza" role="group" aria-label="Cuánto se nota" hidden>${NIVELES.map((n, k) => `<button type="button" data-fuerza="${k}" aria-pressed="false">${n}</button>`).join('')}</div>
-        <button class="cb-fuerte" type="button" id="cb-e-sacar" hidden></button>
         <p class="cb-nota" id="cb-e-dice"></p>
         <button class="cb-suave" type="button" id="cb-e-probar" data-grabarme hidden>Grabar 6 segundos y oírme</button>
         </div><div data-zona="sonidos">
@@ -233,7 +232,7 @@ export function montarEfectos({ $, O, recordar, motor, pintar, yo }) {
   function pintarVoces() {
     const e = yo(), c = v(); cada('[data-voz]', (b) => b.setAttribute('aria-pressed', String(b.dataset.voz === c.id))); $('fuerza').hidden = c.id === 'natural'; cada('[data-fuerza]', (b) => b.setAttribute('aria-pressed', String(Number(b.dataset.fuerza) === nivel(c.id))));
     const q = $('e-prueba'), m = $('e-sacar'), dice = !prueba ? 'Solo lo oyes tú; los oyentes, no' : e.oye ? 'Probando: solo tú lo oyes' : 'Probando. Enciende «Oírme en mis audífonos»', rot = 'Sacar al aire: ' + nombre(P.id); q.hidden = !e.aire; q.firstChild.checked = prueba; q.dataset.si = String(prueba); $('p-efectos').dataset.prueba = String(prueba); if (q.querySelector('small').textContent !== dice) q.querySelector('small').textContent = dice;
-    m.hidden = !prueba || P.id === A.id; if (m.textContent !== rot) m.textContent = rot;
+    m.hidden = !prueba || P.id === A.id; m.setAttribute('aria-label', rot);
     const t = 'Un toque lo deja puesto. Apretado, dura lo que aprietes.' + (e.aire || e.oye ? '' : ' Para probarlos, enciende «Oírme en mis audífonos» o grábate.'), d = $('e-dice'); if (d.textContent !== t) d.textContent = t; $('e-probar').hidden = e.aire || !e.abierto;
   }
 

@@ -1,4 +1,4 @@
-# Avivando el Fuego · Tema de la radio (AzuraCast) · v28
+# Avivando el Fuego · Tema de la radio (AzuraCast) · v29
 
 Radio: https://radio.ministerioavivandoelfuego.com/public/avivando_el_fuego
 Cabina para transmitir: https://radio.ministerioavivandoelfuego.com/public/avivando_el_fuego/dj
@@ -79,3 +79,11 @@ El orden del sonido: micrófono → voz pareja → efecto (`efectos.js`) → **s
 - **Efectos de voz** (`VOCES`): un toque lo deja puesto; apretado, dura lo que se aprieta. Suave, Normal y Fuerte se recuerdan; entre programas solo se recuerda «Locutor». La E da eco mientras se aprieta. «Voz profunda» es un AudioWorklet cargado desde un Blob: si algún día la página manda una política de contenido (CSP), tiene que permitir `blob:`.
 - **Sonidos** (`SONIDOS`): se fabrican en el momento con código; no hay archivos ni licencias. Salen aunque el micrófono esté cerrado.
 - Los niveles están igualados midiendo, no a oído: `efectos-medir.mjs guardar` (en `herramientas-radio`) da la tabla y deja un WAV de cada uno en `oir/`.
+
+## Sin sorpresas (v29)
+
+- **«Hablar al terminar» avisa antes.** Diez segundos antes sale un aviso con «Abrir ya» y «Dejar cerrado», también dentro de la lista de canciones; los últimos tres segundos suenan bajito solo en los audífonos. Si la música para de golpe, primero se cuentan cinco segundos (`acaboMusica` en `cabina.js`).
+- **Si no está mirando la página ni oyéndose en los audífonos, el micrófono no se abre**: sigue la próxima canción.
+- **Al volver a la página** (`volvio`) se dice qué pasó: si lo siguieron oyendo, cuánto se cortó el micrófono o cuánto se paró la Cabina. Se mide con el reloj del sonido y con lo que entró por el micrófono. Si no volvió solo, se abre otra vez.
+- **Teléfono bloqueado u otra aplicación**: depende del teléfono y no se puede arreglar desde la página. En iPhone hay reportes de que el micrófono se corta (seguro si se abrió desde un ícono de la pantalla de inicio); en Android, Chrome tiene un servicio para mantenerlo, pero los reportes no coinciden. Por eso se mide.
+- **«Probar antes»** (al aire): voces y sonidos van solo a los audífonos. La voz tiene dos caminos, `A` (oyentes) y `P` (prueba). Sin efecto, la voz sale idéntica, muestra por muestra (`prueba-antes.mjs`).
