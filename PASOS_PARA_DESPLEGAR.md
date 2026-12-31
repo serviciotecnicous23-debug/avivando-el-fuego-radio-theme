@@ -1,11 +1,12 @@
-# Avivando el Fuego · Tema de la radio (AzuraCast) · v27
+# Avivando el Fuego · Tema de la radio (AzuraCast) · v28
 
 Radio: https://radio.ministerioavivandoelfuego.com/public/avivando_el_fuego
 Cabina para transmitir: https://radio.ministerioavivandoelfuego.com/public/avivando_el_fuego/dj
 
 ## Dónde está cada cosa
 
-- **fuente/** — lo que se edita: `tema.js` (la radio), `cabina.js` (la cabina para salir en vivo),
+- **fuente/** — lo que se edita: `tema.js` (la radio), `cabina.js` (la cabina para salir en vivo; con ella
+  van `mesa.js`, la música y los separadores; `audifonos.js`, oírse; y `efectos.js`, los efectos de voz y los sonidos),
   `letras.js` (las letras gruesas, dibujadas; se generan con `dev/contornos.py`) y los estilos
   `tema.css`, `v21.css`, `v22.css` y `cabina.css`.
 - **armar.mjs** — junta `fuente/` en los dos archivos que se pegan en AzuraCast. Usa el esbuild de
@@ -40,7 +41,7 @@ Para volver atrás: pegar los dos archivos de la versión anterior (están en el
 
 ## La cabina completa (v26)
 
-`/public/avivando_el_fuego/dj`. En el teléfono, cuatro partes con botones abajo (Micrófono, Música, Separadores, Programa); en la computadora, todo a la vista.
+`/public/avivando_el_fuego/dj`. En el teléfono, cinco partes con botones abajo (Micrófono, Música, Separadores, Efectos, Programa); en la computadora, todo a la vista.
 
 - **Micrófono** (`cabina.js`): en la computadora se pide siempre por su identificación (v25); «el del equipo» es un apodo y Edge puede entregar otro.
 - **Música y separadores** (`mesa.js`): las canciones salen de `/api/station/avivando_el_fuego/files` y suenan desde `…/file/<id>/play`. Solo las da a quien tiene la sesión del panel abierta en ese navegador; si no, se le pide entrar (en otra pestaña) y al volver aparecen. No se guarda ninguna clave.
@@ -65,3 +66,16 @@ Para volver atrás: pegar los dos archivos de la versión anterior (están en el
 - **Edge 159 (diciembre de 2026) recibe el MP3 en directo y nunca lo empieza**: se queda en «Conectando…». Pasa con cualquier radio MP3, no solo con esta. La radio usa ahí la señal HLS.
 - Si a otro navegador le llega a pasar, la radio lo nota sola (datos que llegan y el navegador no entiende), cambia de forma y lo recuerda en `af:senal` hasta que ese navegador se actualice.
 - No quitar la señal HLS ni la ligera en el panel: son las que suenan cuando el MP3 falla.
+
+## Silenciar, lo que sigue y los efectos (v28)
+
+El orden del sonido: micrófono → voz pareja → efecto (`efectos.js`) → **se parte en dos**: por `llave` a los oyentes, y sin pasar por ella a los audífonos.
+
+- **Silenciar** (`cerrarVoz` en `cabina.js`) solo cierra `llave`. No toca la transmisión, la música, los separadores ni los audífonos: quien transmite se sigue oyendo. El botón está siempre a la vista al aire (también dentro de la lista de canciones) y en el teclado es la M.
+- **Hablar al terminar la canción**: con el micrófono cerrado y una canción sonando. Al acabar, el micrófono se abre solo y la próxima no arranca. Gana a «Repetir» y a «Seguir sola».
+- **Entrar con el micrófono cerrado**: si se cierra antes de salir, se entra así, para empezar con música. Si la salida se cancela o falla la clave, queda como estaba.
+- **Lo que suena y lo que sigue**: en el teléfono hay un reproductor pequeño encima del botón, en todas las partes. En la fila, «Que siga» pone esa canción después de la que suena.
+- Si el micrófono está cerrado y no hay música, la Cabina avisa que la radio está en silencio.
+- **Efectos de voz** (`VOCES`): un toque lo deja puesto; apretado, dura lo que se aprieta. Suave, Normal y Fuerte se recuerdan; entre programas solo se recuerda «Locutor». La E da eco mientras se aprieta. «Voz profunda» es un AudioWorklet cargado desde un Blob: si algún día la página manda una política de contenido (CSP), tiene que permitir `blob:`.
+- **Sonidos** (`SONIDOS`): se fabrican en el momento con código; no hay archivos ni licencias. Salen aunque el micrófono esté cerrado.
+- Los niveles están igualados midiendo, no a oído: `efectos-medir.mjs guardar` (en `herramientas-radio`) da la tabla y deja un WAV de cada uno en `oir/`.
