@@ -9,12 +9,12 @@
 - **La radio dentro de la web**, igual que en su página (v20).
 - **Entrar al panel**, con los colores de la casa.
 - **Programación de 24 horas**: adoración, alabanza y prédicas, igual todos los días.
+- **«En vivo» en la web del ministerio** (31-dic-2026): cuando alguien transmite de verdad, la web lo dice en la radio, el inicio, el menú y la pantalla grande (`/api/radio/en-vivo` de la web pregunta a la emisora como mucho cada 15 segundos).
 - **Copia de seguridad diaria** de la configuración: guarda las últimas 7, en el mismo servidor y sin la música.
 
 ## Falta
 | Qué | Cómo está | Qué pide |
 |---|---|---|
-| «En vivo» en la web del ministerio | No lo dice | Una publicación de la web |
 | Grabar los programas en vivo en el servidor | Apagado (la Cabina ya guarda una copia en el equipo de quien transmite) | Reiniciar la emisora: corta unos segundos |
 | Mensaje si la radio se queda sin señal | El de fábrica | Grabar uno y reiniciar la emisora |
 | Copia de seguridad fuera del servidor | No hay | Elegir dónde |
