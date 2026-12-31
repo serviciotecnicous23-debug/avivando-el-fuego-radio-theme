@@ -32,10 +32,12 @@ export const PARTE_EFECTOS = (I) => `
       <section class="cb-tarjeta" id="cb-p-efectos" data-parte="efectos">
         <h2><i class="cb-nota-i">${I.efecto}</i>Efectos</h2>
         <div class="cb-lados" role="group" aria-label="Qué efectos ver"><button type="button" data-lado="voz" aria-pressed="true">Tu voz</button><button type="button" data-lado="sonidos" aria-pressed="false">Sonidos</button></div>
+        <label class="cb-si cb-prueba" id="cb-e-prueba" hidden><input type="checkbox"><span><b>Probar antes</b><small></small></span></label>
         <div data-zona="voz">
         <h3 id="cb-e-voz">Tu voz</h3>
         <div class="cb-voces" id="cb-voces" role="group" aria-labelledby="cb-e-voz">${VOCES.map(([k, n, d]) => `<button type="button" data-voz="${k}" aria-pressed="false"><b>${n}</b><small>${d}</small></button>`).join('')}</div>
         <div class="cb-fuerza" id="cb-fuerza" role="group" aria-label="Cuánto se nota" hidden>${NIVELES.map((n, k) => `<button type="button" data-fuerza="${k}" aria-pressed="false">${n}</button>`).join('')}</div>
+        <button class="cb-fuerte" type="button" id="cb-e-sacar" hidden></button>
         <p class="cb-nota" id="cb-e-dice"></p>
         <button class="cb-suave" type="button" id="cb-e-probar" data-grabarme hidden>Grabar 6 segundos y oírme</button>
         </div><div data-zona="sonidos">
@@ -61,10 +63,10 @@ this.v=this.d;this.d-=T;this.x=L}
 process(en,sa,pa){const e=en[0],s=sa[0],r=pa.r[0],tope=sampleRate*.021;for(let i=0;i<s[0].length;i++){let x=0;for(let c=0;c<e.length;c++)x+=e[c][i];this.b[this.w&8191]=e.length?x/e.length:0;
 let y=this.lee(this.d);if(this.x){const g=this.x/this.n;y=y*(1-g)+this.lee(this.v)*g;this.v+=1-r;this.x--}
 this.d+=1-r;this.w++;if(this.d>tope&&!this.x)this.salto();for(let c=0;c<s.length;c++)s[c][i]=y}return true}});`;
+const cargado = new WeakMap();
 export async function traerGrave(ctx) {
-  const u = URL.createObjectURL(new Blob([GRAVE], { type: 'text/javascript' }));
-  try { await ctx.audioWorklet.addModule(u); } finally { URL.revokeObjectURL(u); }
-  return new AudioWorkletNode(ctx, 'af-grave', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
+  if (!cargado.has(ctx)) { const u = URL.createObjectURL(new Blob([GRAVE], { type: 'text/javascript' })); cargado.set(ctx, ctx.audioWorklet.addModule(u).finally(() => URL.revokeObjectURL(u))); }
+  await cargado.get(ctx); return new AudioWorkletNode(ctx, 'af-grave', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
 }
 
 /** El eco de una iglesia: ruido que se apaga, y los agudos primero. */
@@ -179,47 +181,60 @@ export function hacerSonido(ctx, id) {
    LOS BOTONES
    ====================================================================== */
 export function montarEfectos({ $, O, recordar, motor, pintar, yo }) {
-  let ctx = null, G, entra, seco, sale, ganSon, rama = null, grave = null, sinGrave = false, activa = O.voz === 'locutor' ? 'locutor' : 'natural', suena = '', fuente = null, finT = 0;
+  let ctx = null, G, entra, ganSon, aire, paso, oreja, prueba = false, abreT = 0, sinGrave = false, suena = '', fuente = null, finT = 0;
+  // Dos caminos para la voz: «A», el que oyen los oyentes, y «P», el de «Probar antes», que solo llega a los audífonos.
+  const A = { id: O.voz === 'locutor' ? 'locutor' : 'natural', rama: null, grave: null }, P = { id: 'natural', rama: null, grave: null }, v = () => (prueba ? P : A);
   const hechos = new Map(), cada = (q, fn) => $('p-efectos').querySelectorAll(q).forEach(fn), nivel = (id) => { const n = (O.fuerza || {})[id]; return n == null ? 1 : n; };
   const rampa = (g, v, s) => { const t = ctx.currentTime, x = g.gain, a = x.value; x.cancelScheduledValues(t); x.setValueAtTime(a, t); x.linearRampToValueAtTime(v, t + s); };
 
   function conectar(x) {
-    ctx = x.ctx; G = x.G; entra = G(1); seco = G(1); sale = G(1); ganSon = G((O.volEfe == null ? 80 : O.volEfe) / 100); entra.connect(seco); seco.connect(sale); ganSon.connect(x.maestro);
-    if (ctx.audioWorklet) traerGrave(ctx).then((n) => { grave = n; if (activa === 'profunda') cambiar(); }).catch(sin); else sin();
-    if (activa !== 'natural') cambiar(); return { entra, sale, sonidos: ganSon };
+    ctx = x.ctx; G = x.G; entra = G(1); A.seco = G(1); A.sale = G(1); ganSon = G((O.volEfe == null ? 80 : O.volEfe) / 100); aire = G(1); paso = G(1); oreja = G(1); P.seco = G(1); P.sale = G(0);
+    entra.connect(A.seco); A.seco.connect(A.sale); A.sale.connect(paso); paso.connect(oreja); P.seco.connect(P.sale); P.sale.connect(oreja); ganSon.connect(aire); aire.connect(x.maestro);
+    if (ctx.audioWorklet) traerGrave(ctx).then((n) => { A.grave = n; if (A.id === 'profunda') cambiar(A); }).catch(sin); else sin();
+    if (A.id !== 'natural') cambiar(A); return { entra, sale: A.sale, oreja, sonidos: ganSon };
   }
-  const sin = () => { sinGrave = true; cada('[data-voz=profunda]', (b) => { b.hidden = true; }); if (activa === 'profunda') voz('natural'); };
+  const sin = () => { sinGrave = true; cada('[data-voz=profunda]', (b) => { b.hidden = true; }); if (v().id === 'profunda') voz('natural'); };
 
   /** Cambia sin chasquidos: el que sale termina su cola, el que entra sube en 30 ms. */
-  function cambiar() {
-    if (!ctx) return; const r = rama; rama = null;
-    if (r) { try { rampa(r.e, 0, 0.03); if (!r.seco) rampa(r.s, 0, 0.03); setTimeout(() => { if (!rama || rama.id !== 'profunda' || r.id !== 'profunda') r.quitar(); try { entra.disconnect(r.e); } catch (e) {} }, r.cola * 1000 + 60); } catch (e) {} }
-    if (activa !== 'natural' && (activa !== 'profunda' || grave)) {
-      if (r && r.id === 'profunda' && activa === 'profunda') { rama = r; grave.parameters.get('r').value = [0.87, 0.8, 0.73][nivel(activa)]; rampa(r.e, 1, 0.03); rampa(r.s, 1, 0.03); return; }
-      rama = armarVoz(ctx, activa, nivel(activa), grave); rama.id = activa; rama.e.gain.value = 0; entra.connect(rama.e); rama.s.connect(sale); rampa(rama.e, 1, 0.03);
+  function cambiar(c) {
+    if (!ctx) return; const r = c.rama; c.rama = null;
+    if (r) { try { rampa(r.e, 0, 0.03); if (!r.seco) rampa(r.s, 0, 0.03); setTimeout(() => { if (!c.rama || c.rama.id !== 'profunda' || r.id !== 'profunda') r.quitar(); try { entra.disconnect(r.e); } catch (e) {} }, r.cola * 1000 + 60); } catch (e) {} }
+    if (c.id !== 'natural' && (c.id !== 'profunda' || c.grave)) {
+      if (r && r.id === 'profunda' && c.id === 'profunda') { c.rama = r; c.grave.parameters.get('r').value = [0.87, 0.8, 0.73][nivel(c.id)]; rampa(r.e, 1, 0.03); rampa(r.s, 1, 0.03); return; }
+      c.rama = armarVoz(ctx, c.id, nivel(c.id), c.grave); c.rama.id = c.id; c.rama.e.gain.value = 0; entra.connect(c.rama.e); c.rama.s.connect(c.sale); rampa(c.rama.e, 1, 0.03);
     }
-    rampa(seco, !rama || rama.seco ? 1 : 0, 0.03);
+    rampa(c.seco, !c.rama || c.rama.seco ? 1 : 0, 0.03);
   }
-  function voz(id) { if (id === activa || (id === 'profunda' && sinGrave)) return; activa = id; O.voz = id; recordar(); cambiar(); pintarVoces(); pintar(); }
+  function voz(id) { const c = v(); if (id === c.id || (id === 'profunda' && sinGrave)) return; c.id = id; if (!prueba) { O.voz = id; recordar(); } cambiar(c); pintarVoces(); pintar(); }
+  /** «Probar antes»: lo que se toque, voz o sonido, solo llega a los audífonos. Los oyentes siguen con lo que ya tenían. */
+  function probar(si) {
+    if (si === prueba) return; motor(); clearTimeout(abreT); parar(0.03); prueba = si;
+    if (si) { P.id = A.id; entra.connect(P.seco); if (!P.grave && !sinGrave) traerGrave(ctx).then((n) => { P.grave = n; if (prueba && P.id === 'profunda') cambiar(P); }).catch(() => {}); cambiar(P); rampa(aire, 0, 0.01); }
+    else { P.id = 'natural'; cambiar(P); try { entra.disconnect(P.seco); } catch (e) {} abreT = setTimeout(() => rampa(aire, 1, 0.03), 260); }   // el sonido que se probaba termina de callarse antes de abrir
+    rampa(P.sale, si ? 1 : 0, 0.04); rampa(paso, si ? 0 : 1, 0.04); pintarVoces(); pintar();
+  }
+  const sacar = () => { const id = P.id; probar(false); voz(id); };
 
   /** Un toque lo deja puesto (o lo quita); apretado, dura lo que se aprieta. Con el dedo se espera un instante, por si solo está bajando la página. */
   function apretar(b, id) {
     let t = 0, desde = 0, antes = '', ya = false;
-    b.addEventListener('pointerdown', (e) => { if (e.button) return; motor(); antes = activa; ya = false; desde = performance.now(); clearTimeout(t); t = setTimeout(() => { ya = true; voz(id); }, e.pointerType === 'mouse' ? 0 : 80); });
+    b.addEventListener('pointerdown', (e) => { if (e.button) return; motor(); antes = v().id; ya = false; desde = performance.now(); clearTimeout(t); t = setTimeout(() => { ya = true; voz(id); }, e.pointerType === 'mouse' ? 0 : 80); });
     const suelta = (e) => { if (!desde) return; clearTimeout(t); const largo = performance.now() - desde > 450; desde = 0; if (e.type === 'pointercancel') { if (ya) voz(antes); } else if (largo) voz(antes); else voz(antes === id ? 'natural' : id); };
     b.addEventListener('pointerup', suelta); b.addEventListener('pointercancel', suelta); b.addEventListener('contextmenu', (e) => e.preventDefault());
-    b.addEventListener('click', (e) => { if (e.detail === 0) { motor(); voz(activa === id ? 'natural' : id); } });   // con el teclado
+    b.addEventListener('click', (e) => { if (e.detail === 0) { motor(); voz(v().id === id ? 'natural' : id); } });   // con el teclado
   }
   // En el teléfono se ve un lado a la vez, para no tener que bajar; en la computadora, los dos.
   const lado = (l) => { document.getElementById('cb').dataset.lado = l; cada('[data-lado]:not(#cb)', (b) => b.setAttribute('aria-pressed', String(b.dataset.lado === l))); };
   cada('button[data-lado]', (b) => { b.onclick = () => lado(b.dataset.lado); }); lado('voz');
   let antesE = '';
   /** La tecla E: eco mientras se aprieta. */
-  function tecla(baja) { if (baja) { if (antesE) return; antesE = activa === 'eco' ? 'natural' : activa; motor(); voz('eco'); } else if (antesE) { voz(antesE); antesE = ''; } }
+  function tecla(baja) { if (baja) { if (antesE) return; antesE = v().id === 'eco' ? 'natural' : v().id; motor(); voz('eco'); } else if (antesE) { voz(antesE); antesE = ''; } }
 
   function pintarVoces() {
-    cada('[data-voz]', (b) => b.setAttribute('aria-pressed', String(b.dataset.voz === activa))); $('fuerza').hidden = activa === 'natural'; cada('[data-fuerza]', (b) => b.setAttribute('aria-pressed', String(Number(b.dataset.fuerza) === nivel(activa))));
-    const e = yo(), t = 'Un toque lo deja puesto. Apretado, dura lo que aprietes.' + (e.aire || e.oye ? '' : ' Para probarlos, enciende «Oírme en mis audífonos» o grábate.'), d = $('e-dice'); if (d.textContent !== t) d.textContent = t; $('e-probar').hidden = e.aire || !e.abierto;
+    const e = yo(), c = v(); cada('[data-voz]', (b) => b.setAttribute('aria-pressed', String(b.dataset.voz === c.id))); $('fuerza').hidden = c.id === 'natural'; cada('[data-fuerza]', (b) => b.setAttribute('aria-pressed', String(Number(b.dataset.fuerza) === nivel(c.id))));
+    const q = $('e-prueba'), m = $('e-sacar'), dice = !prueba ? 'Solo lo oyes tú; los oyentes, no' : e.oye ? 'Probando: solo tú lo oyes' : 'Probando. Enciende «Oírme en mis audífonos»', rot = 'Sacar al aire: ' + nombre(P.id); q.hidden = !e.aire; q.firstChild.checked = prueba; q.dataset.si = String(prueba); $('p-efectos').dataset.prueba = String(prueba); if (q.querySelector('small').textContent !== dice) q.querySelector('small').textContent = dice;
+    m.hidden = !prueba || P.id === A.id; if (m.textContent !== rot) m.textContent = rot;
+    const t = 'Un toque lo deja puesto. Apretado, dura lo que aprietes.' + (e.aire || e.oye ? '' : ' Para probarlos, enciende «Oírme en mis audífonos» o grábate.'), d = $('e-dice'); if (d.textContent !== t) d.textContent = t; $('e-probar').hidden = e.aire || !e.abierto;
   }
 
   /* ---------------- los sonidos ---------------- */
@@ -233,10 +248,12 @@ export function montarEfectos({ $, O, recordar, motor, pintar, yo }) {
   function pintarSonidos(dura) { cada('[data-sonido]', (b) => { const si = b.dataset.sonido === suena, i = b.firstChild; b.setAttribute('aria-pressed', String(si)); i.style.transition = 'none'; i.style.transform = ''; if (si && dura) { void i.offsetWidth; i.style.transition = 'transform ' + dura + 's linear'; i.style.transform = 'scaleX(1)'; } }); }
 
   cada('[data-voz]', (b) => { if (b.dataset.voz === 'natural') b.onclick = () => voz('natural'); else apretar(b, b.dataset.voz); });
-  cada('[data-fuerza]', (b) => { b.onclick = () => { O.fuerza = Object.assign({}, O.fuerza, { [activa]: Number(b.dataset.fuerza) }); recordar(); cambiar(); pintarVoces(); }; });
+  cada('[data-fuerza]', (b) => { b.onclick = () => { O.fuerza = Object.assign({}, O.fuerza, { [v().id]: Number(b.dataset.fuerza) }); recordar(); cambiar(v()); pintarVoces(); }; });
+  $('e-prueba').firstChild.onchange = (e) => probar(e.target.checked); $('e-sacar').onclick = sacar;
   cada('[data-sonido]', (b) => { b.onclick = () => tocar(b.dataset.sonido); });
   $('e-vol').value = O.volEfe == null ? 80 : O.volEfe; $('e-vol').oninput = (e) => { O.volEfe = Number(e.target.value); recordar(); if (ctx) ganSon.gain.setTargetAtTime(O.volEfe / 100, ctx.currentTime, 0.03); };
+  function nombre(id) { return (VOCES.find((x) => x[0] === id) || [])[1]; }
   pintarVoces();
-  return { conectar, preparar, tecla, pintar: pintarVoces, voz, parar, activa: () => activa, nombre: () => (VOCES.find((v) => v[0] === activa) || [])[1],
-    acabo: () => { parar(0.2); if (activa !== 'locutor') voz('natural'); }, _: () => ({ activa, nivel: nivel(activa), suena, hechos: hechos.size, grave: !!grave }) };
+  return { conectar, preparar, tecla, pintar: pintarVoces, voz, parar, activa: () => A.id, nombre: () => nombre(A.id), quitar: () => { probar(false); voz('natural'); },
+    acabo: () => { probar(false); parar(0.2); if (A.id !== 'locutor') voz('natural'); }, _: () => ({ activa: v().id, enAire: A.id, prueba, nivel: nivel(v().id), suena, hechos: hechos.size, grave: !!A.grave, aire: aire ? aire.gain.value : 1 }) };
 }
