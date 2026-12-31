@@ -23,6 +23,8 @@ const GRUPOS = [[/alabanza/i, 'Alabanza'], [/adoraci/i, 'Adoración'], [/separad
 const grupoDe = (n) => { const g = GRUPOS.find(([r]) => r.test(n)); return g ? g[1] : n; };
 
 /** El botón que cierra solo la voz: el mismo en la barra de la cabina y en la lista de canciones. */
+/** El aviso de que se va a abrir solo, con las dos salidas: abrirlo ya o dejarlo cerrado. */
+export const ABRE = '<div class="cb-abre" data-abre role="group" aria-label="Tu micrófono se va a abrir solo" hidden><span></span><button type="button" data-abre-ya>Abrir ya</button><button type="button" data-abre-no>Dejar cerrado</button></div>';
 export const LLAVE = '<button type="button" class="cb-llave" data-llave hidden><i></i><span><b></b><small></small></span></button>';
 
 /** Lo que suena y lo que sigue, a mano desde cualquier parte de la cabina (en el teléfono). */
@@ -79,7 +81,7 @@ export const PARTE_BIBLIOTECA = (I) => `
     <div id="cb-bib-dice" role="status"></div>
     <ul id="cb-canciones"></ul>
     <div class="cb-bib-pie"><p id="cb-bib-cuenta" role="status"></p><button type="button" class="cb-fuerte" id="cb-bib-listo">Listo</button></div>
-    <div class="cb-bib-aire">${LLAVE}</div>
+    <div class="cb-bib-aire">${ABRE}${LLAVE}</div>
   </div></div>`;
 
 /** c: lo que la cabina presta ($, cb, I, CFG, O, recordar, motor, limpiarTitulo, movil, alAire, tapar). */
