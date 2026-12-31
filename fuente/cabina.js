@@ -161,8 +161,10 @@ const HOJAS = (CFG) => ({
     <li><b>Ráfaga</b>, para cambiar de tema. <b>Golpe</b>, para abrir un titular. <b>Subida</b>, para crear expectativa. <b>Redoble</b>, antes de anunciar algo. <b>Aplausos</b>, para celebrar. <b>Campana</b>, para llamar la atención. <b>Destello</b>, para algo bonito. <b>Shofar</b>, para llamar a orar.</li>
     <li>Al aire, enciende <b>Probar antes</b> y lo oyes solo tú, en tus audífonos. Si te gusta la voz, toca <b>Sacar al aire</b>.</li></ul>
     <h3>Si bloqueas el teléfono o abres otra aplicación</h3><ul class="cb-lista">
-    <li>No lo hagas mientras hablas: hay teléfonos que cortan el micrófono ahí, y los iPhone más.</li>
-    <li>La Cabina deja la pantalla encendida sola. Si aun así sales, al volver te dice si te siguieron oyendo o cuánto se cortó.</li>
+    <li>No lo hagas mientras hablas: lo normal es que el teléfono corte tu micrófono, y los oyentes dejan de oírte.</li>
+    <li>La pantalla se queda encendida sola mientras estás al aire. Las canciones se buscan aquí mismo, sin salir.</li>
+    <li>Si tienes que salir un momento, cierra tu micrófono y deja una canción. En algunos teléfonos también se para la música.</li>
+    <li>Al volver, la Cabina te dice si te siguieron oyendo o cuánto se cortó, y conecta otra vez tu micrófono si se cayó.</li>
     <li>Tu micrófono nunca se abre solo mientras no estás mirando la página, salvo que te estés oyendo en los audífonos.</li></ul>
     <h3>Oírte mientras hablas</h3><ul class="cb-lista">
     <li>Conecta tus audífonos y toca <b>Oírme en mis audífonos</b>. Oyes tu voz con la música, al momento y como sale al aire.</li>
@@ -603,7 +605,7 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   }
   function pintarSuena() {
     const s = np && np.now_playing && np.now_playing.song, l = $('suena');
-    if (fase === 'aire') l.textContent = confirmada ? 'La emisora confirma: estás en toda la radio.' : 'Entrando… los oyentes te oirán en unos segundos.';
+    if (fase === 'aire') l.textContent = confirmada ? (movil && !mudo ? 'Estás en toda la radio. Si sales de aquí, puede cortarse tu voz.' : 'La emisora confirma: estás en toda la radio.') : 'Entrando… los oyentes te oirán en unos segundos.';
     else if (fase === 'volviendo') l.textContent = 'Se cortó la conexión. Volviendo a entrar sola…';
     else if (fase === 'conectando') l.textContent = 'Entrando a la emisora…';
     else if (!np) l.textContent = navigator.onLine === false ? 'Este equipo está sin internet.' : 'No se pudo consultar la emisora. Reintentando…';
@@ -618,7 +620,7 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   async function despierta() { try { if (navigator.wakeLock && fase !== 'lista' && !candado) { candado = await navigator.wakeLock.request('screen'); candado.addEventListener('release', () => { candado = null; }); } } catch (e) {} }
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (fase !== 'lista' && ctx) fuera = { en: Date.now(), tic: Date.now(), reloj: ctx.currentTime, sin: 0, cayo: false }; } else { const f = fuera; fuera = null; despierta(); if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); if (fase === 'lista') mirarEmisora(); else if (f) volvio(f); } });
   const cuanto = (s) => (s < 60 ? Math.round(s) + ' segundos' : Math.floor(s / 60) + ' min ' + Math.round(s % 60) + ' s');
-  /** Al volver a la página al aire: algunos teléfonos cortan el micrófono al bloquearse o al cambiar de aplicación. Se mide y se dice. */
+  /** Al volver a la página al aire: los teléfonos suelen cortar el micrófono al bloquearse o al cambiar de aplicación (en Android es la regla). Se mide y se dice. */
   function volvio(f) {
     const s = (Date.now() - f.en) / 1000, parado = s - (ctx.currentTime - f.reloj), sin = Math.min(s, Math.max(f.sin / 1000, parado)), mal = f.cayo || sin >= 2; if (s < 3 || (!mal && !movil && !f.cerro)) return;
     contarle((f.cayo ? 'Mientras no estabas aquí se cortó la transmisión. La Cabina vuelve a entrar sola.' : parado >= 2 ? 'Tu teléfono paró la Cabina ' + cuanto(sin) + ' mientras no estabas aquí, y los oyentes no oyeron nada.' : sin >= 2 ? 'Se cortó tu micrófono ' + cuanto(sin) + ' mientras no estabas aquí.' + (mesa.cancion() ? ' La música siguió.' : '') : 'Estuviste ' + cuanto(s) + ' fuera y ' + (mudo ? 'la transmisión siguió.' : 'te siguieron oyendo.')) + (mal ? ' Quédate en esta página mientras hablas.' : '') + (f.cerro ? ' La música terminó y tu micrófono sigue cerrado.' : ''), !mal && !f.cerro);
