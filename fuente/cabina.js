@@ -165,12 +165,21 @@ const HOJAS = (CFG) => ({
     <li>Fuera del aire solo lo oyes tú: prueba con confianza.</li>
     <li>Si silencias tu micrófono mientras suena una canción, los oyentes ven el nombre de la canción.</li>
     <li>En la computadora: <b>Espacio</b> toca o pausa la música, del <b>1</b> al <b>9</b> suenan los separadores, <b>M</b> silencia tu micrófono, <b>O</b> es para oírte y <b>E</b> da eco mientras la aprietas.</li></ul>
-    <h3>Efectos</h3><ul class="cb-lista">
-    <li><b>Tu voz:</b> un toque deja puesto el efecto y otro lo quita. Apretado, dura lo que lo aprietas: así se usa el eco al final de una frase.</li>
+    <h3>Sonidos</h3><ul class="cb-lista">
+    <li>Un toque y suena encima de todo, también con el micrófono cerrado. La música baja sola para que se oiga, y vuelve a subir.</li>
+    <li>Están por grupos: pasar de tema, noticias, concursos, público, iglesia y fondos. Con <b>Elegir favoritos</b> dejas a mano los que más usas.</li>
+    <li>Los <b>fondos</b> dan vueltas hasta que los quites y se hacen bajitos cuando hablas. Sirven para orar, contar un testimonio o dar noticias.</li>
+    <li><b>Redoble</b> suena hasta que lo toques otra vez: entonces entra el platillo. <b>Frenar la música</b> detiene la canción como un disco.</li>
+    <li>En <b>Míos</b> añades tus propios sonidos desde este equipo.</li>
+    <li>En la computadora, <b>Mayús</b> y un número del <b>1</b> al <b>9</b> tocan tus favoritos.</li></ul>
+    <h3>Efectos de tu voz</h3><ul class="cb-lista">
+    <li>Un toque deja puesto el efecto y otro lo quita. Apretado, dura lo que lo aprietas: así se usa el eco al final de una frase.</li>
     <li><b>Locutor</b>, para todo el programa. <b>Templo</b>, para leer la Biblia u orar. <b>Eco</b>, para remarcar el final de una frase. <b>Teléfono</b>, para imitar una llamada. <b>Radio antigua</b>, para contar algo de antes. <b>Voz profunda</b>, para una presentación solemne.</li>
-    <li><b>Sonidos:</b> un toque y suena encima de todo, también con el micrófono cerrado.</li>
-    <li><b>Ráfaga</b>, para cambiar de tema. <b>Golpe</b>, para abrir un titular. <b>Subida</b>, para crear expectativa. <b>Redoble</b>, antes de anunciar algo. <b>Aplausos</b>, para celebrar. <b>Campana</b>, para llamar la atención. <b>Destello</b>, para algo bonito. <b>Shofar</b>, para llamar a orar.</li>
     <li>Al aire, enciende <b>Probar antes</b> y lo oyes solo tú, en tus audífonos. Si te gusta la voz, toca <b>Sacar al aire</b>.</li></ul>
+    <h3>Guion y mensajes</h3><ul class="cb-lista">
+    <li>En <b>Guion</b> tienes lo que vas a decir. Puedes ir a la música o a los sonidos y al volver sigue en el mismo renglón.</li>
+    <li>En <b>Mensajes</b> llega lo que te escriben los oyentes desde «Escríbenos». Solo lo ves tú; ellos no ven lo de los demás.</li>
+    <li>El número rojo son los que no has leído. Tu micrófono y la música se quedan siempre a la vista.</li></ul>
     <h3>Si bloqueas el teléfono o abres otra aplicación</h3><ul class="cb-lista">
     <li><b>La radio no se corta.</b> El teléfono cierra tu micrófono, y en ese momento sigue tu música: la fila que preparaste o, si no hay canciones, un fondo suave.</li>
     <li>Al volver sigues al aire, sin tocar nada. Tu micrófono se conecta otra vez y la Cabina te cuenta qué sonó mientras tanto.</li>
