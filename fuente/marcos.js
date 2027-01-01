@@ -20,7 +20,10 @@ export function montarMarcos(c) {
     const m = M[k]; if (m && !m.fallo) return; const z = $('p-' + k), d = z.querySelector('.cb-marco-dice'); if (m) m.f.remove();
     const f = document.createElement('iframe'), yo = M[k] = { f, hola: false, fallo: false, t: 0 }; f.title = k === 'guion' ? 'Guion' : 'Mensajes de los oyentes';
     f.allow = 'clipboard-read; clipboard-write; fullscreen; screen-wake-lock'; f.src = c.web + '/cabina/' + k + '?incrustado=cabina'; d.hidden = false; d.firstChild.textContent = 'Abriendo ' + NOMBRE[k] + '…'; d.lastChild.hidden = true;
-    yo.t = setTimeout(() => { if (!yo.hola) { yo.fallo = true; d.hidden = false; d.firstChild.textContent = navigator.onLine === false ? 'Este equipo está sin internet.' : 'No se pudo abrir ' + NOMBRE[k] + '.'; d.lastChild.hidden = false; } }, TARDA); z.append(f);
+const mal = () => { if (yo.hola || M[k] !== yo) return; yo.fallo = true; d.hidden = false; d.firstChild.textContent = navigator.onLine === false ? 'Este equipo está sin internet.' : 'No se pudo abrir ' + NOMBRE[k] + '.'; d.lastChild.hidden = false; };
+    yo.t = setTimeout(() => { if (!yo.cargo) mal(); }, TARDA);
+    // Cargó algo: puede ser la entrada de la web, que no saluda y no hay que taparla. Sin internet también «carga», y eso se sabe preguntando.
+    f.onload = () => { fetch(f.src, { mode: 'no-cors', credentials: 'omit' }).then(() => { yo.cargo = true; yo.fallo = false; d.hidden = true; }, () => { clearTimeout(yo.t); mal(); }); }; z.append(f);
   }
   const decir = (k, d) => { const m = M[k]; if (m && m.hola) try { m.f.contentWindow.postMessage(Object.assign({ af: 'cabina' }, d), c.web); } catch (e) {} };
 
