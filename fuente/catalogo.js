@@ -1,5 +1,6 @@
 /* El catálogo de sonidos de la Cabina (v31). Los archivos están en sonidos/ y se publican en BASE.
-   id · nombre · qué es · lo especial: fondo (da vueltas), vuelta [desde, hasta] en segundos, remate (el que entra al segundo toque), frena. */
+   id · nombre · qué es · lo especial: fondo (da vueltas), vuelta [desde, hasta] en segundos, remate (el que entra al segundo toque), frena,
+   archivo (si se llama distinto: un sonido que se rehace sale con otro nombre, nunca encima del viejo). */
 export const BASE = 'https://ministerioavivandoelfuego.com/radio-sonidos/v1/';
 export const GRUPOS = [['cambio', 'Pasar de tema', 'fuego'], ['noticias', 'Noticias', 'noticia'], ['concurso', 'Concursos', 'alabanza'], ['publico', 'Público', 'publico'], ['iglesia', 'Iglesia', 'adoracion'], ['fondos', 'Fondos', 'fondo'], ['mios', 'Míos', 'mio']];
 export const DE_ENTRADA = ['barrido', 'impacto', 'fuego', 'redoble', 'aplausos', 'amen', 'ultima-hora', 'fondo-oracion'];
@@ -18,7 +19,7 @@ const C = {
   publico: [
     ['aplausos', 'Aplausos', 'Un templo lleno'], ['ovacion', 'Ovación', 'Aplausos y gritos'], ['risas', 'Risas', 'Todos se ríen'], ['asombro', '¡Oooh!', 'Asombro'], ['ternura', '¡Aaay!', 'Qué lindo'], ['ninos', '¡Bieeen!', 'Los niños celebran']],
   iglesia: [
-    ['amen', '¡Amén!', 'Toda la iglesia'], ['gloria', '¡Gloria a Dios!', 'Toda la iglesia'], ['aleluya', '¡Aleluya!', 'Toda la iglesia'], ['clamor', 'Clamor', 'Todos oran a la vez'], ['jubilo', 'Júbilo', 'La música del gozo'],
+    ['amen', '¡Amén!', 'Toda la iglesia', { archivo: 'amen-2' }], ['gloria', '¡Gloria a Dios!', 'Toda la iglesia', { archivo: 'gloria-2' }], ['aleluya', '¡Aleluya!', 'Toda la iglesia', { archivo: 'aleluya-2' }], ['clamor', 'Clamor', 'Todos oran a la vez'], ['jubilo', 'Júbilo', 'La música del gozo'],
     ['organo', 'Órgano', 'Detrás de una frase'], ['coro', 'Coro', 'Voces del cielo'], ['pandero', 'Pandero', 'Alegría'], ['shofar', 'Shofar', 'Llamar a orar'],
     ['campanas', 'Campanas', 'Llamar la atención'], ['trueno', 'Trueno', 'Voz de Jehová'], ['campanitas', 'Campanitas', 'Algo del cielo'], ['acorde', 'Gran acorde', 'Órgano de tubos']],
   fondos: [

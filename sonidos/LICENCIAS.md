@@ -8,11 +8,13 @@ Los 60 sonidos se hicieron el 31 de diciembre de 2026 en la computadora de Luis 
 
 Todos salen con el mismo volumen (la segunda columna de números es el momento más fuerte, en LUFS) y se sirven desde la web del ministerio en `/radio-sonidos/v1/`. Si se cambia un archivo, se publica con otro nombre o en `v2`, porque los navegadores lo guardan un año.
 
+`amen-2`, `gloria-2` y `aleluya-2` salieron después de los primeros 60: en los de antes la palabra no se entendía bien. Ahora diez voces claras van al frente y la multitud detrás (`claros.py`), y se comprueba con un programa que escucha palabras (`puntua.py`). Los tres viejos siguen en la web por las páginas que aún estén abiertas.
+
 | Archivo | Dura | LUFS | Cómo se hizo |
 |---|---|---|---|
 | `acorde.mp3` | 7.9 s | -12 | hecho por fórmula, sin grabaciones de nadie |
-| `aleluya.mp3` | 3.2 s | -10 | voces inventadas con OmniVoice |
-| `amen.mp3` | 3.0 s | -10 | voces inventadas con OmniVoice |
+| `aleluya-2.mp3` | 2.3 s | -10 | voces inventadas con OmniVoice; reemplaza a `aleluya.mp3` |
+| `amen-2.mp3` | 2.0 s | -10 | voces inventadas con OmniVoice; reemplaza a `amen.mp3` |
 | `aplausos.mp3` | 8.2 s | -11 | hecho por fórmula, sin grabaciones de nadie |
 | `arpa.mp3` | 4.4 s | -12 | hecho por fórmula, sin grabaciones de nadie |
 | `asombro.mp3` | 3.0 s | -10 | voces inventadas con OmniVoice |
@@ -37,7 +39,7 @@ Todos salen con el mismo volumen (la segunda columna de números es el momento m
 | `fondo-testimonio.mp3` | 51.5 s | -12 | música hecha con ACE-Step 1.5 |
 | `freno.mp3` | 1.8 s | -10 | música hecha con ACE-Step 1.5 |
 | `fuego.mp3` | 4.5 s | -10 | hecho por fórmula, sin grabaciones de nadie |
-| `gloria.mp3` | 3.5 s | -10 | voces inventadas con OmniVoice |
+| `gloria-2.mp3` | 2.2 s | -10 | voces inventadas con OmniVoice; reemplaza a `gloria.mp3` |
 | `grillos.mp3` | 4.9 s | -17 | hecho por fórmula, sin grabaciones de nadie |
 | `hora.mp3` | 5.9 s | -12 | hecho por fórmula, sin grabaciones de nadie |
 | `impacto.mp3` | 3.7 s | -10 | hecho por fórmula, sin grabaciones de nadie |
