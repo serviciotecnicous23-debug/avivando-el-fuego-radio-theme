@@ -120,7 +120,7 @@ export function montarMesa(c) {
   const suena = () => !!(plato && plato.m && !plato.a.paused && !plato.a.ended);
 
   function tocar(n) {
-    const m = lista[n]; if (!m) return; motor(); pararPre();
+    const m = lista[n]; if (!m) return; motor(); pararPre(); c.empieza();
     const va = plato === A ? B : A, estaba = plato, cruza = suena(); clearTimeout(va.t); bajando = acabada = false;
     if (estaba) { clearTimeout(estaba.t); rampa(estaba.g, 0, cruza ? CRUCE : 0.04); estaba.t = setTimeout(() => { estaba.a.pause(); estaba.m = null; alistar(); }, cruza ? CRUCE * 1000 + 80 : 60); }
     plato = va; i = n; va.m = m; va.espera = true;
@@ -139,7 +139,7 @@ export function montarMesa(c) {
   }
   function alternar() {
     if (suena() && !bajando) { const p = plato; clearTimeout(p.t); rampa(p.g, 0, 0.12); p.t = setTimeout(() => p.a.pause(), 140); return; }
-    if (plato && plato.m && plato.m === lista[i] && !plato.a.ended && !plato.a.error) { motor(); clearTimeout(plato.t); bajando = false; rampa(plato.g, 1, 0.15); const p = plato.a.play(); if (p) p.catch(() => {}); pintar(); return; }
+    if (plato && plato.m && plato.m === lista[i] && !plato.a.ended && !plato.a.error) { motor(); c.empieza(); clearTimeout(plato.t); bajando = false; rampa(plato.g, 1, 0.15); const p = plato.a.play(); if (p) p.catch(() => {}); pintar(); return; }
     tocar(Math.max(i, 0));
   }
   function bajarYParar() {
@@ -156,12 +156,25 @@ export function montarMesa(c) {
   function callar() { pararPre(); if (suena()) { clearTimeout(plato.t); bajando = false; rampa(plato.g, 0, 0.2); const p = plato; p.t = setTimeout(() => p.a.pause(), 230); } if (tocaSep) { tocaSep = 0; sep.a.pause(); pintarPads(); } }
 
   /** Lo llama la cabina diez veces por segundo: la música baja con la voz y con los separadores. */
+  let tapada = false, conVoz = false;
   function nivelar(voz) {
-    if (!ctx) return; const q = Math.min(voz && O.baja !== false ? 0.18 : 1, tocaSep ? 0.3 : 1);
-    if (q !== nivel) { agacha.gain.setTargetAtTime(q, ctx.currentTime, q < nivel ? 0.09 : 0.5); nivel = q; }
+    conVoz = voz; if (!ctx) return; const q = Math.min(voz && O.baja !== false ? 0.18 : 1, tocaSep ? 0.3 : 1, tapada ? 0.35 : 1);
+    if (q !== nivel) { agacha.gain.setTargetAtTime(q, ctx.currentTime, q < nivel ? (tapada ? 0.03 : 0.09) : 0.5); nivel = q; }
     const s = vol(O.volSep, 80) * (voz && O.baja !== false ? 0.5 : 1); if (s !== nivelSep) { ganSep.gain.setTargetAtTime(s, ctx.currentTime, 0.1); nivelSep = s; }
   }
   let nivelSep = -1;
+  /** Un efecto está sonando: la música se hace a un lado en ese mismo momento, para que se oiga. */
+  const agachar = (si) => { if (tapada !== si) { tapada = si; nivelar(conVoz); } };
+  /** Entra un fondo: la canción se va bajando y queda en pausa donde iba. */
+  function hacerSitio() { if (!suena() || bajando) return; const p = plato; bajando = true; clearTimeout(p.t); rampa(p.g, 0, 1.3); p.t = setTimeout(() => { p.a.pause(); bajando = false; pintar(); c.sinMusica(); }, 1360); pintar(); }
+  /** La canción que está sonando se frena como un disco y se para. Dice si había una. */
+  function frenar() {
+    if (!suena() || bajando) return false; const p = plato, a = p.a, t0 = performance.now(), D = 1500; bajando = true; clearTimeout(p.t); const tono = (si) => { a.preservesPitch = a.webkitPreservesPitch = a.mozPreservesPitch = si; }; tono(false);
+    const t = ctx.currentTime, x = p.g.gain; x.cancelScheduledValues(t); x.setValueAtTime(x.value, t); x.setValueAtTime(1, t + D / 1000 - 0.35); x.linearRampToValueAtTime(0, t + D / 1000);
+    const va = setInterval(() => { const u = (performance.now() - t0) / D; if (u < 1 && plato === p && bajando) { try { a.playbackRate = Math.max(0.07, Math.pow(1 - u, 1.25)); } catch (e) {} return; }
+      clearInterval(va); try { a.playbackRate = 1; } catch (e) {} tono(true); if (u < 1) return; a.pause(); p.m = null; bajando = false; if (lista[i + 1]) i++; pintarTodo(); c.sinMusica(); }, 16);
+    pintar(); return true;
+  }
 
   /* ---------------- la fila ---------------- */
   const guardar = () => { O.fila = lista.filter((m) => m.id).slice(0, 80).map(({ id, t, a, s, art }) => ({ id, t, a, s, art })); recordar(); };
@@ -367,7 +380,7 @@ export function montarMesa(c) {
   }
 
   pintarTodo(); pintarPads(); setTimeout(cargar, 700);
-  return { conectar, nivelar, callar, alDia, queda, precargar, tecla, atras, cerrar, abierta: () => !$('bib').hidden,
+  return { conectar, nivelar, agachar, hacerSitio, frenar, callar, alDia, queda, precargar, tecla, atras, cerrar, abierta: () => !$('bib').hidden,
     cancion: () => (suena() && !bajando ? plato.m : null), separador: () => tocaSep,
     _: () => ({ lista: lista.map((m) => m.t), i, suena: suena(), bib: bib.e, todas: bib.todas.length, va: plato ? plato.a.currentTime : 0, nivel, guardados: guardados.size, plato: plato === A ? 'A' : plato === B ? 'B' : '' }) };
 }

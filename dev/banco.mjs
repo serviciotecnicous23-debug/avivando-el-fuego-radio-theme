@@ -20,7 +20,7 @@ const memo = new Map(); let envivo = null, forzado = null, abiertas = new Set(),
 const traer = async (u) => { if (memo.has(u)) return memo.get(u); const r = await fetch(REAL + u); const d = { s: r.status, t: r.headers.get("content-type") || "", b: Buffer.from(await r.arrayBuffer()) }; if (r.ok) memo.set(u, d); return d; };
 const tema = (h) => { const css = readFileSync(path.join(raiz, "avivando_custom.css"), "utf8"), js = readFileSync(path.join(raiz, "avivando_custom.js"), "utf8");
   h = h.replace(/<style>[\s\S]*?<\/style>/g, (m) => (/AVIVANDO EL FUEGO/.test(m) ? "<style>" + css + "</style>" : m));
-  return h.replace(/<script>[\s\S]*?<\/script>/g, (m) => (/AVIVANDO EL FUEGO/.test(m) ? "<script>" + js + "</script>" : m)); };
+  return h.replace(/<script>[\s\S]*?<\/script>/g, (m) => (/AVIVANDO EL FUEGO/.test(m) ? "<script>window.AF_SONIDOS=location.origin+'/radio-sonidos/v1/';" + js + "</script>" : m)); };
 const srv = http.createServer(async (q, r) => {
   const u = new URL(q.url, "http://x"); const di = (s, t, b) => { r.writeHead(s, { "content-type": t, "cache-control": "no-store" }); r.end(b); };
   try {
@@ -61,6 +61,7 @@ const srv = http.createServer(async (q, r) => {
       r.writeHead(200, { "content-type": "audio/mpeg", "cache-control": "no-store", "access-control-allow-origin": "*" }); oyentes.push({ d: u.pathname, a: Date.now() }); vivos.add(r);
       let i = 0; const manda = () => { r.write(PISTA.subarray(i, i + 16000)); i = (i + 16000) % PISTA.length; }; manda(); manda(); manda(); const t = setInterval(manda, 900); r.on("close", () => { clearInterval(t); vivos.delete(r); }); return;
     }
+    if (u.pathname.startsWith("/radio-sonidos/v1/")) { try { return di(200, "audio/mpeg", readFileSync(path.join(process.env.SONIDOS || path.join(raiz, "sonidos"), path.basename(u.pathname)))); } catch { return di(404, "text/plain", "no"); } }   // en vivo los da la web del ministerio
     if (/^\/(static|api)\//.test(u.pathname)) { const d = await traer(u.pathname + u.search); return di(d.s, d.t, d.b); }
     di(404, "text/plain", "no");
   } catch (e) { di(502, "text/plain", String(e)); }
