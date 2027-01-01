@@ -75,7 +75,7 @@ export function montarSonidos(c) {
   function sonar(s, b) {
     const n = ctx.createBufferSource(), g = G(s.fondo ? 0 : s.gana || 1), v = { n, g, s, t: 0 }; n.buffer = b; n.connect(g); g.connect(s.fondo ? ganFon : ganSon);
     if (s.vuelta || s.fondo) { const [a, z] = s.vuelta || [0, b.duration]; n.loop = true; n.loopStart = a; n.loopEnd = z; }
-    if (s.fondo) { for (const [k, w] of vivos) if (w.s.fondo) parar(k, 1.4); if (!prueba) c.calla(); rampa(g, s.gana || 1, 0.9); n.start(0, s.vuelta ? s.vuelta[0] : 0); }
+    if (s.fondo) { for (const [k, w] of vivos) if (w.s.fondo) parar(k, 1.4); if (!prueba) { c.calla(); O.ultFon = s.id; recordar(); } rampa(g, s.gana || 1, 0.9); n.start(0, s.vuelta ? s.vuelta[0] : 0); }
     else { n.start(); if (!n.loop) { v.t = setTimeout(() => fin(s.id, v), b.duration * 1000); v.cola = setTimeout(() => { v.cae = true; agacha(); }, Math.max(150, (b.duration - Math.min(1.2, b.duration * 0.3)) * 1000)); } }
     vivos.set(s.id, v); v.desde = Date.now(); v.dura = n.loop ? 0 : b.duration; agacha(); uno(s.id); c.pintar();
   }
@@ -90,6 +90,9 @@ export function montarSonidos(c) {
   /** La Cabina la llama diez veces por segundo: el fondo se hace a un lado cuando él habla o suena un efecto. */
   function nivelar(voz) { if (!ctx) return; const q = (voz ? 0.42 : 1) * ([...vivos.values()].some((v) => !v.s.fondo && !v.cae) ? 0.5 : 1); if (q !== vozAnt) { baja.gain.setTargetAtTime(q, ctx.currentTime, vozAnt == null || q < vozAnt ? 0.12 : 0.6); vozAnt = q; } }
   const fondo = () => { for (const v of vivos.values()) if (v.s.fondo) return v.s; return null; };
+  /** Un fondo que entra solo cuando él no está: el último que usó, o el de oración. */
+  const suyo = () => (de(O.ultFon) && de(O.ultFon).fondo ? O.ultFon : 'fondo-oracion');
+  async function acompana() { if (!fondo()) { const id = suyo(), b = await traer(id); if (!fondo()) sonar(de(id), b); } return fondo(); }
   const pararFondo = (seg) => { const f = fondo(); if (f) parar(f.id, seg || 1.6); };
 
   /* ---------------- el tablero ---------------- */
@@ -151,6 +154,6 @@ export function montarSonidos(c) {
   $('e-fon').value = O.volFon == null ? 80 : O.volFon; $('e-fon').oninput = (e) => { O.volFon = Number(e.target.value); recordar(); if (ctx) ganFon.gain.setTargetAtTime(volF(), ctx.currentTime, 0.03); };
   grupo = ['favoritos', ...GRUPOS.map((g) => g[0])].includes(O.grupoSon) ? O.grupoSon : 'favoritos'; pintarPads();
 
-  return { conectar, preparar, tocar, parar, pararTodo, pararFondo, nivelar, fondo, suenan: () => vivos.size, largo: () => [...vivos.values()].some((v) => !v.dura || v.dura > 2.5),
+  return { conectar, preparar, tocar, parar, pararTodo, pararFondo, nivelar, fondo, acompana, alistarFondo: () => traer(suyo()).catch(() => {}), suenan: () => vivos.size, largo: () => [...vivos.values()].some((v) => !v.dura || v.dura > 2.5),
     probar: (si) => { prueba = si; pararTodo(0.05); }, favorito: (k) => { const id = favs()[k]; if (id) tocar(id); }, _: () => ({ vivos: [...vivos.keys()], hechos: hechos.size, pide: [...pide], fallo: [...fallo], grupo, favs: favs(), mios: mios.map((m) => ({ id: m.id, n: m.n, gana: m.gana, fondo: m.fondo })), fondo: (fondo() || {}).id || '', volumen: ganSon ? ganSon.gain.value : 0, baja: baja ? baja.gain.value : 1 }) };
 }

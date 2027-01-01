@@ -158,7 +158,7 @@ export function montarMesa(c) {
   /** Lo llama la cabina diez veces por segundo: la música baja con la voz y con los separadores. */
   let tapada = false, conVoz = false;
   function nivelar(voz) {
-    conVoz = voz; if (!ctx) return; const q = Math.min(voz && O.baja !== false ? 0.18 : 1, tocaSep ? 0.3 : 1, tapada ? 0.35 : 1);
+    conVoz = voz; if (!ctx) return; const q = Math.min(voz && O.baja !== false ? 0.18 : 1, tocaSep ? 0.3 : 1, tapada ? 0.3 : 1);
     if (q !== nivel) { agacha.gain.setTargetAtTime(q, ctx.currentTime, q < nivel ? (tapada ? 0.03 : 0.09) : 0.5); nivel = q; }
     const s = vol(O.volSep, 80) * (voz && O.baja !== false ? 0.5 : 1); if (s !== nivelSep) { ganSep.gain.setTargetAtTime(s, ctx.currentTime, 0.1); nivelSep = s; }
   }
@@ -175,6 +175,10 @@ export function montarMesa(c) {
       clearInterval(va); try { a.playbackRate = 1; } catch (e) {} tono(true); if (u < 1) return; a.pause(); p.m = null; bajando = false; if (lista[i + 1]) i++; pintarTodo(); c.sinMusica(); }, 16);
     pintar(); return true;
   }
+
+  /** Él no está y no se oye nada: sigue su música, la que estaba en pausa o la próxima. Devuelve cuál, o nada si ya no le quedan. */
+  function seguirla() { const m = lista[i]; if (suena() && !bajando) return m; if (!m || acabada || (m.id && bib.e === 'cerrada')) return null; alternar(); return m; }
+  const otra = () => { if (lista[i + 1]) tocar(i + 1); };
 
   /* ---------------- la fila ---------------- */
   const guardar = () => { O.fila = lista.filter((m) => m.id).slice(0, 80).map(({ id, t, a, s, art }) => ({ id, t, a, s, art })); recordar(); };
@@ -380,7 +384,7 @@ export function montarMesa(c) {
   }
 
   pintarTodo(); pintarPads(); setTimeout(cargar, 700);
-  return { conectar, nivelar, agachar, hacerSitio, frenar, callar, alDia, queda, precargar, tecla, atras, cerrar, abierta: () => !$('bib').hidden,
+  return { conectar, nivelar, agachar, hacerSitio, frenar, seguirla, otra, alternar, callar, alDia, queda, precargar, tecla, atras, cerrar, abierta: () => !$('bib').hidden,
     cancion: () => (suena() && !bajando ? plato.m : null), separador: () => tocaSep,
     _: () => ({ lista: lista.map((m) => m.t), i, suena: suena(), bib: bib.e, todas: bib.todas.length, va: plato ? plato.a.currentTime : 0, nivel, guardados: guardados.size, plato: plato === A ? 'A' : plato === B ? 'B' : '' }) };
 }

@@ -1,4 +1,4 @@
-/* AVIVANDO EL FUEGO · Radio · v31 · estilos. Se arma con armar.mjs desde fuente/ (repositorio avivando-el-fuego-radio-theme): no editar aquí. */
+/* AVIVANDO EL FUEGO · Radio · v32 · estilos. Se arma con armar.mjs desde fuente/ (repositorio avivando-el-fuego-radio-theme): no editar aquí. */
 :root{--af-violet-deep:#13062a;--af-violet:#2d1147;--af-violet-mid:#4a2070;--af-violet-soft:#6b3290;--af-fire-deep:#cc1100;--af-fire:#ff4500;--af-fire-mid:#ff6b00;--af-fire-soft:#ff8800;--af-amber:#ffaa00;--af-gold:#ffd700;
 --af-gold-light:#ffe066;--af-ink:#f7e9c8;--af-muted:rgba(247,233,200,.62);--af-card:rgba(36,14,58,.55);--af-card-brd:rgba(255,107,0,.32);--af-font:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;--af-display:"Inter","\
 Arial Black",Impact,sans-serif}html,body{background:radial-gradient(120% 80% at 50% -10%,var(--af-violet-soft) 0%,var(--af-violet) 32%,var(--af-violet-deep) 64%,#08020f 100%) fixed,#08020f!important;color:var(--af-ink)!important;

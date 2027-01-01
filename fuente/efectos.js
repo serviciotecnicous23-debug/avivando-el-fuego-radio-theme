@@ -152,6 +152,6 @@ export function montarEfectos({ $, O, recordar, motor, pintar, yo, movil, mesa }
   $('e-prueba').firstChild.onchange = (e) => probar(e.target.checked); $('e-sacar').onclick = sacar;
   function nombre(id) { return (VOCES.find((x) => x[0] === id) || [])[1]; }
   pintarVoces();
-  return { conectar, son, tecla, pintar: pintarVoces, voz, activa: () => A.id, nombre: () => nombre(A.id), quitar: () => { probar(false); voz('natural'); },
+  return { conectar, son, dejarPrueba: () => { if (prueba) probar(false); }, tecla, pintar: pintarVoces, voz, activa: () => A.id, nombre: () => nombre(A.id), quitar: () => { probar(false); voz('natural'); },
     acabo: () => { probar(false); son.pararTodo(0.3); if (A.id !== 'locutor') voz('natural'); }, _: () => ({ activa: v().id, enAire: A.id, prueba, nivel: nivel(v().id), son: son._(), grave: !!A.grave, aire: aire ? aire.gain.value : 1 }) };
 }
