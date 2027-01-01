@@ -13,6 +13,7 @@ import { montarMesa, PARTE_MUSICA, PARTE_SEPARADORES, PARTE_BIBLIOTECA, PARTE_MI
 import { montarEfectos, PARTE_EFECTOS } from './efectos.js';
 import { montarAudifonos, PARTE_AUDIFONOS } from './audifonos.js';
 import { montarAusencia } from './ausencia.js';
+import { montarMarcos, PARTE_GUION, PARTE_MENSAJES } from './marcos.js';
 
 const MIME = 'audio/webm;codecs=opus';
 const ESPERAS = [1000, 2000, 4000, 8000, 15000];   // reconexión: la última se repite
@@ -33,6 +34,7 @@ const I = {
   nota: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5.500l10-2V16"/><circle cx="6.300" cy="18" r="2.700"/><circle cx="16.300" cy="16" r="2.700"/></svg>',
   rayo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.500L4.500 13.500H11l-1 8 8.500-11H12z"/></svg>',
   efecto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h2.500l2.200-6.500 3.600 13.500 3.200-11 2 6.500 1.300-2.500H21"/></svg>',
+  globo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.500h16v11H11l-4.500 4v-4H4zM8.500 11h.01M12 11h.01M15.500 11h.01"/></svg>',
   hojita: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8.500L19 7.500V21H6zM14 3v5h5M9 12.500h7M9 16.500h5"/></svg>',
   lupa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/></svg>',
   mas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
@@ -50,7 +52,7 @@ const PLANTILLA = (letras, CFG) => `
 <div id="cb" data-fase="lista" data-vista="mic">
   <header class="cb-alto">
     <a class="cb-redondo" href="/public/${CFG.shortcode}" aria-label="Volver a la radio">${I.atras}</a>
-    <div class="cb-marca">${letras}<h1>Cabina</h1></div>
+    <div class="cb-marca">${letras}<h1>Cabina</h1><span class="cb-vivito" aria-hidden="true"><i></i><b id="cb-vivito"></b></span></div>
     <span class="cb-hora" id="cb-hora"></span>
     <button class="cb-pastilla" type="button" data-hoja="ayuda" aria-label="Ayuda"><span>Ayuda</span><b>?</b></button>
   </header>
@@ -75,6 +77,7 @@ const PLANTILLA = (letras, CFG) => `
       <div class="cb-listos" id="cb-listos" role="group" aria-label="Lo que hace falta para salir">
         <button type="button" data-ir="mic">Micrófono</button><button type="button" data-ir="titulo">Programa</button><button type="button" data-ir="clave">Clave</button>
       </div>
+      <button class="cb-a-prog" type="button" data-ver="programa"><i class="cb-nota-i">${I.hojita}</i><span><b>Tu programa</b><small id="cb-a-prog">Nombre, quién habla y tu clave</small></span>${I.atras}</button>
       <div class="cb-barra">
         <p class="cb-falta" id="cb-falta" role="alert" hidden></p>${ABRE}
         <div class="cb-chips" id="cb-chips" hidden><button type="button" id="cb-alfin" aria-pressed="false"></button><button type="button" id="cb-voz-on"></button><button type="button" id="cb-son-on" hidden></button></div>${PARTE_MINI(I)}
@@ -83,7 +86,8 @@ const PLANTILLA = (letras, CFG) => `
           <button type="button" data-ver="mic" aria-current="page">${I.mic}Micrófono</button>
           <button type="button" data-ver="musica">${I.nota}Música</button>
           <button type="button" data-ver="sonidos">${I.efecto}Sonidos</button>
-          <button type="button" data-ver="programa">${I.hojita}Programa</button>
+          <button type="button" data-ver="guion">${I.hojita}Guion</button>
+          <button type="button" data-ver="mensajes" id="cb-ver-mens">${I.globo}Mensajes<em class="cb-cuantos" hidden></em></button>
         </nav>
       </div>
     </section>
@@ -97,11 +101,17 @@ const PLANTILLA = (letras, CFG) => `
       <label>Volumen del micrófono<input id="cb-vol" type="range" min="0" max="200" step="5" value="100"></label>
     </section>
     </div>
+    <div class="cb-centro">
+      <div class="cb-pest" role="group" aria-label="Qué ver aquí"><button type="button" data-centro="musica" aria-pressed="true">${I.nota}Música</button><button type="button" data-centro="guion" aria-pressed="false">${I.hojita}Guion</button></div>
 ${PARTE_MUSICA(I)}
+${PARTE_GUION()}
+    </div>
     <div class="cb-der">
+      <div class="cb-pest" role="group" aria-label="Qué ver aquí"><button type="button" data-derecha="sonidos" aria-pressed="true">${I.efecto}Sonidos</button><button type="button" data-derecha="mensajes" aria-pressed="false">${I.globo}Mensajes<em class="cb-cuantos" hidden></em></button></div>
       <div class="cb-lados" role="group" aria-label="Qué sonidos ver"><button type="button" data-lado="efectos">Sonidos</button><button type="button" data-lado="separadores">Separadores</button><button type="button" data-lado="voz">Tu voz</button></div>
 ${PARTE_SEPARADORES(I)}
 ${PARTE_EFECTOS(I)}
+${PARTE_MENSAJES()}
     </div>
     <div class="cb-prog">
       <section class="cb-tarjeta" id="cb-p-programa" data-parte="programa">
@@ -354,7 +364,7 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
     if (!ctx) return; const ahora = Date.now();
     // Una llamada o un cambio de bocina pueden detener el sonido: al aire se vuelve a encender solo.
     if (fase !== 'lista' && ctx.state !== 'running' && ahora - revive > 1200) { revive = ahora; audifonos.revisar(); ctx.resume().catch(() => {}); decir('El sonido se detuvo. Lo estoy encendiendo otra vez…', 'mal'); }
-    if (!flujo) { mesa.nivelar(false); efectos.son.nivelar(false); cb.style.setProperty('--n', 0); return; }
+    if (!flujo) { mesa.nivelar(false); efectos.son.nivelar(false); marcos.voz(false); cb.style.setProperty('--n', 0); return; }
     const n = db();
     mirarCrudo(ahora);
     const cero = ahora - Math.max(conSenal, abiertoEn);
@@ -362,7 +372,7 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
     pico = Math.max(pico - 1.1, n);
     if (n > -52) silencioDesde = ahora;
     if (n > -38) { hablando = ahora; oida = true; }
-    const suVoz = !mudo && ahora - hablando < 900; if (suVoz && !fuera) ausencia.habla(); mesa.nivelar(suVoz); efectos.son.nivelar(suVoz); audifonos.vigilar(ahora);
+    const suVoz = !mudo && ahora - hablando < 900; if (suVoz && !fuera) ausencia.habla(); mesa.nivelar(suVoz); efectos.son.nivelar(suVoz); marcos.voz(!mudo && n > -38); audifonos.vigilar(ahora);
     cb.style.setProperty('--n', Math.max(0, Math.min(1, (n + 58) / 46)).toFixed(2)); const habla = String(mudo && fase !== 'lista' && ahora - hablando < 700); if (cb.dataset.habla !== habla) cb.dataset.habla = habla;
     const hueco = mudo && fase === 'aire' && sube < 0.01 && !mesa.cancion() && !mesa.separador() && !efectos.son.suenan(); if (!hueco) sonabaEn = ahora;   // cerrado y sin música: a los oyentes no les llega nada
     if (grabando || abriendo || buscando || ahora - ultimoDicho < 700) return;
@@ -663,6 +673,12 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   const ausencia = montarAusencia({ movil, foto: CFG.logo, mirar: () => mirarCrudo(Date.now()), mesa: () => mesa, son: () => efectos.son, sinPrueba: () => efectos.dejarPrueba(), ceder, retomar,
     yo: () => ({ aire: fase === 'aire' || fase === 'volviendo', mudo, voz: !!flujo && !mudo && ctx.state === 'running' && Date.now() - conSenal < (document.hidden ? 400 : 700), suena: !!mesa.cancion() || !!mesa.separador() || efectos.son.suenan() > 0, cancion: mesa.cancion() }) });
 
+  const WEB = window.AF_WEB || CFG.webOrigin;
+  const marcos = montarMarcos({ $, web: WEB, ver: (v) => ver(v), seVe: (k) => (window.innerWidth < 900 ? cb.dataset.vista : k === 'guion' ? cb.dataset.centro : cb.dataset.derecha) === k, sinLeer, pantalla: (si) => { cb.dataset.pantalla = String(si); medirHueco(); },
+    yo: () => { const m = mesa.cancion(), q = mesa.queda(); return { alAire: fase === 'aire' || fase === 'volviendo', desde: desde || null, microfono: !flujo ? 'apagado' : mudo ? 'cerrado' : 'abierto', cancion: m ? m.t : null, quedan: m && q ? Math.round(q) : null }; } });
+  function sinLeer(n) { nuevos = n; cb.querySelectorAll('.cb-cuantos').forEach((e) => { e.hidden = !n; poner(e, n > 99 ? '99+' : String(n)); }); $('ver-mens').setAttribute('aria-label', n ? 'Mensajes, ' + n + ' sin leer' : 'Mensajes'); titulo(); }
+  let nuevos = 0;
+
   /* ======================================================================
      LA PANTALLA
      ====================================================================== */
@@ -671,13 +687,22 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   function avisoClave(t, tono) { const d = $('entrada-dice'); d.hidden = !t; poner(d, t); d.dataset.tono = tono || ''; }
   /* En el teléfono se ve una parte a la vez; en la computadora, todas. */
   const PARTE = { mic: 'mic', cual: 'mic', titulo: 'programa', clave: 'programa', usuario: 'programa' };
-  const DE = { efectos: 'sonidos', voz: 'sonidos', separadores: 'sonidos' };   // en el teléfono, tres partes comparten el botón «Sonidos»
+  const DE = { efectos: 'sonidos', voz: 'sonidos', separadores: 'sonidos', programa: 'mic' };   // en el teléfono, cinco botones para ocho partes
   let ladoSon = 'efectos';
   function ver(v) {
-    if (v === 'sonidos') v = ladoSon; else if (DE[v]) ladoSon = v; const b = DE[v] || v;
+    if (v === 'sonidos') v = ladoSon; else if (DE[v] === 'sonidos') ladoSon = v; const b = DE[v] || v; if (v === 'guion' || v === 'musica') columna('centro', v); else if (v === 'mensajes' || b === 'sonidos') columna('derecha', v === 'mensajes' ? v : 'sonidos');
     if (cb.dataset.vista !== v) { cb.dataset.vista = v; cb.querySelectorAll('[data-ver]').forEach((x) => { if (x.dataset.ver === b) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); }); if (window.innerWidth < 900) window.scrollTo(0, 0); }
     cb.querySelectorAll('.cb-lados button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.lado === ladoSon)));
-    if (v === 'separadores') mesa.precargar(); if (v === 'efectos') { motor(); efectos.son.preparar(); }
+    if (v === 'separadores') mesa.precargar(); if (v === 'efectos') { motor(); efectos.son.preparar(); } enMarcos();
+  }
+  /** En la pantalla grande, el centro es la música o el guion, y la derecha los sonidos o los mensajes. */
+  function columna(cual, v) { cb.dataset[cual] = v; cb.querySelectorAll('[data-' + cual + ']').forEach((x) => { if (x !== cb) x.setAttribute('aria-pressed', String(x.dataset[cual] === v)); }); enMarcos(); }
+  const enMarcos = () => { marcos.mostrar(window.innerWidth < 900 ? [cb.dataset.vista] : [cb.dataset.centro, cb.dataset.derecha]); medirHueco(); };
+  /** En el teléfono, el guion y los mensajes ocupan lo que queda entre la cabecera y la barra; con el teclado abierto, todo lo que se ve. */
+  function medirHueco() {
+    const v = window.visualViewport, alto = window.innerHeight, teclado = window.innerWidth < 900 && !!v && v.scale < 1.1 && alto - v.height > 130 && ['guion', 'mensajes'].includes(cb.dataset.vista); cb.dataset.teclado = String(teclado);
+    const arriba = teclado ? v.offsetTop : cb.querySelector('.cb-alto').getBoundingClientRect().bottom + window.scrollY, abajo = teclado ? alto - v.offsetTop - v.height : alto - cb.querySelector('.cb-mando').parentNode.getBoundingClientRect().top;
+    cb.style.setProperty('--arriba', Math.round(cb.dataset.pantalla === 'true' && !teclado ? 0 : arriba) + 'px'); cb.style.setProperty('--abajo', Math.round(Math.max(0, abajo)) + 'px');
   }
   function faltar(t, campo) {
     const f = $('falta'); f.hidden = !t; f.dataset.bien = 'false'; poner(f, t);
@@ -714,8 +739,9 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
     ['kbps', 'copia'].forEach((i) => { $(i).disabled = vivo; });
     cb.querySelectorAll('[data-modo]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.modo === O.modo)));
     recientes(); pintarSuena(); audifonos.pintar(); efectos.pintar(); pintarLlave();
-    document.title = vivo ? '● AL AIRE · Cabina' : 'Cabina · Avivando el Fuego Radio';
+    titulo(); const t = $('titulo').value.trim(), h = $('habla').value.trim(); poner($('a-prog'), t ? [t, h].filter(Boolean).join(' · ') : 'Nombre, quién habla y tu clave'); marcos.estado();
   }
+  const titulo = () => { const t = (nuevos ? '(' + nuevos + ') ' : '') + (fase === 'aire' || fase === 'volviendo' ? '● AL AIRE · Cabina' : 'Cabina · Avivando el Fuego Radio'); if (document.title !== t) document.title = t; };
   /** El botón de silenciar (en la barra y en la lista de canciones) y los avisos de encima. Dice cómo está y qué pasa al tocarlo. */
   function pintarLlave() {
     const f = faltan(), avisa = f != null && f <= 10;
@@ -733,8 +759,8 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
     $('chips').hidden = a.hidden && v.hidden && so.hidden; cb.dataset.extra = String(Math.min(2, (avisa ? 2 : Number(!$('chips').hidden)) + Number(!$('mini').hidden)));
   }
   setInterval(() => {
-    pintarLlave(); const h = new Date(); poner($('hora'), (h.getHours() % 12 || 12) + ':' + String(h.getMinutes()).padStart(2, '0') + (h.getHours() < 12 ? ' a. m.' : ' p. m.')); revisarDatos(); if (fase === 'lista') { pintarSuena(); listos(); }
-    if (desde) poner($('reloj'), reloj((Date.now() - desde) / 1000));
+    pintarLlave(); marcos.estado(); const h = new Date(); poner($('hora'), (h.getHours() % 12 || 12) + ':' + String(h.getMinutes()).padStart(2, '0') + (h.getHours() < 12 ? ' a. m.' : ' p. m.')); revisarDatos(); if (fase === 'lista') { pintarSuena(); listos(); }
+    if (desde) { const r = reloj((Date.now() - desde) / 1000); poner($('reloj'), r); poner($('vivito'), r); }
     const s = $('senal'), atraso = con && con.ws ? con.ws.bufferedAmount : 0; s.hidden = fase !== 'aire';
     if (fase === 'aire') { const lento = atraso > O.kbps * 125 * 4; poner(s, lento ? 'Internet lento: puede cortarse' : 'Conexión buena'); s.dataset.tono = lento ? 'mal' : 'bien'; }
   }, 500);
@@ -790,6 +816,10 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   $('copia').onchange = (e) => { O.copia = e.target.checked; recordar(); };
   $('anuncia').onchange = (e) => { O.anuncia = e.target.checked; recordar(); };
   cb.querySelectorAll('[data-ver]').forEach((b) => { b.onclick = () => ver(b.dataset.ver); }); cb.querySelectorAll('.cb-lados button').forEach((b) => { b.onclick = () => ver(b.dataset.lado); });
+  ['centro', 'derecha'].forEach((k) => cb.querySelectorAll('.cb-pest [data-' + k + ']').forEach((b) => { b.onclick = () => columna(k, b.dataset[k]); }));
+  cb.querySelector('.cb-alto a').addEventListener('click', (e) => { if (window.innerWidth < 900 && cb.dataset.vista === 'programa') { e.preventDefault(); ver('mic'); } });
+  if (window.ResizeObserver) { const o = new ResizeObserver(medirHueco); o.observe(cb.querySelector('.cb-barra')); o.observe(cb.querySelector('.cb-alto')); }
+  window.addEventListener('resize', enMarcos); if (window.visualViewport) ['resize', 'scroll'].forEach((k) => window.visualViewport.addEventListener(k, medirHueco));
   cb.querySelectorAll('[data-ir]').forEach((b) => { b.onclick = () => { if (b.dataset.ir === 'mic') { ver('mic'); if (!flujo) $('mic').click(); } else faltar('', b.dataset.ir); }; });
   cb.addEventListener('click', (e) => { const h = e.target.closest('[data-hoja]'); if (h) { const [t, c] = HOJAS(CFG)[h.dataset.hoja]; hoja(t, c); } else if (e.target.id === 'cb-hoja' && fase !== 'conectando') cerrarHoja(); });
   document.addEventListener('keydown', (e) => {
@@ -814,7 +844,7 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
     $('usuario').value = O.usuario; $('usuario').autocomplete = 'username'; $('clave').autocomplete = 'current-password';
   }
   if (location.pathname.indexOf('/dj') > 0 && location.hostname !== CFG.officialHost && /sslip\.io$/.test(location.hostname)) decir('Estás en la dirección antigua. Mejor abre la cabina en ' + CFG.officialHost + '.', 'ojo');
-  pintar(); mirarEmisora();
+  columna('centro', 'musica'); columna('derecha', 'sonidos'); pintar(); mirarEmisora(); setTimeout(() => marcos.abrir('mensajes'), 1200);   // abierto desde el principio, para saber si alguien escribió
   // Para revisar desde la consola.
-  window.__afCabina = { fase: () => fase, mudo: () => mudo, confirmada: () => confirmada, nivel: () => pico, sale: () => sube, mesa: () => mesa._(), efectos: () => efectos._(), parar: () => efectos.son.pararTodo(0.1), audifonos: () => audifonos._(), ausencia: () => ausencia._(), opciones: () => Object.assign({}, O) };
+  window.__afCabina = { fase: () => fase, mudo: () => mudo, confirmada: () => confirmada, nivel: () => pico, sale: () => sube, mesa: () => mesa._(), efectos: () => efectos._(), parar: () => efectos.son.pararTodo(0.1), audifonos: () => audifonos._(), ausencia: () => ausencia._(), marcos: () => marcos._(), opciones: () => Object.assign({}, O) };
 }
