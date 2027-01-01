@@ -46,6 +46,7 @@
    ========================================================================== */
 import { dibujarMascara, letrasSVG } from './letras.js';
 import { montarCabina } from './cabina.js';
+import { montarEscribenos } from './escribenos.js';
 
 (function () {
   'use strict';
@@ -861,6 +862,7 @@ import { montarCabina } from './cabina.js';
   })();
   var MODAL_PROG = '<div id="af-prog" class="af-overlay"><div class="af-sheet af-sheet-left"><button class="af-x" data-close="af-prog" aria-label="Cerrar">&times;</button><h3>Programación</h3><p class="af-prog-nota">A la hora de tu teléfono</p><ol id="af-prog-lista"></ol></div></div>';
 
+  var escribenos = null;   // v33 · el chat del oyente
   function inject() {
     if (ACCOUNT_PAGE || DJ_ORIGINAL || document.getElementById('af-hero')) return;
     var target = document.querySelector('main') || document.querySelector('.public-page') || document.body;
@@ -875,6 +877,7 @@ import { montarCabina } from './cabina.js';
     var p = detectPlatform();
     var dt = document.querySelector('.af-tab[data-tab="' + p + '"]'); var dp = document.querySelector('.af-pane[data-pane="' + p + '"]');
     if (dt) dt.classList.add('active'); if (dp) dp.classList.add('active');
+    escribenos = montarEscribenos({ api: (window.AF_WEB || CFG.webOrigin) + '/api/radio/escribenos', aviso: toast, sonando: function () { return Radio.sonando(); }, tocar: function () { Radio.toggle(); } });
     bind(); setupMediaSession(); setupExtras();
     // v18 · llegada con #juegos (desde la dirección antigua o un enlace): el panel ya abierto.
     if (!EMBEDDED && location.hash === '#juegos' && location.hostname === CFG.officialHost) {
@@ -882,6 +885,7 @@ import { montarCabina } from './cabina.js';
       Games.open();
     }
     // v20 · llegada con #instalar ("Instalar app" de la radio dentro de la web): la guía ya abierta.
+    if (location.hash === '#escribenos') { try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {} escribenos.abrir(); }
     if (location.hash === '#programacion') { try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {} Programa.abrir(); }
     if (!EMBEDDED && location.hash === '#instalar') {
       try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
@@ -1006,6 +1010,7 @@ import { montarCabina } from './cabina.js';
   // "A continuación" y el botón del temporizador viven en la zona de abajo de la tarjeta.
   // AzuraCast (Vue) puede volver a pintarla: se comprueban cada vez que cambia algo.
   function ensureExtras() {
+    if (escribenos) escribenos.poner();
     var area = document.querySelector('.public-page .card .card-body.buttons');
     if (!area) return;
     if (!document.getElementById('af-next')) {
@@ -1061,7 +1066,7 @@ import { montarCabina } from './cabina.js';
   (function () {
     if (ACCOUNT_PAGE || DJ_PAGE || !window.fetch) return;
     var ultima = Date.now(), pendiente = false;
-    function libre() { return !Radio.sonando() && !document.querySelector('.af-overlay.show') && !document.documentElement.classList.contains('af-games-open'); }
+    function libre() { return !Radio.sonando() && !(escribenos && escribenos.ocupado()) && !document.querySelector('.af-overlay.show') && !document.documentElement.classList.contains('af-games-open'); }
     function alDia() { if (pendiente && libre() && !document.hidden) { pendiente = false; location.reload(); } }
     function mirar(rato) {
       if (document.hidden) return;

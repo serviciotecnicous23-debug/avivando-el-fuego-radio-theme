@@ -6,9 +6,11 @@ Cabina para transmitir: https://radio.ministerioavivandoelfuego.com/public/aviva
 ## Dónde está cada cosa
 
 - **fuente/** — lo que se edita: `tema.js` (la radio), `cabina.js` (la cabina para salir en vivo; con ella
-  van `mesa.js`, la música y los separadores; `audifonos.js`, oírse; y `efectos.js`, los efectos de voz y los sonidos),
+  van `mesa.js`, la música y los separadores; `audifonos.js`, oírse; `efectos.js`, los efectos de voz; `catalogo.js` y `sonidos.js`, los sonidos; `ausencia.js`, que la radio no se
+  calle si se sale de la página; y `marcos.js`, el guion y los mensajes), `escribenos.js` (el chat del oyente),
   `letras.js` (las letras gruesas, dibujadas; se generan con `dev/contornos.py`) y los estilos
-  `tema.css`, `v21.css`, `v22.css` y `cabina.css`.
+  `tema.css`, `v21.css`, `v22.css`, `escribenos.css` y `cabina.css`.
+- **sonidos/** — los 60 sonidos y fondos, y `LICENCIAS.md`, de dónde sale cada uno. Se sirven desde la web del ministerio.
 - **armar.mjs** — junta `fuente/` en los dos archivos que se pegan en AzuraCast. Usa el esbuild de
   `../mi-web-proyecto-deps` (o el de la variable `ESBUILD`): `node armar.mjs`
 - **avivando_custom.css / avivando_custom.js** — lo armado. No se editan a mano.
@@ -41,7 +43,7 @@ Para volver atrás: pegar los dos archivos de la versión anterior (están en el
 
 ## La cabina completa (v26)
 
-`/public/avivando_el_fuego/dj`. En el teléfono, cinco partes con botones abajo (Micrófono, Música, Separadores, Efectos, Programa); en la computadora, todo a la vista.
+`/public/avivando_el_fuego/dj`. En el teléfono, cinco botones abajo (Micrófono, Música, Sonidos, Guion, Mensajes); «Tu programa» se abre desde Micrófono, y Separadores y Tu voz desde Sonidos. En la computadora, todo a la vista: el centro cambia entre Música y Guion, y la derecha entre Sonidos y Mensajes.
 
 - **Micrófono** (`cabina.js`): en la computadora se pide siempre por su identificación (v25); «el del equipo» es un apodo y Edge puede entregar otro.
 - **Música y separadores** (`mesa.js`): las canciones salen de `/api/station/avivando_el_fuego/files` y suenan desde `…/file/<id>/play`. Solo las da a quien tiene la sesión del panel abierta en ese navegador; si no, se le pide entrar (en otra pestaña) y al volver aparecen. No se guarda ninguna clave.
@@ -77,7 +79,7 @@ El orden del sonido: micrófono → voz pareja → efecto (`efectos.js`) → **s
 - **Lo que suena y lo que sigue**: en el teléfono hay un reproductor pequeño encima del botón, en todas las partes. En la fila, «Que siga» pone esa canción después de la que suena.
 - Si el micrófono está cerrado y no hay música, la Cabina avisa que la radio está en silencio.
 - **Efectos de voz** (`VOCES`): un toque lo deja puesto; apretado, dura lo que se aprieta. Suave, Normal y Fuerte se recuerdan; entre programas solo se recuerda «Locutor». La E da eco mientras se aprieta. «Voz profunda» es un AudioWorklet cargado desde un Blob: si algún día la página manda una política de contenido (CSP), tiene que permitir `blob:`.
-- **Sonidos** (`SONIDOS`): se fabrican en el momento con código; no hay archivos ni licencias. Salen aunque el micrófono esté cerrado.
+- **Sonidos**: ver «El tablero de sonidos (v33)».
 - Los niveles están igualados midiendo, no a oído: `efectos-medir.mjs guardar` (en `herramientas-radio`) da la tabla y deja un WAV de cada uno en `oir/`.
 
 ## Sin sorpresas (v29)
@@ -85,5 +87,27 @@ El orden del sonido: micrófono → voz pareja → efecto (`efectos.js`) → **s
 - **«Hablar al terminar» avisa antes.** Diez segundos antes sale un aviso con «Abrir ya» y «Dejar cerrado», también dentro de la lista de canciones; los últimos tres segundos suenan bajito solo en los audífonos. Si la música para de golpe, primero se cuentan cinco segundos (`acaboMusica` en `cabina.js`).
 - **Si no está mirando la página ni oyéndose en los audífonos, el micrófono no se abre**: sigue la próxima canción.
 - **Al volver a la página** (`volvio`) se dice qué pasó: si lo siguieron oyendo, cuánto se cortó el micrófono o cuánto se paró la Cabina. Se mide con el reloj del sonido y con lo que entró por el micrófono. Si no volvió solo, se abre otra vez.
-- **Teléfono bloqueado u otra aplicación**: lo normal es que se corte la voz, y no se puede arreglar desde la página. Desde Android 9, una aplicación que queda por detrás [no puede usar el micrófono](https://developer.android.com/about/versions/pie/android-9.0-changes-all), y Chrome trae apagada la opción de mantenerlo (`kAndroidEnableBackgroundMediaCapturing` en [media_switches.cc](https://chromium.googlesource.com/chromium/src/+/refs/heads/main/media/base/media_switches.cc), mirado el 31-dic-2026). En iPhone hay [reportes](https://bugs.webkit.org/show_bug.cgi?id=226620) de que se corta, sobre todo si se abrió desde un ícono de la pantalla de inicio. Por eso la Cabina lo avisa en el teléfono mientras habla (v30) y, al volver, mide y dice qué pasó.
+- **Teléfono bloqueado u otra aplicación**: se corta la voz, pero la radio no (ver «Salir de la página no corta la radio»). Desde Android 9, una aplicación que queda por detrás [no puede usar el micrófono](https://developer.android.com/about/versions/pie/android-9.0-changes-all), y Chrome trae apagada la opción de mantenerlo (`kAndroidEnableBackgroundMediaCapturing` en [media_switches.cc](https://chromium.googlesource.com/chromium/src/+/refs/heads/main/media/base/media_switches.cc), mirado el 31-dic-2026). En iPhone hay [reportes](https://bugs.webkit.org/show_bug.cgi?id=226620) de que se corta, sobre todo si se abrió desde un ícono de la pantalla de inicio. Por eso la Cabina lo avisa en el teléfono mientras habla (v30) y, al volver, mide y dice qué pasó.
 - **«Probar antes»** (al aire): voces y sonidos van solo a los audífonos. La voz tiene dos caminos, `A` (oyentes) y `P` (prueba). Sin efecto, la voz sale idéntica, muestra por muestra (`prueba-antes.mjs`).
+
+## El tablero de sonidos (v33)
+
+- `catalogo.js` es la lista: grupo, nombre y lo especial de cada uno (`vuelta` para los que dan vueltas, `remate`, `frena`). El archivo se llama igual que el identificador.
+- Los archivos están en `sonidos/` y se sirven en `https://ministerioavivandoelfuego.com/radio-sonidos/v1/` con permiso para la radio y caché de un año. **Si se cambia uno, va con otro nombre o en `v2`**; nunca se pisa.
+- Se bajan al tocarlos y quedan guardados en el aparato (Cache API `af-sonidos`). Los propios de quien transmite («Míos») viven solo en su aparato (IndexedDB `af-cabina`).
+- Por qué antes casi no se oían: la música sale a -11,5 LUFS y los sonidos de antes, hechos en el momento, quedaban por debajo, y más en la bocina de un teléfono. Ahora todos llegan a -10 LUFS en su momento más fuerte, medidos también como los oye un teléfono, y la música baja a menos de un tercio mientras suenan (`agachar` en `mesa.js`).
+- Para volver a fabricarlos: `repos/estudio-sonidos/local` (`gente.py`, `instrumentos.py`, `hechos.py`, `fondos.py` y, al final, `maestro.py`).
+
+## Salir de la página no corta la radio (v33)
+
+- El teléfono cierra el micrófono al bloquearse o cambiar de aplicación, y desde la página no se puede evitar. Lo que sí se evita es el silencio (`ausencia.js`): en cuanto deja de llegar voz y no suena nada, entra la fila de canciones y, si está vacía, un fondo suave.
+- Para que el teléfono no duerma la página hay un sonido casi mudo que da vueltas y los botones de la pantalla bloqueada («Estás al aire»). Los relojes corren en un Worker, que no se frena.
+- Con solo el fondo durante tres minutos, o sin nada que poner, la Cabina suelta la conexión y sigue la programación de la emisora. Al volver entra otra vez sola, con el micrófono cerrado.
+- Medido en la emisora de prueba: menos de un segundo de silencio al salir. En teléfonos de verdad falta confirmarlo con Luis.
+
+## Guion, mensajes y «Escríbenos» (v33)
+
+- **Guion** y **Mensajes** son páginas de la web (`/cabina/guion` y `/cabina/mensajes`) en marcos que se crean una vez y después solo se esconden. Se hablan por `postMessage` (`marcos.js`): la Cabina cuenta si está al aire, qué suena y cuándo habla; la web, cuántos mensajes hay sin leer.
+- **«Escríbenos»** (`escribenos.js`) está debajo de «Escuchar». Habla con `https://ministerioavivandoelfuego.com/api/radio/escribenos` sin cookies. La clave de la conversación la inventa el aparato del oyente, se guarda en `localStorage['af:escribenos']` y va en la cabecera `X-Conversacion`. Cada oyente ve solo lo suyo.
+- `radio…/public/avivando_el_fuego#escribenos` abre la ventana al llegar.
+- Pruebas en `repos/herramientas-radio`: `sonidos`, `ausente`, `marcos`, `marcos-real` y `escribenos`.

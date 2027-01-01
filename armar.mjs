@@ -7,7 +7,7 @@ const es = req(process.env.ESBUILD || path.join(aqui, "../mi-web-proyecto-deps/n
 const VERSION = "33";
 const marca = (q) => `/* AVIVANDO EL FUEGO · Radio · v${VERSION} · ${q}. Se arma con armar.mjs desde fuente/ (repositorio avivando-el-fuego-radio-theme): no editar aquí. */\n`;
 const js = es.buildSync({ entryPoints: [path.join(aqui, "fuente/tema.js")], bundle: true, write: false, format: "iife", minify: true, target: ["es2019", "safari14.1", "chrome87"], supported: { destructuring: true }, charset: "utf8", legalComments: "none", lineLimit: 220, define: { AF_VERSION: JSON.stringify(VERSION) } }).outputFiles[0].text.trim();
-const junto = ["tema.css", "v21.css", "v22.css", "cabina.css"].map((f) => readFileSync(path.join(aqui, "fuente", f), "utf8")).join("\n");
+const junto = ["tema.css", "v21.css", "v22.css", "escribenos.css", "cabina.css"].map((f) => readFileSync(path.join(aqui, "fuente", f), "utf8")).join("\n");
 const css = es.transformSync(junto, { loader: "css", minify: true, target: ["safari14.1", "chrome87"], charset: "utf8", legalComments: "none", lineLimit: 220 }).code.trim();
 if (/<\/script/i.test(js) || /<\/style/i.test(css)) throw new Error("Hay una etiqueta de cierre dentro del código");
 if (!js.includes("__afVersion=\"" + VERSION + "\"")) throw new Error("La página no dice su versión");
