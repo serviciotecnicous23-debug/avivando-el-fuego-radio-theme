@@ -40,7 +40,7 @@ export function montarSonidos(c) {
   const abrir = (b) => new Promise((si, no) => { const p = ctx.decodeAudioData(b, si, no); if (p && p.then) p.then(si, no); });
   async function bytes(s) {
     if (s.mio) return s.blob.arrayBuffer();
-    const u = base + s.id + '.mp3'; let caja = null; try { caja = await caches.open('af-sonidos'); const r = await caja.match(u); if (r) return r.arrayBuffer(); } catch (e) {}
+    const u = base + (s.archivo || s.id) + '.mp3'; let caja = null; try { caja = await caches.open('af-sonidos'); const r = await caja.match(u); if (r) return r.arrayBuffer(); } catch (e) {}
     const r = await fetch(u, { credentials: 'omit' }); if (!r.ok) throw new Error(String(r.status)); if (caja) caja.put(u, r.clone()).catch(() => {}); return r.arrayBuffer();
   }
   /** Deja un sonido listo en la memoria. Se guardan los últimos usados; los fondos pesan y solo queda uno. */
