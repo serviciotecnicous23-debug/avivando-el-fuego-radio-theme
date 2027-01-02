@@ -1,4 +1,4 @@
-# Avivando el Fuego · Tema de la radio (AzuraCast) · v36
+# Avivando el Fuego · Tema de la radio (AzuraCast) · v37
 
 Radio: https://radio.ministerioavivandoelfuego.com/public/avivando_el_fuego
 Cabina para transmitir: https://radio.ministerioavivandoelfuego.com/public/avivando_el_fuego/dj
@@ -106,9 +106,9 @@ El orden del sonido: micrófono → voz pareja → efecto (`efectos.js`) → **s
 - Con solo el fondo durante tres minutos, o sin nada que poner, la Cabina suelta la conexión y sigue la programación de la emisora. Al volver entra otra vez sola, con el micrófono cerrado.
 - Medido en la emisora de prueba: menos de un segundo de silencio al salir. En teléfonos de verdad falta confirmarlo con Luis.
 
-## La voz sigue al salir, y la Cabina como aplicación (v36)
+## La voz sigue al salir, y la Cabina como aplicación (v37)
 
-- **En la computadora** el micrófono sigue abierto en otra pestaña, minimizada o detrás de otro programa. Medido en Edge con la página escondida de verdad (siete minutos en otra pestaña y siete minimizada): cero cortes, y el sonido fuerte de la otra página no llegó a la emisora. Lo que se corrigió en la v36 es lo de alrededor: el tono de sostén ahora cuenta como sonido para el navegador (por debajo de −72 dBFS lo trata como silencio y le frena los relojes a la página escondida), y estar callado un rato con un micrófono que da cero absoluto ya no se toma por haberlo perdido (`hayVoz` en `cabina.js`).
+- **En la computadora** el micrófono sigue abierto en otra pestaña, minimizada o detrás de otro programa. Medido en Edge con la página escondida de verdad (siete minutos en otra pestaña y siete minimizada): cero cortes, y el sonido fuerte de la otra página no llegó a la emisora. Lo que se corrigió en la v37 es lo de alrededor: el tono de sostén ahora cuenta como sonido para el navegador (por debajo de −72 dBFS lo trata como silencio y le frena los relojes a la página escondida), y estar callado un rato con un micrófono que da cero absoluto ya no se toma por haberlo perdido (`hayVoz` en `cabina.js`).
 - **En el iPhone** hace falta decir para qué se usa el sonido (`sesion()`: `navigator.audioSession`). Sin eso, Safari para todo el Web Audio de la página en cuanto pasa al fondo, aunque el micrófono siga abierto ([AudioContext.cpp](https://github.com/WebKit/WebKit/blob/main/Source/WebCore/Modules/webaudio/AudioContext.cpp), `shouldOverrideBackgroundPlaybackRestriction`). Solo vale en Safari: abierta desde un ícono como aplicación, el iPhone [cierra el micrófono al salir](https://bugs.webkit.org/show_bug.cgi?id=236509). Y si otra aplicación pone sonido, el iPhone se lo da a ella hasta que termine; una página no lo puede cambiar.
 - **En Android** todo sigue como en la v33. Para hablar mientras se lee otra cosa, la pantalla dividida.
 - **El sonido de otra página** (`otra.js`) solo sale al aire si se pide, desde «Música», eligiendo una pestaña. Nunca se ofrece el equipo entero. Baja con la voz igual que la música y se quita solo al terminar.

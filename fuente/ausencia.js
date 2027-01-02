@@ -1,5 +1,5 @@
 /* ============================================================================
-   MIENTRAS NO ESTÁS · la transmisión sigue aunque él salga de la página (v32; su voz también, v36)
+   MIENTRAS NO ESTÁS · la transmisión sigue aunque él salga de la página (v32; su voz también, v37)
    · En la computadora su micrófono sigue abierto en otra pestaña, minimizada o detrás de otro programa: solo lo cierra él.
    · En el iPhone, con la Cabina abierta en Safari, también sigue mientras lee en otra aplicación, siempre que la página diga para
      qué usa el sonido (sesion(), en cabina.js). Si otra aplicación pone sonido, el iPhone se lo quita hasta que termine, y desde

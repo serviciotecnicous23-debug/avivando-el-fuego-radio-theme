@@ -1,5 +1,5 @@
 /* ============================================================================
-   EL SONIDO DE OTRA PÁGINA · solo si él lo pide (v36, en la computadora)
+   EL SONIDO DE OTRA PÁGINA · solo si él lo pide (v37, en la computadora)
    Lo que suena en otras páginas nunca entra a la transmisión. Cuando sí quiere que lo oigan (una noticia, un video), lo pone
    desde aquí: el navegador le pregunta cuál pestaña, y el botón queda encendido mientras dure. Su voz va por encima, como con la
    música. Solo se ofrecen pestañas, nunca el equipo entero: así no sale al aire ningún aviso ni ningún otro programa.

@@ -1,3 +1,3 @@
-/* La Cabina como aplicación y el sonido de otra página (v36) */
+/* La Cabina como aplicación y el sonido de otra página (v37) */
 #cb .cb-app { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255,170,60,.16); } #cb .cb-app[hidden] { display: none; } #cb .cb-app .cb-suave { width: 100%; }
 #cb .cb-otra { width: 100%; margin-top: 8px; } #cb .cb-otra[hidden] { display: none; }

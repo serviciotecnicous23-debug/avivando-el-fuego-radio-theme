@@ -1,5 +1,5 @@
 /* ============================================================================
-   LA CABINA COMO APLICACIÓN · con su ícono y su propia ventana (v36)
+   LA CABINA COMO APLICACIÓN · con su ícono y su propia ventana (v37)
    Para dejar instalar una página, el navegador le pide una «ficha» con su nombre y su ícono. AzuraCast se la pone a la página de
    la radio y a esta no: por eso no ofrecía nada. Aquí se le pone la suya.
    En el iPhone no: abierta como aplicación desde su ícono, el teléfono le cierra el micrófono en cuanto se sale de ella; en
