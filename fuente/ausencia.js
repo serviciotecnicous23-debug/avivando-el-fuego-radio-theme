@@ -23,7 +23,7 @@ function casiNada() {
   for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.round(66 * Math.sin(2 * Math.PI * 20 * i / 8000)), true); return new Blob([v.buffer], { type: 'audio/wav' });
 }
 
-/** «habla»: cuándo se oyó su voz por última vez. c: movil, foto, yo() → { aire, graba, voz, habla, abierto, parado, suena, mudo, cancion }, mirar(), mesa(), son(), sinPrueba(), ceder(), retomar() */
+/** «habla»: cuándo se oyó su voz por última vez. c: movil, foto, yo() → { aire, graba, voz, habla, abierto, otra, parado, suena, mudo, cancion }, mirar(), mesa(), son(), sinPrueba(), ceder(), retomar() */
 export function montarAusencia(c) {
   let velo = null, puesto = false, late = null, callada = 0, ocupado = 0, antes = 0, r = null, dicho = '', sueltaFondo = false;
 
@@ -53,9 +53,9 @@ export function montarAusencia(c) {
     const pasa = Math.min(ahora - antes, 2000); antes = ahora; if (!y.mudo && !y.voz) r.sinVoz += pasa; if (r.cedida || y.parado) return;   // parado: otra aplicación le quitó el sonido al teléfono, y nada de lo que se ponga saldría
     if (r.fondoEn && y.habla > r.fondoEn) { r.fondoEn = 0; r.fondo = ''; c.son().pararFondo(5); }                  // volvió su voz: el fondo que entró solo se va despacio
     if (y.suena || y.voz) { callada = 0; if (r.fondoEn && !y.voz && !y.abierto && c.son().fondo() && ahora - r.fondoEn > (window.AF_RATO || RATO)) { r.cedida = true; c.ceder(); c.son().pararFondo(0.1); } return; }
-    r.nada += pasa; callada = callada || ahora; if (ahora - callada > (c.movil ? 100 : 1500) && ahora > ocupado) acompanar(ahora, y.abierto);
+    r.nada += pasa; callada = callada || ahora; if (ahora - callada > (c.movil ? 100 : 1500) && ahora > ocupado) acompanar(ahora, y.abierto || y.otra);
   }
-  /** «abierto»: está en la computadora con su micrófono abierto y lleva rato callado. Puede hablar en cualquier momento: solo un fondo suave, ninguna canción, y el aire no se cede. */
+  /** «abierto»: está en la computadora con su micrófono abierto y lleva rato callado, o dejó puesta otra página que ya no suena. Puede seguir en cualquier momento: solo un fondo suave, ninguna canción. Con su micrófono abierto, además, el aire no se cede. */
   function acompanar(ahora, abierto) {
     ocupado = ahora + 4000; c.sinPrueba(); const m = !abierto && r.canciones.length < 40 && c.mesa().seguirla();
     if (m) { if (r.canciones[r.canciones.length - 1] !== m.t) r.canciones.push(m.t); ocupado = ahora + 1500; return; }

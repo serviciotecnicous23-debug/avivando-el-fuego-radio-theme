@@ -15,7 +15,7 @@ export const PARTE_APP = `
         <p class="cb-nota">${MANZANA ? 'Un ícono para abrirla de un toque.' : 'Con su ícono y su propia ventana, como los demás programas.'}</p></div>`;
 
 const pon = (etiqueta, datos) => { const e = document.createElement(etiqueta); Object.assign(e, datos); document.head.appendChild(e); return e; };
-const carga = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(true); i.onerror = () => ok(false); i.src = src; });
+const carga = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(true); i.onerror = () => ok(false); i.src = src; setTimeout(() => ok(false), 4000); });
 
 /** c: $, WEB (la web del ministerio, donde están los íconos), hoja, avisar, alAire() */
 export function montarAplicacion({ $, WEB, hoja, cerrarHoja, avisar, alAire }) {
@@ -35,8 +35,8 @@ export function montarAplicacion({ $, WEB, hoja, cerrarHoja, avisar, alAire }) {
 
   const PASOS = {
     iphone: ['La Cabina en tu iPhone', `<ol class="cb-lista">${/CriOS|EdgiOS|FxiOS/.test(navigator.userAgent) ? '<li>Abre esta misma página en <b>Safari</b>.</li>' : ''}<li>Toca <b>Compartir</b> (si no lo ves, está en los tres puntos) y luego <b>Agregar a inicio</b>.</li><li>Si aparece «Abrir como app web», <b>apágalo</b>. Después toca <b>Agregar</b>.</li></ol><p>Así el ícono la abre en Safari, y ahí tu voz sigue saliendo cuando pasas a otra aplicación.</p>`],
-    edge: ['La Cabina como aplicación', '<ol class="cb-lista"><li>Arriba a la derecha, toca los tres puntos.</li><li>Entra en <b>Más herramientas</b> y luego en <b>Aplicaciones</b>.</li><li>Toca <b>Instalar este sitio como una aplicación</b>.</li></ol>'],
-    chrome: ['La Cabina como aplicación', '<ol class="cb-lista"><li>Arriba a la derecha, toca los tres puntos.</li><li>Entra en <b>Enviar, guardar y compartir</b>.</li><li>Toca <b>Instalar página como aplicación</b>.</li></ol>'],
+    edge: ['La Cabina como aplicación', '<ol class="cb-lista"><li>Arriba a la derecha, toca los tres puntos.</li><li>Entra en <b>Más herramientas</b> y luego en <b>Aplicaciones</b>.</li><li>Toca la opción que empieza con <b>Instalar</b>.</li></ol>'],
+    chrome: ['La Cabina como aplicación', '<ol class="cb-lista"><li>Arriba a la derecha, toca los tres puntos.</li><li>Entra en la opción que termina en <b>guardar y compartir</b>.</li><li>Toca la que empieza con <b>Instalar</b>.</li></ol>'],
     android: ['La Cabina como aplicación', '<ol class="cb-lista"><li>Arriba a la derecha, toca los tres puntos.</li><li>Toca <b>Agregar a la pantalla principal</b> y luego <b>Instalar</b>.</li></ol>'],
     otro: ['La Cabina como aplicación', '<p>Este navegador no la deja instalar. Ábrela en Edge o en Chrome y vuelve a tocar aquí.</p>']
   };
@@ -48,9 +48,17 @@ export function montarAplicacion({ $, WEB, hoja, cerrarHoja, avisar, alAire }) {
   }
   window.addEventListener('appinstalled', () => { pintar(); avisar('La Cabina ya está en tu equipo. Ábrela con su ícono.'); });
 
-  /* Con un ícono a la mano es fácil abrirla dos veces. La que ya está al aire lo dice, para no salir de nuevo desde la otra. */
-  if (window.BroadcastChannel) { const k = new BroadcastChannel('af:cabina'); k.onmessage = (e) => { if (e.data === 'quien' && alAire()) k.postMessage('yo'); else if (e.data === 'yo' && !alAire()) avisar('Ya estás al aire en otra ventana de la Cabina. Vuelve a esa para seguir.'); }; k.postMessage('quien'); }
+  /* Con un ícono a la mano es fácil abrirla dos veces. La que está al aire lo va diciendo; las demás lo avisan y no dejan salir otra vez. */
+  let otraEn = 0; const OTRA = 'Ya estás al aire', enOtra = () => Date.now() - otraEn < 15000, avisarOtra = () => hoja(OTRA, '<p>La Cabina está abierta y transmitiendo en otra ventana. Vuelve a esa para seguir.</p>', [['Entendido', cerrarHoja, 'fuerte']]);
+  if (window.BroadcastChannel) {
+    const k = new BroadcastChannel('af:cabina'); let iba = false;
+    k.onmessage = (e) => {
+      if (e.data === 'quien') { if (alAire()) k.postMessage('yo'); } else if (e.data === 'yo') { const nueva = !enOtra(); otraEn = Date.now(); if (nueva && !alAire()) avisarOtra(); }
+      else if (e.data === 'ya') { otraEn = 0; if (!$('hoja').hidden && $('hoja-t').textContent === OTRA) cerrarHoja(); }
+    };
+    k.postMessage('quien'); setInterval(() => { const va = alAire(); if (va || iba) k.postMessage(va ? 'yo' : 'ya'); iba = va; }, 3000);
+  }
 
   $('app-poner').onclick = poner; pintar(); ficha();
-  return { enVentana };
+  return { enOtra, avisarOtra };
 }
