@@ -49,7 +49,9 @@ export function montarPrograma(c) {
   const mover = (min) => { const q = queda(); if (q == null) return; mas += min * MIN + (q < 0 ? -q : 0); cerrarHoja(); tic(); c.cambio(); };
   $('queda').onclick = () => { const q = queda(); if (q == null) return; hoja('¿Necesitas más tiempo?', '<p>' + (yo().fase === 'graba' && O.dura !== 'hora' ? '' : (q < 0 ? 'Terminabas' : 'Terminas') + ' a las <b>' + enReloj(Date.now() + q) + '</b> ') + 'Es solo para guiarte: el programa no se corta solo.' + (c.acompanado() ? ' A tus invitados también les cambia.' : '') + '</p>', [['5 minutos más', () => mover(5)], ['15 minutos más', () => mover(15)], ['Sin hora de terminar', () => { sin = true; cerrarHoja(); tic(); c.cambio(); }], ['Así está bien', cerrarHoja, 'fuerte']]); };
   function cambioTiempo() { mas = 0; sin = false; recordar(); pintar(); tic(); c.cambio(); }
-  $('dura').onchange = () => { const v = $('dura').value; O.dura = v === 'hora' ? v : Number(v) || 0; if (v === 'hora' && !O.hasta) O.hasta = String((new Date().getHours() + 1) % 24).padStart(2, '0') + ':00'; cambioTiempo(); };
+  /** La hora que dejó puesta sirve si falta entre un cuarto de hora y doce horas. Si no, se propone una en punto, a veinte minutos o más. */
+  const sirve = () => { if (!/^\d\d:\d\d$/.test(O.hasta || '')) return false; const [h, m] = O.hasta.split(':').map(Number), d = new Date(Date.now()), falta = ((h * 60 + m - d.getHours() * 60 - d.getMinutes()) + 1440) % 1440; return falta >= 15 && falta <= 720; };
+  $('dura').onchange = () => { const v = $('dura').value; O.dura = v === 'hora' ? v : Number(v) || 0; if (v === 'hora' && !sirve()) O.hasta = String(new Date(Date.now() + 80 * MIN).getHours()).padStart(2, '0') + ':00'; cambioTiempo(); };
   $('hasta').onchange = () => { if (!$('hasta').value) return; O.hasta = $('hasta').value; cambioTiempo(); };
 
   /* ======================================================================
