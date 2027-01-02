@@ -61,10 +61,12 @@ export function montarInvitados(c) {
 
   /* ---------------- el enlace ---------------- */
   /** Al abrir la Cabina: si ya hay una invitación sin vencer, se atiende sola. */
+  // (quien lo abra lee «Pastor Luis te invita…»: el nombre de «Quién habla»; sin él, el de su cuenta)
+  let dicho = ''; const quien = () => $('habla').value.trim().slice(0, 40), conNombre = (x) => { dicho = quien(); return dicho ? Object.assign(x, { quien: dicho }) : x; };
   const mira = () => c.correo('invitacion', { ver: true }, 60000).then((x) => { if (x && x.codigo) juntos.pon(x); }, () => {});
   async function traer(cambiar) {
     if (pidiendo) return; pidiendo = true; pintarInvita('Preparando tu enlace…');
-    try { juntos.pon(await c.correo('invitacion', cambiar ? { cambiar: true } : {}, 9000)); pidiendo = false; pintarInvita(); if (cambiar) c.hizo('invito', 'Cambió el enlace de los invitados'); }
+    try { juntos.pon(await c.correo('invitacion', conNombre(cambiar ? { cambiar: true } : {}), 9000)); pidiendo = false; pintarInvita(); if (cambiar) c.hizo('invito', 'Cambió el enlace de los invitados'); }
     catch (e) { pidiendo = false; pintarInvita(e && e.motivo === 'sesion' ? 'Para tener tu enlace, entra primero con tu cuenta del ministerio en «Mensajes».' : e && e.motivo === 'no' ? 'Tu cuenta no puede invitar. Entra en «Mensajes» con la cuenta del ministerio.' : 'No se pudo preparar el enlace. Revisa el internet y vuelve a intentar.', e && /sesion|no/.test(e.motivo) ? 'sesion' : 'red'); }
   }
   function pintarInvita(dice, falla) {
@@ -75,7 +77,7 @@ export function montarInvitados(c) {
     const d = new Date(x.vence); n.textContent = 'Sirve hasta el ' + DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()] + '. '; const z = document.createElement('button'); z.type = 'button'; z.className = 'cb-enlace'; z.textContent = 'Cambiar el enlace'; z.onclick = cambiar; n.append(z);
   }
   const cambiar = () => hoja('¿Cambiar el enlace?', '<p>El de ahora deja de servir: quien lo tenga ya no podrá entrar. Los que están contigo se quedan.</p>', [['Dejarlo así', cerrarHoja], ['Sí, cambiarlo', () => { cerrarHoja(); traer(true); }, 'fuerte']]);
-  function abrirInvita() { if (!$('invita').hidden) return; $('invita').hidden = false; tapar(true); atras.abrir(cierraInvita); pintarInvita(); $('invita-x').focus({ preventScroll: true }); if (!juntos.invitacion()) traer(); else if (juntos.invitacion().vence - Date.now() < 864e5 && !juntos.dentro().length) traer(true); }
+  function abrirInvita() { if (!$('invita').hidden) return; $('invita').hidden = false; tapar(true); atras.abrir(cierraInvita); pintarInvita(); $('invita-x').focus({ preventScroll: true }); if (!juntos.invitacion()) traer(); else if (juntos.invitacion().vence - Date.now() < 864e5 && !juntos.dentro().length) traer(true); else if (quien() && quien() !== dicho) c.correo('invitacion', conNombre({}), 20000).catch(() => { dicho = ''; }); }
   function cierraInvita() { if ($('invita').hidden) return; $('invita').hidden = true; atras.cerrar(cierraInvita); tapar(false); $('a-inv').focus({ preventScroll: true }); }
   $('a-inv').onclick = abrirInvita; $('invita-x').onclick = cierraInvita;
   $('invita-c').onclick = async () => {
@@ -125,9 +127,13 @@ export function montarInvitados(c) {
     const [cuerpo, mano, mic, espera] = li.children, [si, no] = espera.children; cuerpo.onclick = () => { if (g.dentro) abrirUno(g.id); }; mano.onclick = () => juntos.baja(g.id); mic.onclick = () => juntos.aire(g.id, !g.aire); si.onclick = () => entrar(g.id); no.onclick = () => juntos.saca(g.id);
     return { li, cuerpo, mano, mic, espera, video: cuerpo.children[1], cara: cuerpo.children[0], b: cuerpo.querySelector('b'), s: cuerpo.querySelector('small') };
   }
+  /** En el teléfono van debajo del micrófono; en la computadora, en una franja arriba de la música. */
+  const ancha = window.matchMedia('(min-width: 900px)'), marca = document.createComment(' invitados '); $('inv').before(marca);
+  function coloca() { const i = $('inv'), m = c.cb.querySelector('.cb-cuerpo'); if (ancha.matches) { if (i.parentNode !== m) m.insertBefore(i, m.children[1] || null); } else if (i.previousSibling !== marca) marca.after(i); i.querySelectorAll('video').forEach((v) => { if (v.srcObject) v.play().catch(() => {}); }); }
+  coloca(); ancha.addEventListener('change', () => { coloca(); pide(); });
   function pintar() {
     const l = juntos.gente(), y = c.yo(), va = y.fase === 'aire' || y.fase === 'volviendo' || y.fase === 'graba', dentro = juntos.dentro(), e = juntos.estado(), priv = juntos.privado(); negados.forEach((id) => { if (!l.some((g) => g.id === id)) negados.delete(id); });
-    $('inv').hidden = !l.length; c.cb.dataset.invitados = String(dentro.length); const ul = $('inv-l'); ul.dataset.n = String(l.length);
+    $('inv').hidden = !l.length; c.cb.dataset.invitados = String(dentro.length); c.cb.dataset.banda = String(!!l.length && ancha.matches); c.cb.dataset.imagen = String(dentro.some((g) => g.imagen)); const ul = $('inv-l'); ul.dataset.n = String(l.length);
     fichas.forEach((f, id) => { if (!l.some((g) => g.id === id)) { f.li.remove(); fichas.delete(id); } });
     l.sort((a, b) => b.dentro - a.dentro || a.n - b.n).forEach((g, i) => {
       let f = fichas.get(g.id); if (!f) { f = ficha(g); fichas.set(g.id, f); } if (ul.children[i] !== f.li) ul.insertBefore(f.li, ul.children[i] || null);

@@ -89,7 +89,8 @@ const PLANTILLA = (letras, CFG) => `
       <div class="cb-listos" id="cb-listos" role="group" aria-label="Lo que hace falta para salir">
         <button type="button" data-ir="mic">Micrófono</button><button type="button" data-ir="titulo">Programa</button><button type="button" data-ir="clave">Clave</button>
       </div>
-      <button class="cb-a-prog" type="button" data-ver="programa"><i class="cb-nota-i">${I.hojita}</i><span><b>Tu programa</b><small id="cb-a-prog">Nombre, quién habla y tu clave</small></span>${I.atras}</button>${BOTON_INVITAR(I)}${BOTON_MIS(I)}
+      <button class="cb-a-prog" type="button" data-ver="programa"><i class="cb-nota-i">${I.hojita}</i><span><b>Tu programa</b><small id="cb-a-prog">Nombre, quién habla y tu clave</small></span>${I.atras}</button>
+      <div class="cb-a-dos">${BOTON_INVITAR(I)}${BOTON_MIS(I)}</div>
       <div class="cb-barra">
         <p class="cb-falta" id="cb-falta" role="alert" hidden></p>${ABRE}${BARRA_INVITADOS}
         <div class="cb-chips" id="cb-chips" hidden><button type="button" id="cb-alfin" aria-pressed="false"></button><button type="button" id="cb-voz-on"></button><button type="button" id="cb-son-on" hidden></button><button type="button" id="cb-inv-on" class="cb-chip-inv" hidden><i class="cb-cara" aria-hidden="true"></i><span></span></button></div>${PARTE_PAUSA(I)}${PARTE_MINI(I)}
