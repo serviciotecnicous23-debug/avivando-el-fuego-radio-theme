@@ -88,7 +88,7 @@ El orden del sonido: micrófono → voz pareja → efecto (`efectos.js`) → **s
 - **«Hablar al terminar» avisa antes.** Diez segundos antes sale un aviso con «Abrir ya» y «Dejar cerrado», también dentro de la lista de canciones; los últimos tres segundos suenan bajito solo en los audífonos. Si la música para de golpe, primero se cuentan cinco segundos (`acaboMusica` en `cabina.js`).
 - **Si no está mirando la página ni oyéndose en los audífonos, el micrófono no se abre**: sigue la próxima canción.
 - **Al volver a la página** (`volvio`) se dice qué pasó: si lo siguieron oyendo, cuánto se cortó el micrófono o cuánto se paró la Cabina. Se mide con el reloj del sonido y con lo que entró por el micrófono. Si no volvió solo, se abre otra vez.
-- **Teléfono bloqueado u otra aplicación**: se corta la voz, pero la radio no (ver «Salir de la página no corta la radio»). Desde Android 9, una aplicación que queda por detrás [no puede usar el micrófono](https://developer.android.com/about/versions/pie/android-9.0-changes-all), y Chrome trae apagada la opción de mantenerlo (`kAndroidEnableBackgroundMediaCapturing` en [media_switches.cc](https://chromium.googlesource.com/chromium/src/+/refs/heads/main/media/base/media_switches.cc), mirado el 31-dic-2026). En iPhone hay [reportes](https://bugs.webkit.org/show_bug.cgi?id=226620) de que se corta, sobre todo si se abrió desde un ícono de la pantalla de inicio. Por eso la Cabina lo avisa en el teléfono mientras habla (v30) y, al volver, mide y dice qué pasó.
+- **Teléfono bloqueado u otra aplicación**: en Android se corta la voz, pero la radio no; en el iPhone, con Safari, sigue también la voz (ver «La voz sigue al salir»). Desde Android 9, una aplicación que queda por detrás [no puede usar el micrófono](https://developer.android.com/about/versions/pie/android-9.0-changes-all), y Chrome trae apagada la opción de mantenerlo (`kAndroidEnableBackgroundMediaCapturing` en [media_switches.cc](https://chromium.googlesource.com/chromium/src/+/refs/heads/main/media/base/media_switches.cc), mirado el 31-dic-2026). En iPhone hay [reportes](https://bugs.webkit.org/show_bug.cgi?id=226620) de que se corta, sobre todo si se abrió desde un ícono de la pantalla de inicio. Por eso la Cabina lo avisa en el teléfono mientras habla (v30) y, al volver, mide y dice qué pasó.
 - **«Probar antes»** (al aire): voces y sonidos van solo a los audífonos. La voz tiene dos caminos, `A` (oyentes) y `P` (prueba). Sin efecto, la voz sale idéntica, muestra por muestra (`prueba-antes.mjs`).
 
 ## El tablero de sonidos (v33)
@@ -101,10 +101,20 @@ El orden del sonido: micrófono → voz pareja → efecto (`efectos.js`) → **s
 
 ## Salir de la página no corta la radio (v33)
 
-- El teléfono cierra el micrófono al bloquearse o cambiar de aplicación, y desde la página no se puede evitar. Lo que sí se evita es el silencio (`ausencia.js`): en cuanto deja de llegar voz y no suena nada, entra la fila de canciones y, si está vacía, un fondo suave.
-- Para que el teléfono no duerma la página hay un sonido casi mudo que da vueltas y los botones de la pantalla bloqueada («Estás al aire»). Los relojes corren en un Worker, que no se frena.
+- Android cierra el micrófono al bloquearse o cambiar de aplicación, y desde la página no se puede evitar. Lo que sí se evita es el silencio (`ausencia.js`): en cuanto deja de llegar voz y no suena nada, entra la fila de canciones y, si está vacía, un fondo suave.
+- Para que el equipo no duerma la página hay un tono que no se oye, dando vueltas, y los botones de la pantalla bloqueada («Estás al aire»). Los relojes corren en un Worker, que no se frena.
 - Con solo el fondo durante tres minutos, o sin nada que poner, la Cabina suelta la conexión y sigue la programación de la emisora. Al volver entra otra vez sola, con el micrófono cerrado.
 - Medido en la emisora de prueba: menos de un segundo de silencio al salir. En teléfonos de verdad falta confirmarlo con Luis.
+
+## La voz sigue al salir, y la Cabina como aplicación (v36)
+
+- **En la computadora** el micrófono sigue abierto en otra pestaña, minimizada o detrás de otro programa. Medido en Edge con la página escondida de verdad (siete minutos en otra pestaña y siete minimizada): cero cortes, y el sonido fuerte de la otra página no llegó a la emisora. Lo que se corrigió en la v36 es lo de alrededor: el tono de sostén ahora cuenta como sonido para el navegador (por debajo de −72 dBFS lo trata como silencio y le frena los relojes a la página escondida), y estar callado un rato con un micrófono que da cero absoluto ya no se toma por haberlo perdido (`hayVoz` en `cabina.js`).
+- **En el iPhone** hace falta decir para qué se usa el sonido (`sesion()`: `navigator.audioSession`). Sin eso, Safari para todo el Web Audio de la página en cuanto pasa al fondo, aunque el micrófono siga abierto ([AudioContext.cpp](https://github.com/WebKit/WebKit/blob/main/Source/WebCore/Modules/webaudio/AudioContext.cpp), `shouldOverrideBackgroundPlaybackRestriction`). Solo vale en Safari: abierta desde un ícono como aplicación, el iPhone [cierra el micrófono al salir](https://bugs.webkit.org/show_bug.cgi?id=236509). Y si otra aplicación pone sonido, el iPhone se lo da a ella hasta que termine; una página no lo puede cambiar.
+- **En Android** todo sigue como en la v33. Para hablar mientras se lee otra cosa, la pantalla dividida.
+- **El sonido de otra página** (`otra.js`) solo sale al aire si se pide, desde «Música», eligiendo una pestaña. Nunca se ofrece el equipo entero. Baja con la voz igual que la música y se quita solo al terminar.
+- **El eco** se pide con «all» en la computadora: quita del micrófono todo lo que suena en ella, aunque sea de otro programa (Edge 141 en adelante; donde no existe vale como «sí»). Solo cuando ya se pedía quitar el eco.
+- **Como aplicación** (`aplicacion.js`): AzuraCast le pone a la página de la radio la ficha que pide el navegador para instalarla, y a la Cabina no; por eso no se dejaba. Ahora se le pone la suya, con identidad propia (`…/dj`), y el botón está en «Más opciones». Los íconos los sirve la web del ministerio (`/icons/cabina/`); si no responde, sirve el de la radio.
+- Pruebas: `aplicacion.mjs`, `instalable.mjs` y `fuera-de-verdad.mjs`. En un iPhone de verdad falta confirmarlo con Luis.
 
 ## Guion, mensajes y «Escríbenos» (v33)
 

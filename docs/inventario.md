@@ -5,7 +5,8 @@
 - **Oírse en los audífonos** mientras se transmite, con la música y sin el retraso de la radio (v27).
 - **Silenciar solo la voz** sin cortar la transmisión, la música ni los audífonos; ver y cambiar lo que sigue desde cualquier parte; efectos de voz y sonidos con un toque (v28). Aviso antes de que el micrófono se abra solo, probar los efectos antes de sacarlos al aire y reporte al volver a la página (v29).
 - **60 sonidos y fondos nuevos** por grupos, con favoritos y los propios; la música baja sola mientras suenan (v33).
-- **Salir de la página no corta la radio**: sigue la música o un fondo, y al volver todo continúa (v33).
+- **Salir de la página no corta la radio**: sigue la música o un fondo, y al volver todo continúa (v33). En la computadora y en el iPhone con Safari sigue también la voz (v36).
+- **La Cabina como aplicación**, con su ícono y su propia ventana, y **el sonido de otra página** al aire solo si se pide (v36).
 - **Guion y mensajes** dentro de la Cabina, y **«Escríbenos»** para los oyentes, con conversaciones privadas (v33).
 - **Grabar sin salir al aire** (v35): el mismo micrófono, la música, los separadores y los sonidos, con pausa, «Quitar 5 segundos», recorte y volumen parejo (−14 LUFS, el de los separadores de la radio). Se va escribiendo en el equipo cada 3 segundos y solo se borra de ahí cuando la radio confirma que la tiene entera.
 - **«Mis programas»** (v35): lo que salió en vivo, lo grabado y los jingles, en la carpeta «10_Programas» de la música de la radio (`En_vivo`, `Grabados`, `Jingles`). Se oyen, se nombran, se descargan y se programan: una vez, cada semana o cada día.

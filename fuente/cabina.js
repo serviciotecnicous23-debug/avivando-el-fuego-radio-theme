@@ -724,7 +724,7 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   function pintarSuena() {
     const s = np && np.now_playing && np.now_playing.song, l = $('suena');
     if (fase === 'graba') l.textContent = 'La radio sigue con lo suyo: esto no sale al aire.';
-    else if (fase === 'aire') l.textContent = confirmada ? (movil ? 'Estás en toda la radio. Si sales de aquí, tu música sigue.' : 'La emisora confirma: estás en toda la radio.') : 'Entrando… los oyentes te oirán en unos segundos.';
+    else if (fase === 'aire') l.textContent = confirmada ? (!movil ? 'La emisora confirma: estás en toda la radio. Puedes mirar otras páginas.' : sigueFuera ? 'Estás en toda la radio. Puedes leer en otra aplicación: sigues al aire.' : 'Estás en toda la radio. Si sales de aquí, tu música sigue.') : 'Entrando… los oyentes te oirán en unos segundos.';
     else if (fase === 'volviendo') l.textContent = cedida ? 'Suena la programación. Al volver entras otra vez.' : 'Se cortó la conexión. Volviendo a entrar sola…';
     else if (fase === 'conectando') l.textContent = 'Entrando a la emisora…';
     else if (!np) l.textContent = navigator.onLine === false ? 'Este equipo está sin internet.' : 'No se pudo consultar la emisora. Reintentando…';
@@ -771,7 +771,7 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
 
   const ausencia = montarAusencia({ movil, foto: CFG.logo, mirar: () => { if (Date.now() - medido > 150) escucho(); else { mirarCrudo(Date.now()); hablanEllos = invitados.medir(); } },   // escondida, el reloj de la página va a saltos: el ayudante mide por ella
     mesa: () => mesa, son: () => efectos.son, sinPrueba: () => efectos.dejarPrueba(), ceder, retomar,
-    yo: () => ({ aire: fase === 'aire' || fase === 'volviendo', graba: fase === 'graba', mudo, abierto: !movil && !!flujo && !mudo, parado: ctx.state !== 'running', voz: hayVoz() || invitados.acompanan(), habla: flujo && !mudo ? hablando : 0, suena: !!mesa.cancion() || !!mesa.separador() || efectos.son.suenan() > 0 || otra.suena(), cancion: mesa.cancion() }) });
+    yo: () => ({ aire: fase === 'aire' || fase === 'volviendo', graba: fase === 'graba', mudo, abierto: !movil && !!flujo && !mudo, parado: !!ctx && ctx.state !== 'running', voz: hayVoz() || invitados.acompanan(), habla: flujo && !mudo ? hablando : 0, suena: !!mesa.cancion() || !!mesa.separador() || efectos.son.suenan() > 0 || otra.suena(), cancion: mesa.cancion() }) });
 
   const otra = montarOtra({ $, O, movil, motor, piezas: () => piezas, avisar: (t) => decirAviso(t, true), pintar: () => pintar(), anota });
   const WEB = window.AF_WEB || CFG.webOrigin;
@@ -974,7 +974,7 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   }
   if (location.pathname.indexOf('/dj') > 0 && location.hostname !== CFG.officialHost && /sslip\.io$/.test(location.hostname)) decir('Estás en la dirección antigua. Mejor abre la cabina en ' + CFG.officialHost + '.', 'ojo');
   montarAplicacion({ $, WEB, hoja, cerrarHoja, avisar: (t) => contarle(t, true), alAire: () => fase === 'aire' || fase === 'volviendo' });
-  if (MANZANA && movil && enVentana()) contarle('La abriste desde su ícono. Para seguir hablando mientras usas otras aplicaciones, ábrela en Safari.', false);
+  if (MANZANA && movil && enVentana()) contarle('La abriste desde su ícono. Para seguir hablando mientras usas otras aplicaciones, ábrela en Safari.', true);
   columna('centro', 'musica'); columna('derecha', 'sonidos'); pintar(); mirarEmisora(); setTimeout(() => { marcos.abrir('mensajes'); invitados.mira(); }, 1200);   // abierto desde el principio, para saber si alguien escribió o si un invitado espera
   // Para revisar desde la consola.
   window.__afCabina = { fase: () => fase, mudo: () => mudo, confirmada: () => confirmada, nivel: () => pico, sale: () => sube, mesa: () => mesa._(), efectos: () => efectos._(), parar: () => efectos.son.pararTodo(0.1), audifonos: () => audifonos._(), ausencia: () => ausencia._(), marcos: () => marcos._(), grabadora: () => grabadora._(), programas: () => programas._(), invitados: () => invitados._(), diario: () => bitacora._(), radio: () => emisora._(), opciones: () => Object.assign({}, O) };

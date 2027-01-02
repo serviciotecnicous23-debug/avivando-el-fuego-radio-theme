@@ -34,7 +34,7 @@ export function montarAplicacion({ $, WEB, hoja, cerrarHoja, avisar, alAire }) {
   }
 
   const PASOS = {
-    iphone: ['La Cabina en tu iPhone', `<ol class="cb-lista">${/CriOS|EdgiOS|FxiOS/.test(navigator.userAgent) ? '<li>Abre esta misma página en <b>Safari</b>.</li>' : ''}<li>Toca <b>Compartir</b> y luego <b>Agregar a inicio</b>.</li><li>Si aparece «Abrir como app web», <b>apágalo</b>. Después toca <b>Agregar</b>.</li></ol><p>Así el ícono la abre en Safari, y ahí tu voz sigue saliendo cuando pasas a otra aplicación.</p>`],
+    iphone: ['La Cabina en tu iPhone', `<ol class="cb-lista">${/CriOS|EdgiOS|FxiOS/.test(navigator.userAgent) ? '<li>Abre esta misma página en <b>Safari</b>.</li>' : ''}<li>Toca <b>Compartir</b> (si no lo ves, está en los tres puntos) y luego <b>Agregar a inicio</b>.</li><li>Si aparece «Abrir como app web», <b>apágalo</b>. Después toca <b>Agregar</b>.</li></ol><p>Así el ícono la abre en Safari, y ahí tu voz sigue saliendo cuando pasas a otra aplicación.</p>`],
     edge: ['La Cabina como aplicación', '<ol class="cb-lista"><li>Arriba a la derecha, toca los tres puntos.</li><li>Entra en <b>Más herramientas</b> y luego en <b>Aplicaciones</b>.</li><li>Toca <b>Instalar este sitio como una aplicación</b>.</li></ol>'],
     chrome: ['La Cabina como aplicación', '<ol class="cb-lista"><li>Arriba a la derecha, toca los tres puntos.</li><li>Entra en <b>Enviar, guardar y compartir</b>.</li><li>Toca <b>Instalar página como aplicación</b>.</li></ol>'],
     android: ['La Cabina como aplicación', '<ol class="cb-lista"><li>Arriba a la derecha, toca los tres puntos.</li><li>Toca <b>Agregar a la pantalla principal</b> y luego <b>Instalar</b>.</li></ol>'],
