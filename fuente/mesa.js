@@ -93,7 +93,7 @@ export const PARTE_BIBLIOTECA = (I) => `
 export function montarMesa(c) {
   const { $, I, CFG, O, recordar, motor, limpiarTitulo, movil } = c;
   const API = '/api/station/' + CFG.shortcode + '/';
-  const fuente = (m) => (m.f ? m.u || (m.u = URL.createObjectURL(m.f)) : API + 'file/' + m.id + '/play');
+  const fuente = (m) => (m.f ? m.u || (m.u = URL.createObjectURL(m.f)) : (m.e && guardados.get(m.id)) || API + 'file/' + m.id + '/play');
   const hacer = (e, clase, texto) => { const x = document.createElement(e); if (clase) x.className = clase; if (texto != null) x.textContent = texto; if (e === 'button') x.type = 'button'; return x; };
   const poner = (e, t) => { if (e.textContent !== t) e.textContent = t; };
 
@@ -120,22 +120,24 @@ export function montarMesa(c) {
     sep.a.addEventListener('error', () => { if (!tocaSep || !sep.src) return; tocaSep = 0; pintarPads(); sesion(); });
   }
   /** ¿Va a entrar sola la próxima? No, si el locutor pidió hablar cuando acabe esta. */
-  const sigueSola = () => O.sola !== false && !!lista[i + 1] && !c.hablaLuego();
+  const sigueSola = () => O.sola !== false && !!lista[i + 1] && !c.hablaLuego() && !paraAqui();
+  /** Tras la despedida no entra otra; tras la entrada tampoco, si ya está hablando. */
+  const paraAqui = () => { const m = plato && plato.m; return !!(m && m.e) && (m.e === 2 || c.hablando()); };
   const suena = () => !!(plato && plato.m && !plato.a.paused && !plato.a.ended);
   /** Se hace a un lado: fuera del aire se puso a oír otra cosa. */
   const pausar = () => { if (suena() && !bajando) alternar(); };
 
   function tocar(n) {
-    const m = lista[n]; if (!m) return; motor(); pararPre(); c.empieza();
+    const m = lista[n]; if (!m) return; motor(); pararPre(); c.empieza(m);
     const va = plato === A ? B : A, estaba = plato, cruza = suena(); clearTimeout(va.t); bajando = acabada = false;
     if (estaba) { clearTimeout(estaba.t); rampa(estaba.g, 0, cruza ? CRUCE : 0.04); estaba.t = setTimeout(() => { estaba.a.pause(); estaba.m = null; alistar(); }, cruza ? CRUCE * 1000 + 80 : 60); }
-    plato = va; i = n; va.m = m; va.espera = true;
+    plato = va; i = n; va.m = m; va.espera = true; barrer();
     const u = fuente(m); if (va.src !== u || va.a.error) { va.src = u; va.a.src = u; } else if (va.a.currentTime > 0.2) va.a.currentTime = 0;
     va.a.loop = repite(); rampa(va.g, 1, cruza ? 0.5 : 0.05);
     const p = va.a.play(); if (p) p.catch(() => { if (va === plato) pintar(); });
     pintarTodo(); if (!estaba) setTimeout(alistar, 1500);
   }
-  const repite = () => !!O.repite && !c.hablaLuego();
+  const repite = () => !!O.repite && !c.hablaLuego() && !(plato && plato.m && plato.m.e);
   /** Cambió el botón de la voz o lo que pasa al terminar la canción. */
   function alDia() { if (plato) plato.a.loop = repite(); pintar(); }
   /** La próxima se va cargando en el plato libre, para que entre sin espera. */
@@ -145,22 +147,23 @@ export function montarMesa(c) {
   }
   function alternar() {
     if (suena() && !bajando) { const p = plato; clearTimeout(p.t); rampa(p.g, 0, 0.12); p.t = setTimeout(() => p.a.pause(), 140); return; }
-    if (plato && plato.m && plato.m === lista[i] && !plato.a.ended && !plato.a.error) { motor(); c.empieza(); clearTimeout(plato.t); bajando = false; rampa(plato.g, 1, 0.15); const p = plato.a.play(); if (p) p.catch(() => {}); pintar(); return; }
+    if (plato && plato.m && plato.m === lista[i] && !plato.a.ended && !plato.a.error) { motor(); c.empieza(plato.m); clearTimeout(plato.t); bajando = false; rampa(plato.g, 1, 0.15); const p = plato.a.play(); if (p) p.catch(() => {}); pintar(); return; }
     tocar(Math.max(i, 0));
   }
   function bajarYParar() {
     if (!suena() || bajando) return; const p = plato; bajando = true; clearTimeout(p.t); rampa(p.g, 0, BAJADA);
-    p.t = setTimeout(() => { p.a.pause(); p.m = null; bajando = false; if (lista[i + 1]) i++; pintarTodo(); c.sinMusica(); }, BAJADA * 1000 + 60); pintar();
+    p.t = setTimeout(() => { p.a.pause(); p.m = null; bajando = false; if (lista[i + 1]) i++; barrer(); pintarTodo(); c.sinMusica(); }, BAJADA * 1000 + 60); pintar();
   }
-  function acabo() { if (sigueSola()) { tocar(i + 1); return; } plato.m = null; if (lista[i + 1]) i++; else acabada = true; pintarTodo(); c.sinMusica(); }
+  function acabo() { if (sigueSola()) { tocar(i + 1); return; } plato.m = null; if (lista[i + 1]) i++; else acabada = true; barrer(); pintarTodo(); c.sinMusica(); }
   function fallo(p) {
     const m = p.m; p.m = null; p.src = ''; aviso = '«' + m.t + '» no se pudo tocar.'; avisoHasta = Date.now() + 6000;
-    if (m.id) sesion(); pintarTodo(); if (c.hablaLuego()) { c.sinMusica(); return; } if (O.sola === false) return;
+    if (m.id) sesion(); if (m.e) { c.noSono(m); const para = c.hablaLuego() || m.e === 2 || c.hablando(); if (lista[i + 1]) i++; barrer(); pintarTodo(); if (para || O.sola === false || !lista[i]) { c.sinMusica(); return; } setTimeout(() => { if (!suena()) tocar(i); }, 900); return; }
+    pintarTodo(); if (c.hablaLuego()) { c.sinMusica(); return; } if (O.sola === false) return;
     setTimeout(() => { if (suena()) return; const k = bib.e === 'cerrada' ? lista.findIndex((x, j) => j > i && !x.id) : i + 1; if (k > 0 && lista[k]) tocar(k); }, 900);   // sin la sesión del panel, las de este equipo sí suenan
   }
   let aviso = '', avisoHasta = 0;
   /** Se acabó el programa: nada queda sonando. */
-  function callar() { pararPre(); if (suena()) { clearTimeout(plato.t); bajando = false; rampa(plato.g, 0, 0.2); const p = plato; p.t = setTimeout(() => p.a.pause(), 230); } if (tocaSep) { tocaSep = 0; sep.a.pause(); pintarPads(); } }
+  function callar() { pararPre(); sinCortinas(); if (suena()) { clearTimeout(plato.t); bajando = false; rampa(plato.g, 0, 0.2); const p = plato; p.t = setTimeout(() => p.a.pause(), 230); } if (tocaSep) { tocaSep = 0; sep.a.pause(); pintarPads(); } }
 
   /** Lo llama la cabina diez veces por segundo: la música baja con la voz y con los separadores. */
   let tapada = false, conVoz = false;
@@ -179,7 +182,7 @@ export function montarMesa(c) {
     if (!suena() || bajando) return false; const p = plato, a = p.a, t0 = performance.now(), D = 1500; bajando = true; clearTimeout(p.t); const tono = (si) => { a.preservesPitch = a.webkitPreservesPitch = a.mozPreservesPitch = si; }; tono(false);
     const t = ctx.currentTime, x = p.g.gain; x.cancelScheduledValues(t); x.setValueAtTime(x.value, t); x.setValueAtTime(1, t + D / 1000 - 0.35); x.linearRampToValueAtTime(0, t + D / 1000);
     const va = setInterval(() => { const u = (performance.now() - t0) / D; if (u < 1 && plato === p && bajando) { try { a.playbackRate = Math.max(0.07, Math.pow(1 - u, 1.25)); } catch (e) {} return; }
-      clearInterval(va); try { a.playbackRate = 1; } catch (e) {} tono(true); if (u < 1) return; a.pause(); p.m = null; bajando = false; if (lista[i + 1]) i++; pintarTodo(); c.sinMusica(); }, 16);
+      clearInterval(va); try { a.playbackRate = 1; } catch (e) {} tono(true); if (u < 1) return; a.pause(); p.m = null; bajando = false; if (lista[i + 1]) i++; barrer(); pintarTodo(); c.sinMusica(); }, 16);
     pintar(); return true;
   }
 
@@ -187,8 +190,25 @@ export function montarMesa(c) {
   function seguirla() { const m = lista[i]; if (suena() && !bajando) return m; if (!m || acabada || (m.id && bib.e === 'cerrada')) return null; alternar(); return m; }
   const otra = () => { if (lista[i + 1]) tocar(i + 1); };
 
+  /* ---------------- la entrada (1) y la despedida (2) del programa: entran ya, suenan una vez y no se quedan en la fila ---------------- */
+  let vigia = 0;
+  function cortina(m, e) {
+    motor(); sinCortinas(); const n = acabada || (suena() && !bajando) ? i + 1 : Math.max(i, 0), yo = Object.assign({}, m, { e }); lista.splice(n, 0, yo); tocar(n);
+    clearTimeout(vigia); vigia = setTimeout(() => { if (plato && plato.m === yo && plato.a.currentTime < 0.3) { const p = plato; p.a.pause(); fallo(p); } }, 7000);   // no arrancó (internet lento): que nadie se quede callado esperándola
+  }
+  const sinCortinas = () => { for (let n = lista.length - 1; n >= 0; n--) if (lista[n].e) quitar(n); };
+  /** Las que ya sonaron, fuera de la fila. */
+  function barrer() {
+    const yo = lista[i], sobra = lista.filter((m) => m.e && !(plato && plato.m === m)); if (!sobra.length) return;
+    sobra.forEach((m) => lista.splice(lista.indexOf(m), 1)); i = lista.includes(yo) ? lista.indexOf(yo) : Math.min(i, lista.length - 1); if (!lista.length) acabada = false;
+  }
+  /** Se bajan antes de que hagan falta: así entran en su momento aunque el internet vaya lento o se cierre la sesión del panel. */
+  const traer = (l) => l.forEach((m) => { if (m && m.id) bajar(m); });
+
   /* ---------------- la fila ---------------- */
-  const guardar = () => { O.fila = lista.filter((m) => m.id).slice(0, 80).map(({ id, t, a, s, art }) => ({ id, t, a, s, art })); recordar(); };
+  const guardable = () => lista.filter((m) => m.id && !m.e).slice(0, 80).map(({ id, t, a, s, art }) => ({ id, t, a, s, art })), guardar = () => { O.fila = guardable(); recordar(); };
+  /** La de un programa guardado, en lugar de la que había. */
+  function ponerFila(l) { for (let n = lista.length - 1; n >= 0; n--) quitar(n); l.forEach((m) => lista.push(Object.assign({}, m))); i = lista.length ? 0 : -1; acabada = false; guardar(); alistar(); pintarTodo(); }
   function agregar(m) {
     lista.push(m); if (i < 0) i = 0; else if (acabada && !suena()) { i = lista.length - 1; acabada = false; }
     guardar(); alistar(); pintarTodo();
@@ -211,7 +231,7 @@ export function montarMesa(c) {
   /** «Que siga»: la pone justo después de la que suena, sin tocar lo que está al aire. */
   const siga = (n) => mover(n, n < i ? i : i + 1);
 
-  let arrastra = false;
+  const deQue = (m) => (m.e === 1 ? 'Tu entrada' : m.e ? 'Tu despedida' : m.a); let arrastra = false;
   function arrastrar(ev, li, de) {
     if (ev.button) return; ev.preventDefault(); const mango = ev.currentTarget, todos = [...$('lista').children], alto = todos.length > 1 ? Math.abs(todos[1].offsetTop - todos[0].offsetTop) : li.offsetHeight, y0 = ev.clientY; let a = de;
     arrastra = true; try { mango.setPointerCapture(ev.pointerId); } catch (e) {} li.classList.add('cb-lleva');
@@ -229,8 +249,8 @@ export function montarMesa(c) {
       const li = hacer('li', n === i ? 'on' : n < i ? 'ya' : ''), mango = hacer('button', 'cb-mango'), b = hacer('button', 'cb-cancion'), x = hacer('button', 'cb-x'), s = hacer('span'), q = n === i ? 'Ahora' : n === i + 1 ? 'Sigue' : '';
       mango.innerHTML = I.mango; mango.setAttribute('aria-label', 'Mover «' + m.t + '»: arrastra, o usa las flechas'); mango.onpointerdown = (e) => arrastrar(e, li, n);
       mango.onkeydown = (e) => { const d = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0; if (!d) return; e.preventDefault(); mover(n, n + d); const h = ol.children[Math.max(0, Math.min(lista.length - 1, n + d))]; if (h) h.firstChild.focus(); };
-      const de = hacer('small', '', [m.a, m.s ? corto(m.s) : ''].filter(Boolean).join(' · ')); if (q) de.prepend(hacer('em', '', q)); s.append(hacer('b', '', m.t), de); b.append(s); b.setAttribute('aria-label', 'Tocar ya «' + m.t + '»'); b.onclick = () => tocar(n);
-      x.innerHTML = I.quitar; x.setAttribute('aria-label', 'Quitar «' + m.t + '» de la fila'); x.onclick = () => quitar(n);
+      const de = hacer('small', '', [deQue(m), m.s ? corto(m.s) : ''].filter(Boolean).join(' · ')); if (q) de.prepend(hacer('em', '', q)); s.append(hacer('b', '', m.t), de); b.append(s); b.setAttribute('aria-label', 'Tocar ya «' + m.t + '»'); b.onclick = () => tocar(n);
+      x.innerHTML = I.quitar; x.setAttribute('aria-label', 'Quitar «' + m.t + '» de la fila'); x.onclick = () => { if (m.e === 2) c.sigue(); quitar(n); };
       li.append(mango, b); if (!q && lista.length > 2) { const g = hacer('button', 'cb-luego-b', 'Que siga'); g.setAttribute('aria-label', 'Que «' + m.t + '» sea la que sigue'); g.onclick = () => siga(n); li.append(g); } li.append(x); ol.appendChild(li);
     });
     const total = lista.reduce((t, m) => t + (m.s || 0), 0); $('m-cabeza').hidden = !lista.length; poner($('m-total'), varias(lista.length) + (total ? ' · ' + largo(total) : ''));
@@ -242,11 +262,11 @@ export function montarMesa(c) {
   }
   function pintar() {
     pintarGuarda(); const m = lista[i], va = suena(), n = lista[i + 1]; $('mini').hidden = !m || !(va || c.alAire()); $('plato').hidden = !m; $('m-vacia').hidden = !!m; if (!m) return;
-    poner($('m-que'), m.t); poner($('m-quien'), Date.now() < avisoHasta ? aviso : va && plato.espera ? 'Cargando…' : bajando ? 'Bajando…' : m.a || 'De la radio');
+    poner($('m-que'), m.t); poner($('m-quien'), Date.now() < avisoHasta ? aviso : va && plato.espera ? 'Cargando…' : bajando ? 'Bajando…' : deQue(m) || 'De la radio');
     const f = $('m-foto'), foto = m.art || '/static/img/generic_song.jpg'; if (f.dataset.de !== foto) { f.dataset.de = foto; f.src = foto; }
     const b = $('m-play'), si = va && !bajando; if (b.dataset.va !== String(si)) { b.dataset.va = String(si); b.firstChild.innerHTML = si ? I.pausa : I.play; poner(b.lastChild, si ? 'Pausa' : 'Tocar'); }
     $('m-sigue').disabled = !lista[i + 1]; $('m-parar').disabled = !si; $('m-repite').setAttribute('aria-pressed', String(!!O.repite));
-    const luego = c.hablaLuego() ? 'Al terminar se abre tu micrófono' : O.repite ? 'Se repite hasta que la pares' : !n ? 'No hay otra después' : O.sola === false ? 'Al terminar se detiene. Después: ' + n.t : 'Sigue: ' + n.t; poner($('m-luego'), luego);
+    const luego = c.despide() ? 'Al terminar se cierra tu programa' : c.hablaLuego() ? 'Al terminar se abre tu micrófono' : O.repite && !m.e ? 'Se repite hasta que la pares' : !n ? 'No hay otra después' : O.sola === false || paraAqui() ? 'Al terminar se detiene. Después: ' + n.t : 'Sigue: ' + n.t; poner($('m-luego'), luego);
     const mb = $('mini-play'); if (mb.dataset.va !== String(si)) { mb.dataset.va = String(si); mb.innerHTML = si ? I.pausa : I.play; mb.setAttribute('aria-label', si ? 'Pausar la música' : 'Tocar la música'); } $('mini-otra').disabled = !n; poner($('mini-que'), m.t); miniLuego = luego;
     tiempo();
   }
@@ -283,10 +303,11 @@ export function montarMesa(c) {
     c.anota('separador', { t: m.t }); tocaSep = m.id; sep.g.gain.cancelScheduledValues(0); sep.g.gain.value = 1; sep.src = guardados.get(m.id) || fuente(m); sep.a.src = sep.src;
     const p = sep.a.play(); if (p) p.catch(() => {}); pintarPads(); setTimeout(precargar, 400);
   }
-  let precarga = false;
+  let precarga = false; const vienen = new Set();
+  async function bajar(m) { if (guardados.has(m.id) || vienen.has(m.id)) return; vienen.add(m.id); try { const r = await fetch(API + 'file/' + m.id + '/play'); if (r.ok) guardados.set(m.id, URL.createObjectURL(await r.blob())); } catch (e) {} vienen.delete(m.id); }
   async function precargar() {
     if (precarga || bib.e !== 'lista') return; precarga = true;
-    for (const m of pads()) if (!guardados.has(m.id)) { try { const r = await fetch(fuente(m)); if (r.ok) guardados.set(m.id, URL.createObjectURL(await r.blob())); } catch (e) {} }
+    for (const m of pads()) await bajar(m);
     precarga = false;
   }
 
@@ -314,8 +335,8 @@ export function montarMesa(c) {
   const quitarSep = (id) => { O.sep = pads().filter((x) => x.id !== id); recordar(); pintarPads(); };
   function ponerSep(m) { if (!O.sep && bib.e !== 'error' && bib.e !== 'cerrada') { Promise.resolve(cargar()).then(() => { O.sep = O.sep || []; ponerSep(m); }); return true; } if (tieneSep(m.id)) return true; if (!hayHueco()) return false; O.sep = pads().concat([pad(m)]); recordar(); pintarPads(); precargar(); return true; }
   const refrescar = () => { if (bib.e === 'lista') { bib.e = 'nada'; cargar(); } };
-  function renombrar(id, t) { [...lista, ...pads()].forEach((m) => { if (m.id === id) m.t = t; }); guardar(); pintarTodo(); pintarPads(); refrescar(); }
-  function olvidar(q) { const ids = [].concat(q); O.sep = pads().filter((x) => !ids.includes(x.id)); recordar(); pintarPads(); for (let n = lista.length - 1; n >= 0; n--) if (ids.includes(lista[n].id)) quitar(n); refrescar(); }
+  function renombrar(id, t) { [...lista, ...pads()].forEach((m) => { if (m.id === id) m.t = t; }); guardar(); pintarTodo(); pintarPads(); refrescar(); c.renombrada(id, t); }
+  function olvidar(q) { const ids = [].concat(q); O.sep = pads().filter((x) => !ids.includes(x.id)); recordar(); pintarPads(); for (let n = lista.length - 1; n >= 0; n--) if (ids.includes(lista[n].id)) quitar(n); refrescar(); c.olvidadas(ids); }
   /** Algo de la radio no se dejó tocar: ¿se cerró la sesión del panel? */
   function sesion() { pide('playlists').catch((e) => { if (!e.cerrada) return; const ya = bib.e === 'cerrada'; bib.e = 'cerrada'; pintarPads(); if (!c.alAire()) abrir('fila'); else if (!ya) c.cerrada(); }); }
   const otraVez = () => { if (bib.e === 'cerrada' || bib.e === 'error') { bib.e = 'nada'; cargar(); } };
@@ -323,23 +344,26 @@ export function montarMesa(c) {
 
   const pad = ({ id, t, a, s, k }) => ({ id, t, a, s, k });
   const conTeclado = () => { try { return document.activeElement.matches('button:focus-visible, a:focus-visible'); } catch (e) { return false; } };
-  let modo = 'fila', grupo = '', texto = '', tope = 80, foco = null;
+  let modo = 'fila', grupo = '', texto = '', tope = 80, foco = null, una = null;
+  /** Una sola, para la entrada o la despedida: la que toca es la que queda. */
+  function elegir(titulo, id, fn) { una = { titulo, id, fn }; abrir('una'); }
   function abrir(m) {
-    modo = m; grupo = m === 'sep' ? 'Separadores' : ''; texto = ''; tope = 80; $('busca').value = ''; if ($('bib').hidden) { foco = conTeclado() ? document.activeElement : null; c.atras.abrir(cerrar); } $('bib-alm').hidden = m === 'sep';
-    poner($('bib-t'), m === 'sep' ? 'Elige tus separadores' : 'Canciones de la radio'); $('bib').hidden = false; c.tapar(true); $('canciones').scrollTop = 0;
+    modo = m; grupo = m === 'fila' ? '' : 'Separadores'; texto = ''; tope = 80; $('busca').value = ''; if ($('bib').hidden) { foco = conTeclado() ? document.activeElement : null; c.atras.abrir(cerrar); } $('bib-alm').hidden = m === 'sep';
+    poner($('bib-t'), m === 'sep' ? 'Elige tus separadores' : m === 'una' ? una.titulo : 'Canciones de la radio'); $('bib-borra').hidden = m === 'una'; poner($('bib-listo'), m === 'una' ? 'Dejarla como está' : 'Listo'); $('bib').hidden = false; c.tapar(true); $('canciones').scrollTop = 0;
     otraVez(); cargar(); pintarBib(); (movil ? $('bib-x') : $('busca')).focus({ preventScroll: true });
   }
   function cerrar() {
     if ($('bib').hidden) return; pararPre(); $('bib').hidden = true; c.tapar(false); c.atras.cerrar(cerrar); if (foco) foco.focus({ preventScroll: true }); else if (document.activeElement) document.activeElement.blur();
   }
 
-  const esta = (m) => (modo === 'sep' ? pads().some((x) => x.id === m.id) : lista.some((x) => x.id === m.id));
-  function senalar(li, m) { const si = esta(m); li.classList.toggle('on', si); const s = li.querySelector('.cb-signo'); s.innerHTML = si ? I.bien : I.mas; li.querySelector('.cb-cancion').setAttribute('aria-label', (modo === 'sep' ? (si ? 'Quitar ' : 'Poner ') : 'Agregar a la fila ') + '«' + m.t + '»'); }
+  const esta = (m) => (modo === 'una' ? m.id === una.id : modo === 'sep' ? pads().some((x) => x.id === m.id) : lista.some((x) => x.id === m.id));
+  function senalar(li, m) { const si = esta(m); li.classList.toggle('on', si); const s = li.querySelector('.cb-signo'); s.innerHTML = si ? I.bien : I.mas; li.querySelector('.cb-cancion').setAttribute('aria-label', (modo === 'una' ? (si ? 'Dejar ' : 'Elegir ') : modo === 'sep' ? (si ? 'Quitar ' : 'Poner ') : 'Agregar a la fila ') + '«' + m.t + '»'); }
   function renglon(m) {
     const li = hacer('li'), oir = hacer('button', 'cb-redondo cb-oir'), b = hacer('button', 'cb-cancion'), s = hacer('span');
     li.dataset.id = m.id; oir.innerHTML = oyendo(m.id) ? I.pausa : I.play; oir.setAttribute('aria-label', 'Oír antes «' + m.t + '», solo tú'); oir.onclick = () => preoir(m);
     s.append(hacer('b', '', m.t), hacer('small', '', [m.a, corto(m.s)].filter(Boolean).join(' · '))); b.append(s, hacer('i', 'cb-signo'));
     b.onclick = () => {
+      if (modo === 'una') { const fn = una.fn; cerrar(); fn({ id: m.id, t: m.t, a: m.a, s: m.s, art: m.art }); return; }
       if (modo === 'fila') agregar({ id: m.id, t: m.t, a: m.a, s: m.s, art: m.art });
       else if (esta(m)) { O.sep = pads().filter((x) => x.id !== m.id); recordar(); pintarPads(); }
       else if (pads().length >= TOPE_SEP) { poner($('bib-cuenta'), `Caben ${TOPE_SEP}: quita uno para poner otro.`); return; }
@@ -350,7 +374,7 @@ export function montarMesa(c) {
   }
   function contar() {
     const n = lista.length, t = lista.reduce((x, m) => x + (m.s || 0), 0);
-    poner($('bib-cuenta'), bib.e !== 'lista' ? '' : modo === 'sep' ? pads().length + ' de ' + TOPE_SEP + ' a mano' : n ? 'En tu fila: ' + varias(n) + ' · ' + largo(t) : 'Toca una canción para agregarla');
+    poner($('bib-cuenta'), bib.e !== 'lista' ? '' : modo === 'una' ? 'Toca la que quieras. Con ▶ la oyes antes, solo tú.' : modo === 'sep' ? pads().length + ' de ' + TOPE_SEP + ' a mano' : n ? 'En tu fila: ' + varias(n) + ' · ' + largo(t) : 'Toca una canción para agregarla');
   }
   function pintarBib() {
     if ($('bib').hidden) return; const ul = $('canciones'), d = $('bib-dice'), g = $('grupos'), lista = bib.e === 'lista'; ul.textContent = ''; d.textContent = ''; g.textContent = '';
@@ -361,6 +385,7 @@ export function montarMesa(c) {
       if (bib.e !== 'cargando') { const b = hacer('button', 'cb-suave', bib.e === 'cerrada' ? 'Ya entré' : 'Intentar otra vez'); b.onclick = () => { otraVez(); }; d.appendChild(b); }
       return;
     }
+    if (modo === 'una' && grupo === 'Separadores' && !bib.grupos.some((x) => x[0] === grupo)) grupo = '';   // esta radio no tiene separadores
     [['', bib.todas.length]].concat(bib.grupos).forEach(([n, q]) => { const b = hacer('button', '', (n || 'Todas') + ' ' + q); b.setAttribute('aria-pressed', String(n === grupo)); b.onclick = () => { grupo = n; tope = 80; pintarBib(); ul.scrollTop = 0; }; g.appendChild(b); });
     const buscados = plano(texto).split(/\s+/).filter(Boolean), l = bib.todas.filter((m) => (!grupo || m.g.includes(grupo)) && buscados.every((x) => m.q.includes(x)));
     if (!l.length) d.appendChild(hacer('p', '', texto ? `No encuentro «${texto}»${grupo ? ' en ' + grupo : ''}. Prueba con otra palabra.` : 'No hay canciones aquí.'));
@@ -404,6 +429,6 @@ export function montarMesa(c) {
 
   pintarTodo(); pintarPads(); setTimeout(cargar, 700);
   return { conectar, nivelar, agachar, hacerSitio, frenar, seguirla, otra, alternar, pausar, oido, callar, alDia, queda, precargar, tecla, cerrar, abierta: () => !$('bib').hidden,
-    meter, ponerSep, quitarSep, tieneSep, hayHueco, refrescar, renombrar, olvidar, cancion: () => (suena() && !bajando ? plato.m : null), separador: () => tocaSep,
-    _: () => ({ lista: lista.map((m) => m.t), i, suena: suena(), bib: bib.e, todas: bib.todas.length, va: plato ? plato.a.currentTime : 0, nivel, guardados: guardados.size, plato: plato === A ? 'A' : plato === B ? 'B' : '' }) };
+    meter, cortina, sinCortinas, traer, elegir, ponerFila, fila: guardable, solas: () => lista.filter((m) => !m.id).length, ponerSep, quitarSep, tieneSep, hayHueco, refrescar, renombrar, olvidar, cancion: () => (suena() && !bajando ? plato.m : null), separador: () => tocaSep,
+    _: () => ({ lista: lista.map((m) => m.t), e: lista.map((m) => m.e || 0), i, suena: suena(), bib: bib.e, todas: bib.todas.length, va: plato ? plato.a.currentTime : 0, nivel, guardados: guardados.size, plato: plato === A ? 'A' : plato === B ? 'B' : '' }) };
 }

@@ -1,4 +1,4 @@
-# Inventario de la radio · 1 de enero de 2027
+# Inventario de la radio · 2 de enero de 2027
 
 ## Hecho
 - **Transmitir en vivo**: la Cabina, para teléfono y computadora (v21), completa desde la v26: micrófono, canciones de la radio y del equipo en una fila, separadores con un toque y lo que ven los oyentes.
@@ -13,6 +13,7 @@
 - **Un programa entre varios** (v36): con un enlace, hasta cuatro invitados hablan y se ven con quien transmite, cada uno desde donde esté, en vivo o grabando, y se oyen entre ellos como en una llamada. Desde la Cabina se deja entrar, se abre y se cierra el micrófono de cada uno, se le cambia el volumen y se conversa en privado sin cortar la música.
 - **«La radio»** (v36): desde la Cabina se ve lo que suena y lo que viene, se salta una canción, se pone otra, se añade música al almacén de la radio o se elimina de él para siempre (con dos confirmaciones, desde la v39), y se arman y se cambian las listas y sus horarios. Avisa si un cambio dejaría la radio en silencio.
 - **«Escuchar la radio»** (v39): desde la Cabina se oye lo que está saliendo. Eso, las grabaciones y las canciones siguen sonando con la pantalla apagada o en otra aplicación.
+- **El programa, armado** (v40): cuánto dura y cuánto le queda, música de entrada y de despedida que suenan solas, avisar a los hermanos que está en vivo, guardar el programa completo para la próxima vez y mandar uno ya hecho por WhatsApp.
 - **«Reportes»** (v36): de cada programa, cuánto duró, quién habló, quién se conectó, quién escribió, qué sonó y qué pasó con la señal, minuto a minuto. También lo que hizo la radio sola cada día.
 - **Los programas en vivo se graban solos** en el servidor (desde el 31-dic-2026).
 - **Página de la radio**: letras de fuego que no dependen de nadie, tarjeta, programación, historial y temporizador (v22). Siempre en español.

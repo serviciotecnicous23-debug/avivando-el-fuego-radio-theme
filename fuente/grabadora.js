@@ -92,9 +92,9 @@ export function montarGrabadora(c) {
     try { segundo = segundo || new AudioContext({ sampleRate: 48000 }); return { ctx: segundo, f: g, hz: 48000, puente: true }; } catch (e) { return null; }
   }
   function contar(donde) {
-    let q = 3, t = 0; c.mesa().cerrar(); const fin = () => { clearTimeout(t); c.pronto(false); c.cerrarHoja(); }, mudo = c.yo().mudo; c.pronto(true);
-    c.hoja('Empieza a grabar en', '<p class="cb-cuenta" id="cb-cuenta">3</p><p>Esto <b>no sale al aire</b>. ' + (mudo ? 'Tu micrófono está cerrado: se graban la música y los sonidos, <b>pero no tu voz</b>.' : 'Se graba lo mismo que oyes: tu voz, la música y los sonidos.') + '</p>', (mudo ? [['Abrir mi micrófono', () => { fin(); c.habla(); empezar(); }]] : []).concat([['Todavía no', fin]]));
-    const sigue = () => { if ($('hoja').hidden) { c.pronto(false); return; } const n = $('cuenta'); if (n) n.textContent = q; if (q-- > 0) t = setTimeout(sigue, 1000); else { fin(); arrancar(donde); } }; sigue();
+    let q = 3, t = 0; c.mesa().cerrar(); c.traer(); const entra = c.entrada(), fin = () => { clearTimeout(t); c.pronto(false); c.cerrarHoja(); }, mudo = c.yo().mudo; c.pronto(true);
+    c.hoja('Empieza a grabar en', '<p class="cb-cuenta" id="cb-cuenta">3</p><p>Esto <b>no sale al aire</b>. ' + (entra ? 'Primero suena tu entrada' + (mudo ? ', con tu micrófono cerrado.' : ' y tu micrófono se abre solo cuando acabe.') : mudo ? 'Tu micrófono está cerrado: se graban la música y los sonidos, <b>pero no tu voz</b>.' : 'Se graba lo mismo que oyes: tu voz, la música y los sonidos.') + '</p>', (mudo ? [['Abrir mi micrófono', () => { fin(); c.habla(); empezar(); }]] : []).concat(c.hayEntrada() ? [[entra ? 'Sin la entrada' : 'Con mi entrada', () => { fin(); c.cambiaEntrada(); empezar(); }]] : [], [['Todavía no', fin]]));
+    const sigue = () => { if ($('hoja').hidden) { c.pronto(false); return; } const n = $('cuenta'); if (n) n.textContent = q; if (q-- > 0) t = setTimeout(sigue, 1000); else { fin(); c.alistarEntrada(entra); arrancar(donde); } }; sigue();
   }
   async function arrancar({ ctx, f, hz, puente }) {
     const d = new Date(); c.faltar(''); c.motor(); if (puente) ctx.resume().catch(() => {});
@@ -104,7 +104,7 @@ export function montarGrabadora(c) {
     g.nodo = new AudioWorkletNode(ctx, 'af-graba', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 2, channelCountMode: 'explicit', channelInterpretation: 'speakers' });
     g.nodo.port.onmessage = (e) => { if (e.data === 'fin') { if (g.fin) g.fin(); return; } if (g.cerrado) return; g.mide.poner(e.data); try { g.com.poner(e.data); } catch (x) { fallo(g, x); } };
     g.nada = ctx.createGain(); g.nada.gain.value = 0; g.de = puente ? ctx.createMediaStreamSource(c.chorro()) : c.nodo(); g.de.connect(g.nodo); g.nodo.connect(g.nada); g.nada.connect(ctx.destination);   // conectado a nada audible, pero conectado: si no, algunos navegadores no lo mueven
-    c.fase('graba'); g.nodo.port.postMessage(1); c.atras.abrir(porAtras); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    c.fase('graba'); g.nodo.port.postMessage(1); c.ponerEntrada(); c.atras.abrir(porAtras); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     disco.pieza(g.p).catch(() => sinSitio(g)); c.despierta(); c.pintar();
   }
   /** El botón de atrás del teléfono no se lleva la grabación: pregunta. */
@@ -145,10 +145,12 @@ export function montarGrabadora(c) {
   function devolver() { const g = va; if (!g || !g.quitado.length) return; parar(); g.p.tramos = g.quitado.pop(); disco.pieza(Object.assign({}, g.p)).catch(() => {}); pintar(); c.pintar(); }
 
   async function terminar() {
-    const g = va; if (!g) return; await pausar(); if (va !== g) return; const s = dura();
-    if (s > 60) { c.hoja('¿Terminar la grabación?', `<p>Llevas <b>${corto(s)}</b>. Ya está guardada en este equipo.</p>`, [['Seguir grabando', () => { c.cerrarHoja(); seguir(); }], ['Sí, terminar', () => { c.cerrarHoja(); cerrar(g); }, 'fuerte']]); return; }
+    const g = va; if (!g) return; if (c.despide()) { c.despideYa(); return; } await pausar(); if (va !== g) return; const s = dura(), ya = () => { c.cerrarHoja(); cerrar(g); };
+    if (s > 60) { c.hoja('¿Terminar la grabación?', `<p>Llevas <b>${corto(s)}</b>. Ya está guardada en este equipo.</p>${c.hayDespedida() ? '<p>Con <b>Despedirme</b> se graba tu música de despedida y termina sola.</p>' : ''}`, [['Seguir grabando', () => { c.cerrarHoja(); seguir(); }]].concat(c.hayDespedida() ? [['Terminar ya', ya], ['Despedirme', () => { c.cerrarHoja(); despedida(g); }, 'fuerte']] : [['Sí, terminar', ya, 'fuerte']])); return; }
     cerrar(g);
   }
+  /** Sigue grabando, ya sin su voz, hasta que acabe su música de despedida. */
+  async function despedida(g) { c.voz(true); await seguir(); if (va === g && !g.pausa) c.despedirse(async () => { if (va !== g) return; await pausar(); if (va === g) cerrar(g); }); }
   async function cerrar(g) {
     parar(); va = null; c.atras.cerrar(porAtras); try { g.de.disconnect(g.nodo); g.nodo.disconnect(); g.nada.disconnect(); } catch (e) {} g.com.cerrar();
     const s = cuantos(g.p.tramos) * paso(g.p.f, g.p.hz); c.mesa().callar(); c.efectos().acabo(); c.suelta(); c.fase('lista'); c.pintar(); pintar();

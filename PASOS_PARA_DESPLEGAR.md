@@ -1,4 +1,4 @@
-# Avivando el Fuego · Tema de la radio (AzuraCast) · v39
+# Avivando el Fuego · Tema de la radio (AzuraCast) · v40
 
 Radio: https://radio.ministerioavivandoelfuego.com/public/avivando_el_fuego
 Cabina para transmitir: https://radio.ministerioavivandoelfuego.com/public/avivando_el_fuego/dj
@@ -8,9 +8,9 @@ Cabina para transmitir: https://radio.ministerioavivandoelfuego.com/public/aviva
 - **fuente/** — lo que se edita: `tema.js` (la radio), `cabina.js` (la cabina para salir en vivo; con ella
   van `mesa.js`, la música y los separadores; `audifonos.js`, oírse; `efectos.js`, los efectos de voz; `catalogo.js` y `sonidos.js`, los sonidos; `ausencia.js`, que la radio no se
   calle si se sale de la página; `grabadora.js` y `programas.js`, grabar y «Mis programas»; `invitados.js`, `juntos.js`, `relevo.js` y `relevo.worklet.js`, el programa entre varios;
-  `emisora.js`, «La radio»; `oir.js`, lo que se escucha desde la Cabina; `bitacora.js`, lo que va a los reportes; y `marcos.js`, el guion, los mensajes y los reportes), `escribenos.js` (el chat del oyente), `escucha.js` (avisa quién oye),
+  `emisora.js`, «La radio»; `oir.js`, lo que se escucha desde la Cabina; `programa.js`, cuánto dura, la entrada, la despedida y guardarlo armado; `bitacora.js`, lo que va a los reportes; y `marcos.js`, el guion, los mensajes y los reportes), `escribenos.js` (el chat del oyente), `escucha.js` (avisa quién oye),
   `letras.js` (las letras gruesas, dibujadas; se generan con `dev/contornos.py`) y los estilos
-  `tema.css`, `v21.css`, `v22.css`, `escribenos.css`, `cabina.css`, `grabar.css`, `juntos.css`, `emisora.css` y `oir.css`.
+  `tema.css`, `v21.css`, `v22.css`, `escribenos.css`, `cabina.css`, `grabar.css`, `juntos.css`, `emisora.css`, `oir.css` y `programa.css`.
 - **sonidos/** — los 60 sonidos y fondos, y `LICENCIAS.md`, de dónde sale cada uno. Se sirven desde la web del ministerio.
 - **armar.mjs** — junta `fuente/` en los dos archivos que se pegan en AzuraCast. Usa el esbuild de
   `../mi-web-proyecto-deps` (o el de la variable `ESBUILD`): `node armar.mjs`
@@ -123,6 +123,17 @@ El orden del sonido: micrófono → voz pareja → efecto (`efectos.js`) → **s
 - Lo que sí tiene que pasar por la mezcla (la fila de canciones, el fondo, lo recién grabado) lo sostiene `ausencia.deAqui()` mientras suena, aunque no se esté al aire.
 - **«Escuchar la radio»** usa el mismo motor que la página (el de `tema.js`, que en Edge toca por HLS). En vivo se oye entre 20 segundos y un minuto detrás. Nunca entra al programa: si él abre su micrófono sin audífonos, se avisa.
 - Medido en el iPhone simulado (Safari, iOS 26) con la pantalla bloqueada: en la v38 el sonido avanzó 4 segundos de 79; en la v39, 64 de 66 con un programa, 67 de 69 con la fila y 57 de 64 con la radio. En un iPhone de verdad falta confirmarlo con Luis. Pruebas: `oir` y, en GitHub, la rama `prueba/iphone-escucha`.
+
+## Tu programa: cuánto dura, la entrada y la despedida (v40)
+
+- Todo es opcional y está en la tarjeta «Tu programa» (`programa.js`). Lo que no se elige no aparece, y salir al aire queda como siempre.
+- **Cuánto dura**: un tiempo o una hora. Junto al reloj se ve lo que queda, con aviso a los cinco minutos, al último y al pasarse. **Nunca corta nada.** A los invitados también se les dice (`queda`, en el mensaje `estado` del protocolo).
+- **Entrada y despedida**: canciones de la radio que suenan en el plato marcadas con `e: 1` o `e: 2` (`mesa.js`): entran ya, suenan una vez, no se guardan en la fila y los oyentes siguen viendo el nombre del programa. Se bajan antes de que hagan falta. Con la entrada, el micrófono espera cerrado y se abre solo al acabar; con la despedida se cierran todas las voces y el programa termina solo. Abrir el micrófono o poner otra canción cancela el cierre. Si el archivo ya no existe, lo dice y sigue como si no hubiera.
+- Al grabar funcionan igual; se puede grabar sin la entrada.
+- **Avisar a todos**: nunca se manda solo. Dice a cuántas personas les llega y espera el sí. Lo manda la web (`correo('aviso')` de `marcos.js`), solo con una cuenta de la Administración, y el mismo aviso no sale dos veces en diez minutos.
+- **Guardarlo armado**: nombre, quién habla, tiempo, entrada, despedida y fila, en este equipo (`O.armados`, hasta 12).
+- **Compartir** un programa de «Mis programas»: manda el archivo con la ventana de compartir del equipo; si no lo admite (muy grande), lo descarga.
+- Pruebas: `programa.mjs <dura|entrada|cerrado|despide|sigue|pronto|arma|graba|avisa|comparte|rota|borra>` y `juntos.mjs plazo`.
 
 ## Guion, mensajes y «Escríbenos» (v33)
 

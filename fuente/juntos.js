@@ -174,8 +174,8 @@ export function montarJuntos(c) {
   function dichos() {
     if (!puesta) return; const y = c.yo(), todos = dentro(), fase = y.fase === 'aire' || y.fase === 'volviendo' ? 'aire' : y.fase === 'graba' ? 'graba' : 'lista';
     todos.forEach((g) => {
-      const d = { k: 'estado', r: misabe, fase, pausa: !!y.pausa, pronto: y.pronto || '', corte: y.fase === 'volviendo', privado: privado && fase !== 'lista', titulo: y.titulo, tu: g.aire && !privado, yo: { nombre: y.habla || '', micro: !!y.flujo && (!y.mudo || privado || fase === 'lista'), camara: !!camara }, gente: todos.filter((o) => o !== g).map((o) => ({ id: o.id, nombre: o.nombre, micro: o.mic && o.aire })) }, s = JSON.stringify(d);
-      if (s === g.dicho) return; g.dicho = s; dile(g.id, Object.assign(d, { hace: y.hace }));
+      const d = { k: 'estado', r: misabe, fase, pausa: !!y.pausa, pronto: y.pronto || '', corte: y.fase === 'volviendo', privado: privado && fase !== 'lista', titulo: y.titulo, tu: g.aire && !privado, yo: { nombre: y.habla || '', micro: !!y.flujo && (!y.mudo || privado || fase === 'lista'), camara: !!camara }, gente: todos.filter((o) => o !== g).map((o) => ({ id: o.id, nombre: o.nombre, micro: o.mic && o.aire })) }, s = JSON.stringify(d) + y.plazo;
+      if (s === g.dicho) return; g.dicho = s; dile(g.id, Object.assign(d, { hace: y.hace, queda: y.queda }));
     });
   }
   const muestra = new Float32Array(1024);
