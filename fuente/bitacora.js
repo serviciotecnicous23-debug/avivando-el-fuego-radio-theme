@@ -27,7 +27,7 @@ const texto = (t) => String(t || '').slice(0, 160);
 
 /** c: movil, correo(que, datos, ms) → promesa, mira() → cómo está la Cabina ahora, empieza(), cuentas() (los invitados) */
 export function montarBitacora(c) {
-  const disco = almacen(); let P = null, antes = null, visto = 0, escrito = 0, mandado = 0, muestraEn = 0, porque = '', vaciando = false;
+  const disco = almacen(); let P = null, antes = null, visto = 0, escrito = 0, mandado = 0, muestraEn = 0, porque = '', vaciando = false, ultima = null;
 
   const ms = () => Date.now() - P.empezo;
   function anota(que, datos) { if (!P || P.hechos.length >= TOPE.hechos) return; P.hechos.push(datos ? [ms(), que, datos] : [ms(), que]); }
@@ -42,7 +42,7 @@ export function montarBitacora(c) {
   }
   function terminar() {
     const p = P; c.cuentas(); cambios(Object.assign(c.mira(), { cancion: null, fondo: null, fase: p.tipo === 'vivo' ? 'aire' : 'graba', pausa: false })); anota('termina', porque ? { porque: texto(porque) } : null); p.termino = Date.now(); P = null; p.late = p.termino;
-    if (p.termino - p.empezo < 3000) { disco.quita('programas', p.clave); return; } disco.pon('programas', p); mandar(p).then(() => disco.pon('programas', p));
+    if (p.termino - p.empezo < 3000) { disco.quita('programas', p.clave); return; } disco.pon('programas', p); ultima = { clave: p.clave, ida: mandar(p).then((bien) => { disco.pon('programas', p); return bien; }) };
   }
   /** Lo que es distinto de la última vez que se miró. */
   function cambios(y) {
@@ -60,7 +60,7 @@ export function montarBitacora(c) {
     const ahora = Date.now(), y = c.mira(), vivo = y.fase === 'aire' || y.fase === 'volviendo'; if (!P) { if (y.fase === 'aire' || y.fase === 'graba') empezar(y, y.fase === 'graba' ? 'grabado' : 'vivo'); else return; }
     if (P.tipo === 'vivo' ? !vivo : y.fase !== 'graba') { terminar(); return; } cambios(y); const pasa = Math.min(3000, ahora - visto) / 1000, k = Math.floor(ms() / 60000); visto = ahora;
     if (k >= 0 && k < TOPE.minutos && !y.pausa && y.fase !== 'volviendo') { const q = P.minutos[k] || (P.minutos[k] = [0, 0, 0]); if (y.habla1) q[0] += pasa; if (y.suena) q[1] += pasa; if (y.ellos) q[2] += pasa; }
-    if (P.tipo === 'vivo' && y.oyentes != null && ahora - muestraEn > 30000 && P.oyentes.length < TOPE.oyentes) { muestraEn = ahora; P.oyentes.push([ms(), y.oyentes]); }
+    /* cada medio minuto, y cuando cambia */ const mu = P.oyentes[P.oyentes.length - 1]; if (P.tipo === 'vivo' && y.oyentes != null && ahora - muestraEn > (mu && mu[1] !== y.oyentes ? 3000 : 30000) && P.oyentes.length < TOPE.oyentes) { muestraEn = ahora; P.oyentes.push([ms(), y.oyentes]); }
     if (ahora - escrito > 5000) guardar(); if (ahora - mandado > (mandado ? 60000 : 4000) && ms() > 4000) mandar(P);
   }
 
@@ -80,7 +80,9 @@ export function montarBitacora(c) {
   setTimeout(vaciar, 15000); setInterval(vaciar, 5 * 60000); window.addEventListener('online', () => setTimeout(vaciar, 4000)); window.addEventListener('pagehide', guardar);
 
   return {
-    tic, anota, hizo, porque: (t) => { porque = t; }, clave: () => (P ? P.clave : ''),
+    tic, anota, hizo,
+    /** El del programa que acaba de terminar, cuando la web ya lo tiene: su clave, o nada si no llegó. */
+    async reporte() { tic(); const u = ultima; return u && await Promise.race([u.ida, new Promise((ok) => setTimeout(ok, 7000))]) ? u.clave : ''; }, porque: (t) => { porque = t; }, clave: () => (P ? P.clave : ''),
     /** Ya guardó en la radio lo que grabó: su reporte sabe cuál es. */
     async guardada({ creada, id, s }) { const p = (await disco.todos('programas')).filter((x) => x.tipo === 'grabado' && Math.abs(x.empezo - creada) < 20000).sort((a, b) => Math.abs(a.empezo - creada) - Math.abs(b.empezo - creada))[0]; if (!p) return; p.grabacion = { id, s: Math.round(s) }; await mandar(p); await disco.pon('programas', p); },
     _: () => ({ programa: P && limpio(P), todos: () => disco.todos('programas'), hechos: () => disco.todos('hechos'), vaciar })

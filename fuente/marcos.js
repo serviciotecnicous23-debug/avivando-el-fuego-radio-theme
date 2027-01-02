@@ -29,6 +29,8 @@ const mal = () => { if (yo.hola || M[k] !== yo) return; yo.fallo = true; d.hidde
     // Cargó algo: puede ser la entrada de la web, que no saluda y no hay que taparla. Sin internet también «carga», y eso se sabe preguntando.
     f.onload = () => { fetch(f.src, { mode: 'no-cors', credentials: 'omit' }).then(() => { yo.cargo = true; yo.fallo = false; d.hidden = true; if (k === 'mensajes') setTimeout(() => { if (M[k] === yo && !yo.hola) { yo.sinHola = true; repartir(); } }, 2500); }, () => { clearTimeout(yo.t); mal(); }); }; z.append(f);
   }
+  /** Abre ese marco en otra de sus páginas. */
+  function irA(k, ruta) { abrir(k); const m = M[k]; m.hola = m.cargo = false; m.f.src = c.web + '/cabina/' + k + ruta + '?incrustado=cabina'; }
   const decir = (k, d) => { const m = M[k]; if (m && (m.hola || d.tipo === 'guarda')) try { m.f.contentWindow.postMessage(Object.assign({ af: 'cabina' }, d), c.web); } catch (e) {} };
 
   window.addEventListener('message', (e) => {
@@ -69,5 +71,5 @@ const mal = () => { if (yo.hola || M[k] !== yo) return; yo.fallo = true; d.hidde
   /** Se muestra una parte o la otra. */
   function mostrar(vistas) { for (const k of TODOS) { const si = vistas.includes(k), z = $('p-' + k); if (si) abrir(k); if (z.dataset.si === String(si)) continue; z.dataset.si = String(si); z.setAttribute('aria-hidden', String(!si)); decir(k, { tipo: 'visible', si }); } }
 
-  return { abrir, mostrar, estado, voz, correo, sesion: () => { const m = M.mensajes; return !!(m && m.hola); }, _: () => ({ guion: !!M.guion, mensajes: !!M.mensajes, reportes: !!(M.reportes && M.reportes.hola), cartas: cartas.size, holaG: !!(M.guion && M.guion.hola), holaM: !!(M.mensajes && M.mensajes.hola), habla, quiereVoz }) };
+  return { abrir, irA, mostrar, estado, voz, correo, sesion: () => { const m = M.mensajes; return !!(m && m.hola); }, _: () => ({ guion: !!M.guion, mensajes: !!M.mensajes, reportes: !!(M.reportes && M.reportes.hola), cartas: cartas.size, holaG: !!(M.guion && M.guion.hola), holaM: !!(M.mensajes && M.mensajes.hola), habla, quiereVoz }) };
 }

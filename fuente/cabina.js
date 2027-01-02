@@ -618,9 +618,12 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
       resumenCopia = c;
       hoja(porque === 'fin' ? 'Programa terminado' : 'Se cortó el programa',
         `<p>${porque === 'fin' ? 'Gracias por servir. La radio ya sigue con su programación.' : porque}${duro > 15 ? ' Lo que salió al aire queda guardado en «Mis programas».' : ''}</p><dl class="cb-dl"><dt>Al aire</dt><dd>${reloj(duro)}</dd>${maximo ? `<dt>Máximo de oyentes</dt><dd>${maximo}</dd>` : ''}${c ? `<dt>Tu copia</dt><dd>${megas(c.peso)}</dd>` : ''}</dl>`,
-        (c ? [['Descargar la copia', () => { const a = document.createElement('a'); a.href = c.url; a.download = c.nombre; document.body.appendChild(a); a.click(); a.remove(); }, 'queda']] : []).concat([['Ver mis programas', () => { cerrarHoja(); programas.abrir(); }], ['Listo', cerrarHoja, 'fuerte']]));
+        (c ? [['Descargar la copia', () => { const a = document.createElement('a'); a.href = c.url; a.download = c.nombre; document.body.appendChild(a); a.click(); a.remove(); }, 'queda']] : []).concat([['Ver mis programas', () => { cerrarHoja(); programas.abrir(); }]], duro > 15 ? [['Ver el reporte', verReporte]] : [], [['Listo', cerrarHoja, 'fuerte']]));
     });
   }
+
+  /** El reporte del programa que acaba de terminar. Si todavía no llegó a la web, se ve la lista. */
+  function verReporte() { cerrarHoja(); const ida = bitacora.reporte(); ver('reportes'); ida.then((k) => { if (k && cb.dataset.vista === 'reportes') marcos.irA('reportes', '/' + k); }); }
 
   /* ---------------- lo que ven los oyentes ---------------- */
   let anunciado = null, visto = '', vistoT = 0;
