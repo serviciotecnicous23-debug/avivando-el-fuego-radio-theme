@@ -1,4 +1,4 @@
-# Avivando el Fuego · Tema de la radio (AzuraCast) · v40
+# Avivando el Fuego · Tema de la radio (AzuraCast) · v41
 
 Radio: https://radio.ministerioavivandoelfuego.com/public/avivando_el_fuego
 Cabina para transmitir: https://radio.ministerioavivandoelfuego.com/public/avivando_el_fuego/dj
@@ -129,11 +129,12 @@ El orden del sonido: micrófono → voz pareja → efecto (`efectos.js`) → **s
 - Todo es opcional y está en la tarjeta «Tu programa» (`programa.js`). Lo que no se elige no aparece, y salir al aire queda como siempre.
 - **Cuánto dura**: un tiempo o una hora. Junto al reloj se ve lo que queda, con aviso a los cinco minutos, al último y al pasarse. **Nunca corta nada.** A los invitados también se les dice (`queda`, en el mensaje `estado` del protocolo).
 - **Entrada y despedida**: canciones de la radio que suenan en el plato marcadas con `e: 1` o `e: 2` (`mesa.js`): entran ya, suenan una vez, no se guardan en la fila y los oyentes siguen viendo el nombre del programa. Se bajan antes de que hagan falta. Con la entrada, el micrófono espera cerrado y se abre solo al acabar; con la despedida se cierran todas las voces y el programa termina solo. Abrir el micrófono o poner otra canción cancela el cierre. Si el archivo ya no existe, lo dice y sigue como si no hubiera.
+- **Con invitados** (v41): mientras suena la entrada hablan en privado, también quien llega a mitad, y al acabar salen todos juntos (`aSolas` y `finEntrada`, en `cabina.js`). Si el locutor entró con su micrófono cerrado, al acabar vuelven ellos y el suyo sigue cerrado. Si la música no arranca en siete segundos, lo dice y sigue.
 - Al grabar funcionan igual; se puede grabar sin la entrada.
 - **Avisar a todos**: nunca se manda solo. Dice a cuántas personas les llega y espera el sí. Lo manda la web (`correo('aviso')` de `marcos.js`), solo con una cuenta de la Administración, y el mismo aviso no sale dos veces en diez minutos.
 - **Guardarlo armado**: nombre, quién habla, tiempo, entrada, despedida y fila, en este equipo (`O.armados`, hasta 12).
 - **Compartir** un programa de «Mis programas»: manda el archivo con la ventana de compartir del equipo; si no lo admite (muy grande), lo descarga.
-- Pruebas: `programa.mjs <dura|entrada|cerrado|despide|sigue|pronto|arma|graba|avisa|comparte|rota|borra>` y `juntos.mjs plazo`.
+- Pruebas: `programa.mjs <dura|entrada|cerrado|despide|sigue|pronto|arma|graba|avisa|comparte|rota|borra>` y `juntos.mjs <plazo|entrada|entratarde|entrasola|entramudo|entragraba>`.
 
 ## Guion, mensajes y «Escríbenos» (v33)
 
