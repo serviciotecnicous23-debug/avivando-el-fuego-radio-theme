@@ -157,7 +157,7 @@ export function montarMesa(c) {
   function acabo() { if (sigueSola()) { tocar(i + 1); return; } plato.m = null; if (lista[i + 1]) i++; else acabada = true; barrer(); pintarTodo(); c.sinMusica(); }
   function fallo(p) {
     const m = p.m; p.m = null; p.src = ''; aviso = '«' + m.t + '» no se pudo tocar.'; avisoHasta = Date.now() + 6000;
-    if (m.id) sesion(); if (m.e) { const para = c.hablaLuego() || m.e === 2 || c.hablando(); if (lista[i + 1]) i++; barrer(); pintarTodo(); if (para || O.sola === false || !lista[i]) { c.sinMusica(); return; } setTimeout(() => { if (!suena()) tocar(i); }, 900); return; }
+    if (m.id) sesion(); if (m.e) { c.noSono(m); const para = c.hablaLuego() || m.e === 2 || c.hablando(); if (lista[i + 1]) i++; barrer(); pintarTodo(); if (para || O.sola === false || !lista[i]) { c.sinMusica(); return; } setTimeout(() => { if (!suena()) tocar(i); }, 900); return; }
     pintarTodo(); if (c.hablaLuego()) { c.sinMusica(); return; } if (O.sola === false) return;
     setTimeout(() => { if (suena()) return; const k = bib.e === 'cerrada' ? lista.findIndex((x, j) => j > i && !x.id) : i + 1; if (k > 0 && lista[k]) tocar(k); }, 900);   // sin la sesión del panel, las de este equipo sí suenan
   }

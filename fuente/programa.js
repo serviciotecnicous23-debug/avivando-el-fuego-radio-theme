@@ -23,8 +23,7 @@ export const AJUSTES_PROGRAMA = (I) => `
 /** Bajo el reloj, mientras está al aire o grabando. */
 export const PARTE_QUEDA = '<button type="button" class="cb-queda" id="cb-queda" hidden><b></b><small></small></button>';
 export const PARTE_DIFUNDE = (I) => `
-      <div class="cb-difunde" id="cb-difunde" hidden><p><b>Avisa que estás en vivo</b></p><button type="button" class="cb-x" id="cb-dif-x" aria-label="Quitar este aviso">${I.quitar}</button>
-        <button type="button" class="cb-suave" id="cb-dif-avisa">Avisar a todos</button><button type="button" class="cb-suave" id="cb-dif-pasa">Compartir</button></div>`;
+      <div class="cb-difunde" id="cb-difunde" role="group" aria-label="Avisa que estás en vivo" hidden><button type="button" class="cb-suave" id="cb-dif-avisa">Avisar a todos</button><button type="button" class="cb-suave" id="cb-dif-pasa">Compartir</button><button type="button" class="cb-x" id="cb-dif-x" aria-label="Quitar estos dos botones">${I.quitar}</button></div>`;
 
 export function montarPrograma(c) {
   const { $, O, recordar, hoja, cerrarHoja } = c, yo = c.yo;
@@ -48,7 +47,7 @@ export function montarPrograma(c) {
     if (paso > dicho) c.contarle(paso === 3 ? 'Se cumplió tu tiempo. Termina cuando quieras: nada se corta solo.' : paso === 2 ? 'Te queda 1 minuto.' : 'Te quedan ' + Math.ceil(s / 60) + ' minutos.', true); dicho = paso;
   }
   const mover = (min) => { const q = queda(); if (q == null) return; mas += min * MIN + (q < 0 ? -q : 0); cerrarHoja(); tic(); c.cambio(); };
-  $('queda').onclick = () => { const q = queda(); if (q == null) return; hoja('¿Necesitas más tiempo?', '<p>Es solo para guiarte: el programa no se corta solo.' + (c.acompanado() ? ' A tus invitados también les cambia.' : '') + '</p>', [['5 minutos más', () => mover(5)], ['15 minutos más', () => mover(15)], ['Sin hora de terminar', () => { sin = true; cerrarHoja(); tic(); c.cambio(); }], ['Así está bien', cerrarHoja, 'fuerte']]); };
+  $('queda').onclick = () => { const q = queda(); if (q == null) return; hoja('¿Necesitas más tiempo?', '<p>' + (yo().fase === 'graba' && O.dura !== 'hora' ? '' : (q < 0 ? 'Terminabas' : 'Terminas') + ' a las <b>' + enReloj(Date.now() + q) + '</b> ') + 'Es solo para guiarte: el programa no se corta solo.' + (c.acompanado() ? ' A tus invitados también les cambia.' : '') + '</p>', [['5 minutos más', () => mover(5)], ['15 minutos más', () => mover(15)], ['Sin hora de terminar', () => { sin = true; cerrarHoja(); tic(); c.cambio(); }], ['Así está bien', cerrarHoja, 'fuerte']]); };
   function cambioTiempo() { mas = 0; sin = false; recordar(); pintar(); tic(); c.cambio(); }
   $('dura').onchange = () => { const v = $('dura').value; O.dura = v === 'hora' ? v : Number(v) || 0; if (v === 'hora' && !O.hasta) O.hasta = String((new Date().getHours() + 1) % 24).padStart(2, '0') + ':00'; cambioTiempo(); };
   $('hasta').onchange = () => { if (!$('hasta').value) return; O.hasta = $('hasta').value; cambioTiempo(); };
@@ -96,7 +95,7 @@ export function montarPrograma(c) {
   const numeros = (l) => (l || []).map((m) => m.id).join(), firma = (x) => JSON.stringify([x.h, x.dura, x.hasta, x.entrada && x.entrada.id, x.despedida && x.despedida.id, numeros(x.fila)]);
   const canciones = (n) => n + (n === 1 ? ' canción' : ' canciones');
   $('arma').onclick = () => {
-    const x = foto(), solas = c.mesa().solas(); if (!x.t) return; O.armados = [x].concat(guardados().filter((y) => y.t !== x.t)).slice(0, TOPE_GUARDADOS); recordar(); pintar(); fichas();
+    const x = foto(), solas = c.mesa().solas(); if (!x.t) return; if (!este() && guardados().length >= TOPE_GUARDADOS) { c.contarle('Ya tienes ' + TOPE_GUARDADOS + ' programas guardados. Abre uno que ya no uses y toca «Quitar».'); return; } O.armados = [x].concat(guardados().filter((y) => y.t !== x.t)); recordar(); pintar(); fichas();
     c.contarle('«' + x.t + '» quedó guardado en este equipo' + (x.fila.length ? ', con ' + canciones(x.fila.length) : '') + '. La próxima vez tócalo debajo de «Quién habla».' + (solas ? ' Lo que pusiste «De este equipo» no se guarda: añádelo antes a la radio.' : ''), !solas);
   };
   $('desarma').onclick = () => { const t = nombre(); O.armados = guardados().filter((x) => x.t !== t); recordar(); pintar(); fichas(); c.contarle('«' + t + '» ya no está guardado.', true); };
@@ -105,9 +104,10 @@ export function montarPrograma(c) {
     const f = x.fila || [], mia = c.mesa().fila(), pon = () => { c.mesa().ponerFila(f); pintar(); }; if (!f.length || numeros(f) === numeros(mia)) return; if (!mia.length && !c.mesa().solas()) { pon(); return; }
     hoja('¿Poner también su música?', '<p></p>', [['Dejar la que tengo', cerrarHoja, '', true], ['Poner la suya', () => { cerrarHoja(); pon(); }, 'fuerte']]); $('hoja-c').firstChild.textContent = '«' + x.t + '» tiene guardadas ' + canciones(f.length) + '. Se cambian por lo que hay ahora en tu fila.';
   }
-  /** Debajo de quién habla: primero los guardados y después los nombres que usó hace poco. */
+  /** Debajo de quién habla: primero los guardados y después los nombres que usó hace poco. El de ahora también, si ya no está como lo guardó: así lo vuelve a armar de un toque. */
+  let comoEsta = false; const distinto = (x) => x.t !== nombre() || firma(x) !== firma(foto());
   function fichas() {
-    const z = $('recientes'), t = nombre(), g = guardados().filter((x) => x.t !== t), l = (O.recientes || []).filter((x) => x.t !== t && !g.some((y) => y.t === x.t)).slice(0, 5); z.textContent = ''; z.hidden = !(g.length || l.length) || yo().fase !== 'lista';
+    const z = $('recientes'), t = nombre(), g = guardados().filter(distinto), l = (O.recientes || []).filter((x) => x.t !== t && !g.some((y) => y.t === x.t)).slice(0, 5); z.textContent = ''; z.hidden = !(g.length || l.length) || yo().fase !== 'lista';
     g.forEach((x) => { const b = hacer('button', 'cb-guardada', x.t); b.insertAdjacentHTML('afterbegin', c.I.estrella); b.setAttribute('aria-label', 'Abrir «' + x.t + '», guardado con su música'); b.onclick = () => abrir(x); z.append(b); });
     l.forEach((x) => { const b = hacer('button', '', x.t); b.onclick = () => { $('titulo').value = x.t; $('habla').value = x.h || ''; O.titulo = x.t; O.habla = x.h || ''; recordar(); fichas(); pintar(); }; z.append(b); });
   }
@@ -119,7 +119,7 @@ export function montarPrograma(c) {
     pintarArmado(); pintarDifunde();
   }
   function pintarArmado() {
-    const t = nombre(), ya = este(), igual = ya && firma(ya) === firma(foto()); $('armado').hidden = !t || yo().fase !== 'lista';
+    const t = nombre(), ya = este(), igual = !!ya && !distinto(ya); if (igual !== comoEsta) { comoEsta = igual; fichas(); } $('armado').hidden = !t || yo().fase !== 'lista';
     $('arma').hidden = !!igual; poner($('arma'), ya ? 'Guardar los cambios' : 'Guardar este programa para otra vez'); $('arma-ya').hidden = !igual; $('desarma').hidden = !ya;
   }
 

@@ -246,6 +246,31 @@ export function montarProgramas(c) {
   const boton = (t, fn, clase) => { const b = hacer('button', clase || 'cb-suave', t); b.onclick = fn; return b; };
   const sub = (o) => [o.sinNombre ? '' : o.tipo === 'vivo' ? 'En vivo' : o.tipo === 'jingle' ? 'Jingle' : 'Grabado', (o.dia === hoy() ? 'hoy, ' : o.sinNombre ? DIAS[semana(o.dia) - 1] + ', ' : DIAS[semana(o.dia) - 1] + ' ' + fecha(o.dia, hoy()) + ', ') + hora12(Math.floor(o.min / 60), o.min % 60), o.s ? largo(o.s) : ''].filter(Boolean).join(' · ');
 
+  /* Mandar un programa por WhatsApp, por correo o por lo que tenga el equipo: va el archivo, así que lo oye quien lo reciba sin entrar a nada.
+     Primero se trae, y eso puede tardar: si el toque ya caducó, el botón pasa a «Enviar» y con ese otro toque se abre la ventana del equipo. */
+  const MANDA = (() => { try { return !!navigator.share && !!navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.mp3', { type: 'audio/mpeg' })] }); } catch (e) { return false; } })();
+  const TIPOS = { mp3: 'audio/mpeg', m4a: 'audio/mp4', mp4: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', opus: 'audio/ogg', flac: 'audio/flac', wav: 'audio/wav', webm: 'audio/webm' };
+  const extension = (o) => (o.ruta.split('.').pop() || 'mp3').toLowerCase(), archivo = (o) => o.t.replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.' + extension(o);
+  let manda = null; const diceManda = (o) => (!manda || manda.k !== o.k ? 'Compartir' : manda.f ? 'Enviar' : 'Trayéndolo… ' + Math.round(manda.n * 100) + ' %');
+  function pintarManda(o) { const li = [...$('mis-l').children].find((x) => x.dataset.k === o.k), b = li && li.querySelector('[data-manda]'); if (!b) return; poner(b, diceManda(o)); b.disabled = !!manda && manda.k === o.k && !manda.f; b.classList.toggle('cb-fuerte', !!manda && manda.k === o.k && !!manda.f); b.classList.toggle('cb-suave', !(manda && manda.k === o.k && manda.f)); }
+  async function compartir(o) {
+    if (manda && manda.k === o.k) { if (manda.f) mandar(o); return; } const yo = manda = { k: o.k, n: 0, f: null }; pintarManda(o);
+    try {
+      const r = await fetch(o.toca, { credentials: 'same-origin' }); if (!r.ok) throw new Error(r.status); const total = Number(r.headers.get('content-length')) || 0, trozos = []; let van = 0;
+      if (r.body) { const l = r.body.getReader(); for (;;) { const { done, value } = await l.read(); if (done) break; if (manda !== yo) { l.cancel().catch(() => {}); return; } trozos.push(value); van += value.length; yo.n = total ? Math.min(0.99, van / total) : 0; pintarManda(o); } } else trozos.push(await r.blob());
+      if (manda !== yo) return; yo.f = new File(trozos, archivo(o), { type: TIPOS[extension(o)] || 'audio/mpeg' });
+    } catch (e) { if (manda === yo) manda = null; pintarManda(o); dice('No se pudo traer «' + o.t + '». Revisa el internet.', true); return; }
+    const a = navigator.userActivation; if (a && a.isActive) mandar(o); else { pintarManda(o); dice('Ya está listo. Toca «Enviar» y elige a quién.'); }
+  }
+  async function mandar(o) {
+    const f = manda.f; try { if (!navigator.canShare({ files: [f] })) throw new Error('no'); await navigator.share({ files: [f], title: o.t }); c.hizo('comparte', 'Compartió «' + o.t + '»', { t: o.t }); }
+    catch (e) {
+      if (e && e.name === 'AbortError') { manda = null; pintarManda(o); return; } if (e && e.name === 'InvalidStateError') return; if (e && e.name === 'NotAllowedError' && !manda.otra) { manda.otra = true; pintarManda(o); dice('Ya está listo. Toca «Enviar» y elige a quién.'); return; }
+      const a = hacer('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); dice('Este equipo no deja enviar un archivo tan grande desde aquí. Se descargó: envíalo desde tus archivos.');
+    }
+    manda = null; pintarManda(o);
+  }
+
   function renglon(o) {
     const li = hacer('li'), alto = hacer('div', 'cb-mi'), va = suya(o), x = hacer('button', 'cb-mi-t'); li.dataset.k = o.k; li.dataset.tipo = o.tipo; x.append(hacer('b', '', o.t), hacer('small', '', sub(o)));
     if (o.espera) { li.classList.add('cb-espera'); x.append(hacer('small', '', o.espera)); x.disabled = true; alto.append(x); li.append(alto); return li; }
@@ -260,7 +285,7 @@ export function montarProgramas(c) {
       const l = horario(o), b = boton('', () => abrirHora(o)); b.innerHTML = I.hora; b.append(hacer('span', '', l.length ? juntos(l.slice(0, 2).map((g, i) => (i ? g.t.toLowerCase() : g.t))) + (l.length > 2 ? ' y más' : '') : 'Programar')); b.setAttribute('aria-label', l.length ? 'Cambiar el horario de «' + o.t + '»' : 'Programar «' + o.t + '»'); b.setAttribute('aria-pressed', String(!!l.length)); f.append(b);
     }
     li.append(f);
-    if (si) { const q = hacer('div', 'cb-mi-mas'), id = o.id ? { id: o.id, t: o.t, a: o.a && !DIRECTO.test(o.a) ? o.a : o.tipo === 'vivo' ? 'En vivo' : '', s: o.s } : null; if (id) q.append(boton('Cambiar el nombre', () => renombrar(o)), boton('Poner en mi fila', () => { c.mesa().meter(id); dice('«' + o.t + '» está en tu fila de música.'); })); const d = hacer('a', 'cb-suave', 'Descargar'); d.href = o.toca; d.download = o.t.replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.' + (o.ruta.split('.').pop() || 'mp3'); q.append(d, boton('Borrar', () => borrar(o))); li.append(q); }
+    if (si) { const q = hacer('div', 'cb-mi-mas'), id = o.id ? { id: o.id, t: o.t, a: o.a && !DIRECTO.test(o.a) ? o.a : o.tipo === 'vivo' ? 'En vivo' : '', s: o.s } : null; if (id) q.append(boton('Cambiar el nombre', () => renombrar(o)), boton('Poner en mi fila', () => { c.mesa().meter(id); dice('«' + o.t + '» está en tu fila de música.'); })); if (MANDA) { const s = boton(diceManda(o), () => compartir(o), manda && manda.k === o.k && manda.f ? 'cb-fuerte' : 'cb-suave'); s.dataset.manda = ''; s.disabled = !!manda && manda.k === o.k && !manda.f; q.append(s); } const d = hacer('a', 'cb-suave', 'Descargar'); d.href = o.toca; d.download = archivo(o); q.append(d, boton('Borrar', () => borrar(o))); li.append(q); }
     return li;
   }
   /** Lo que está en este equipo y todavía no en la radio. */
