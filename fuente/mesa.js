@@ -191,7 +191,11 @@ export function montarMesa(c) {
   const otra = () => { if (lista[i + 1]) tocar(i + 1); };
 
   /* ---------------- la entrada (1) y la despedida (2) del programa: entran ya, suenan una vez y no se quedan en la fila ---------------- */
-  function cortina(m, e) { motor(); sinCortinas(); const n = acabada || (suena() && !bajando) ? i + 1 : Math.max(i, 0); lista.splice(n, 0, Object.assign({}, m, { e })); tocar(n); }
+  let vigia = 0;
+  function cortina(m, e) {
+    motor(); sinCortinas(); const n = acabada || (suena() && !bajando) ? i + 1 : Math.max(i, 0), yo = Object.assign({}, m, { e }); lista.splice(n, 0, yo); tocar(n);
+    clearTimeout(vigia); vigia = setTimeout(() => { if (plato && plato.m === yo && plato.a.currentTime < 0.3) { const p = plato; p.a.pause(); fallo(p); } }, 7000);   // no arrancó (internet lento): que nadie se quede callado esperándola
+  }
   const sinCortinas = () => { for (let n = lista.length - 1; n >= 0; n--) if (lista[n].e) quitar(n); };
   /** Las que ya sonaron, fuera de la fila. */
   function barrer() {
