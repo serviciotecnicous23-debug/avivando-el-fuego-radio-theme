@@ -1,9 +1,9 @@
 // Banco de pruebas: las páginas públicas de AzuraCast con el tema de ESTA carpeta y una emisora de mentira
 // que recibe la transmisión de la Cabina. No toca la radio real (solo le pide sus páginas y dibujos).
 //   node dev/banco.mjs [puerto]   →  http://localhost:8139/public/avivando_el_fuego  y  …/dj
-// Locutor de prueba: usuario «luis», clave «prueba». Control: /_control?cortar=1 · ?envivo=1|0 · ?lenta=ms · ?estado=1 · ?cortaradio=quien · ?caida=quien · ?levanta=quien  (quien: lo que lleve /listen/…&quien=)
+// Locutor de prueba: usuario «luis», clave «prueba». Control: /_control?cortar=1 · ?envivo=1|0 · ?lenta=ms · ?estado=1 · ?cortaradio=quien · ?caida=quien · ?levanta=quien · y los de guardado.mjs  (quien: lo que lleve /listen/…&quien=)
 import http from "node:http"; import { createRequire } from "node:module"; import { readFileSync, writeFileSync, appendFileSync, mkdirSync } from "node:fs";
-import path from "node:path"; import os from "node:os"; import { fileURLToPath } from "node:url";
+import { emisoraQueGuarda } from "./guardado.mjs"; import path from "node:path"; import os from "node:os"; import { fileURLToPath } from "node:url";
 const aqui = path.dirname(fileURLToPath(import.meta.url)), raiz = path.join(aqui, ".."), req = createRequire(import.meta.url);
 const { WebSocketServer } = req(process.env.WS || path.join(raiz, "../mi-web-proyecto-deps/node_modules/ws"));
 const PUERTO = Number(process.argv[2]) || 8139, REAL = "https://radio.ministerioavivandoelfuego.com", CLAVES = { luis: "prueba" };
@@ -15,7 +15,7 @@ const CANCIONES = (() => { const l = [], de = (id) => ({ id, name: LISTAS.find((
   for (let k = 0; k < 140; k++) pon(["En Mi Casa Hay", "Grita Canta y Danza", "Hay Libertad", "Ven Amado", "Fiesta en el desierto (la la la)"][k % 5] + (k > 4 ? " " + k : ""), ["Alex Marquez Oficial & Denicher Pol", "Nuevo Pacto", "Art Aguilera", "Genesis Campos", "Montesanto"][k % 5], 190 + k * 3, 2);
   for (let k = 0; k < 140; k++) pon("Amor Sin Comparación - Hillsong en Español" + (k ? " " + k : ""), "", 300 + k, 3, 7);
   for (let k = 1; k < 30; k++) pon("Marcos " + String(k).padStart(2, "0") + " Biblia Dramatizada", "Biblia dramatizada", 330, 9); return l; })();
-let panel = true; const tocadas = [];
+let panel = true; const tocadas = [], guarda = emisoraQueGuarda({ CANCIONES, LISTAS, PISTA, SAL });
 const memo = new Map(); let envivo = null, forzado = null, abiertas = new Set(), sesiones = [], lenta = 0;
 const traer = async (u) => { if (memo.has(u)) return memo.get(u); const r = await fetch(REAL + u); const d = { s: r.status, t: r.headers.get("content-type") || "", b: Buffer.from(await r.arrayBuffer()) }; if (r.ok) memo.set(u, d); return d; };
 const tema = (h) => { const css = readFileSync(path.join(raiz, "avivando_custom.css"), "utf8"), js = readFileSync(path.join(raiz, "avivando_custom.js"), "utf8");
@@ -31,8 +31,8 @@ const srv = http.createServer(async (q, r) => {
       if (u.searchParams.has("caida")) caidas.add(u.searchParams.get("caida"));
       if (u.searchParams.has("levanta")) caidas.delete(u.searchParams.get("levanta"));
       if (u.searchParams.has("panel")) panel = u.searchParams.get("panel") === "1";
-      if (u.searchParams.has("lenta")) lenta = Number(u.searchParams.get("lenta"));
-      return di(200, "application/json", JSON.stringify({ sesiones, abiertas: abiertas.size, tocadas, oyentes, sonando: vivos.size }));
+      if (u.searchParams.has("lenta")) lenta = Number(u.searchParams.get("lenta")); guarda.control(u.searchParams);
+      return di(200, "application/json", JSON.stringify({ sesiones, abiertas: abiertas.size, tocadas, oyentes, sonando: vivos.size, guardado: guarda.estado() }));
     }
     if (u.pathname.startsWith("/public/") && !/\.(webmanifest|pls|m3u)$/.test(u.pathname)) { if (lenta) await new Promise((k) => setTimeout(k, lenta)); const d = await traer(u.pathname); return di(d.s, "text/html; charset=utf-8", tema(d.b.toString("utf8"))); }
     if (u.pathname === "/api/live/nowplaying/sse") { // los datos van llegando solos, como en la emisora
@@ -48,6 +48,7 @@ const srv = http.createServer(async (q, r) => {
       if (j.now_playing && v) { j.live = { is_live: true, streamer_name: v.n, broadcast_start: Math.floor(Date.now() / 1000), art: null }; Object.assign(j.now_playing.song, { title: v.t, artist: v.h, text: v.h + " - " + v.t }); j.listeners = { current: 7, unique: 7, total: 7 }; }
       return di(200, d.t, JSON.stringify(j));
     }
+    if (await guarda.atiende(u, q, r, di, panel)) return;
     const API = /^\/api\/station\/avivando_el_fuego\/(files|playlists|file\/(\d+)\/play)$/.exec(u.pathname);
     if (API) { // las canciones de la radio, para quien entró al panel (?panel=0 cierra la sesión)
       if (!panel) return di(403, "application/json", JSON.stringify({ code: 403, message: "You must be logged in to access this page." }));

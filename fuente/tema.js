@@ -819,9 +819,9 @@ import { montarEscribenos } from './escribenos.js';
     function nombre(x) {
       var n = String(x.title || x.name || '').trim();
       if (x.type === 'streamer') return /@/.test(n) || !n ? 'Programa en vivo' : n;
-      if (/pr[eé]dica/i.test(n)) return 'Prédicas';
-      if (/adoraci[oó]n|ministraci[oó]n/i.test(n)) return 'Adoración y ministración';
-      if (/alabanza|coros/i.test(n)) return 'Alabanza y coros';
+      if (/^pr[eé]dicas programadas/i.test(n)) return 'Prédicas';   // solo las listas de siempre: un programa grabado sale con su propio nombre
+      if (/^adoraci[oó]n (y ministraci[oó]n|profunda)/i.test(n)) return 'Adoración y ministración';
+      if (/^alabanza y coros/i.test(n)) return 'Alabanza y coros';
       return n;
     }
     function hora(ms) { return new Date(ms).toLocaleTimeString('es-US', { hour: 'numeric', minute: '2-digit' }).replace(':00', '').replace(/\u202f/g, ' '); }

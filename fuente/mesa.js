@@ -7,6 +7,8 @@
    tiene, se le pide entrar y quedan las de su equipo.
    ========================================================================== */
 
+import { MARCA, nombreDirecto } from './programas.js';
+
 const CRUCE = 1.4;       // segundos en que una canción se mezcla con la siguiente
 const BAJADA = 3;        // «Bajar y parar»
 const TOPE_SEP = 12;     // separadores a mano
@@ -19,7 +21,7 @@ const may = (x) => x.charAt(0).toUpperCase() + x.slice(1);
 const TILDES = [[/\bespiritu santo\b/gi, 'Espíritu Santo'], [/\bespiritu\b/gi, 'Espíritu'], [/\bjesus\b/gi, 'Jesús'], [/\bdios\b/gi, 'Dios'], [/\babraham\b/gi, 'Abraham'], [/\bagnus dei\b/gi, 'Agnus Dei'], [/\btu eres\b/gi, 'tú eres'], [/\bllename\b/gi, 'lléname'], [/\bsubire\b/gi, 'subiré'], [/\brevelate\b/gi, 'revélate'], [/\bangelica\b/gi, 'Angélica'], [/\bsenor\b/gi, 'Señor'], [/\buncion\b/gi, 'unción'], [/\bcorazon\b/gi, 'corazón']];
 const conTildes = (t) => may(TILDES.reduce((x, [r, v]) => x.replace(r, v), t));
 const varias = (n) => n + (n === 1 ? ' canción' : ' canciones');
-const GRUPOS = [[/alabanza/i, 'Alabanza'], [/adoraci/i, 'Adoración'], [/separador|jingle|cuña/i, 'Separadores'], [/ministerio/i, 'Del ministerio'], [/biblia/i, 'Biblia'], [/pr[eé]dica/i, 'Prédicas']];
+const GRUPOS = [[/alabanza/i, 'Alabanza'], [/adoraci/i, 'Adoración'], [/separador|jingle|cuña/i, 'Separadores'], [/ministerio/i, 'Del ministerio'], [/biblia/i, 'Biblia'], [/pr[eé]dica/i, 'Prédicas'], [/^mis grabaciones$/i, 'Mis grabaciones']];
 const grupoDe = (n) => { const g = GRUPOS.find(([r]) => r.test(n)); return g ? g[1] : n; };
 
 /** El botón que cierra solo la voz: el mismo en la barra de la cabina y en la lista de canciones. */
@@ -286,10 +288,10 @@ export function montarMesa(c) {
     if (bib.e === 'cargando' || bib.e === 'lista') return bib.p;
     bib.e = 'cargando'; pintarBib();
     return (bib.p = Promise.all([pide('files'), pide('playlists').catch(() => [])]).then(([f, l]) => {
-      const vivas = new Set(l.filter((x) => x.is_enabled).map((x) => x.id)), orden = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
+      const vivas = new Set(l.filter((x) => x.is_enabled && x.description !== MARCA).map((x) => x.id)), orden = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
       bib.todas = (Array.isArray(f) ? f : f.rows || []).map((x) => {
-        const g = [...new Set((x.playlists || []).filter((p) => !vivas.size || vivas.has(p.id)).map((p) => grupoDe(p.name)))], s = g.includes('Separadores') ? deSeparador(x.title) : null;
-        const t = s ? s.t : limpiarTitulo(x.title) || String(x.path || '').split('/').pop().replace(/\.[^.]+$/, ''), a = s ? s.a : limpiarTitulo(x.artist) || '';
+        const g = [...new Set((x.playlists || []).filter((p) => !vivas.size || vivas.has(p.id)).map((p) => grupoDe(p.name)).concat(/^10_programas\//i.test(x.path || '') ? ['Mis grabaciones'] : []))], propia = /^10_programas\//i.test(x.path || ''), mia = propia && (nombreDirecto(x.title) || x.title), s = g.includes('Separadores') ? deSeparador(x.title) : null;
+        const t = mia || (s ? s.t : limpiarTitulo(x.title)) || String(x.path || '').split('/').pop().replace(/\.[^.]+$/, ''), a = mia ? (nombreDirecto(x.title) ? 'En vivo' : x.artist || 'Tuyo') : s ? s.a : limpiarTitulo(x.artist) || '';
         return { id: x.id, t, a, s: x.length || 0, art: x.art ? String(x.art).replace(/^https?:\/\/[^/]+/, '') : '', g, k: s ? s.k : '', n: s ? x.artist || '' : t, q: plano([t, a, x.title, x.artist, x.album].concat(g).join(' ')) };
       }).sort((p, q) => orden.compare(p.n, q.n));
       const cuantas = new Map(); bib.todas.forEach((m) => m.g.forEach((g) => cuantas.set(g, (cuantas.get(g) || 0) + 1)));
@@ -297,6 +299,13 @@ export function montarMesa(c) {
       bib.e = 'lista'; if (!O.sep) { O.sep = bib.todas.filter((m) => m.g.includes('Separadores')).slice(0, 8).map(pad); recordar(); }
     }).catch((e) => { bib.e = e.cerrada ? 'cerrada' : 'error'; }).then(() => { pintarBib(); pintarPads(); }));
   }
+  /* Lo que llega de «Mis programas»: a la fila, a los separadores, o que ya no está. */
+  const meter = (m) => agregar({ id: m.id, t: m.t, a: m.a, s: m.s }), tieneSep = (id) => pads().some((x) => x.id === id), hayHueco = () => pads().length < TOPE_SEP;
+  const quitarSep = (id) => { O.sep = pads().filter((x) => x.id !== id); recordar(); pintarPads(); };
+  function ponerSep(m) { if (!O.sep && bib.e !== 'error' && bib.e !== 'cerrada') { Promise.resolve(cargar()).then(() => { O.sep = O.sep || []; ponerSep(m); }); return true; } if (tieneSep(m.id)) return true; if (!hayHueco()) return false; O.sep = pads().concat([pad(m)]); recordar(); pintarPads(); precargar(); return true; }
+  const refrescar = () => { if (bib.e === 'lista') { bib.e = 'nada'; cargar(); } };
+  function renombrar(id, t) { [...lista, ...pads()].forEach((m) => { if (m.id === id) m.t = t; }); guardar(); pintarTodo(); pintarPads(); refrescar(); }
+  function olvidar(id) { quitarSep(id); for (let n = lista.length - 1; n >= 0; n--) if (lista[n].id === id) quitar(n); refrescar(); }
   /** Algo de la radio no se dejó tocar: ¿se cerró la sesión del panel? */
   function sesion() { pide('playlists').catch((e) => { if (e.cerrada) { bib.e = 'cerrada'; pintarPads(); if (!c.alAire()) abrir('fila'); } }); }
   const otraVez = () => { if (bib.e === 'cerrada' || bib.e === 'error') { bib.e = 'nada'; cargar(); } };
@@ -385,6 +394,6 @@ export function montarMesa(c) {
 
   pintarTodo(); pintarPads(); setTimeout(cargar, 700);
   return { conectar, nivelar, agachar, hacerSitio, frenar, seguirla, otra, alternar, callar, alDia, queda, precargar, tecla, atras, cerrar, abierta: () => !$('bib').hidden,
-    cancion: () => (suena() && !bajando ? plato.m : null), separador: () => tocaSep,
+    meter, ponerSep, quitarSep, tieneSep, hayHueco, refrescar, renombrar, olvidar, cancion: () => (suena() && !bajando ? plato.m : null), separador: () => tocaSep,
     _: () => ({ lista: lista.map((m) => m.t), i, suena: suena(), bib: bib.e, todas: bib.todas.length, va: plato ? plato.a.currentTime : 0, nivel, guardados: guardados.size, plato: plato === A ? 'A' : plato === B ? 'B' : '' }) };
 }
