@@ -42,7 +42,7 @@
 #cb .cb-f-pie .cb-fuerte:disabled { opacity: .7; } #cb .cb-progreso { display: block; height: 7px; margin: 0 0 12px; overflow: hidden; border-radius: 9px; background: rgba(10,3,20,.5); } #cb .cb-progreso[hidden] { display: none; } #cb .cb-progreso b { display: block; height: 100%; border-radius: 9px; background: var(--oro); transform: scaleX(0); transform-origin: 0 50%; transition: transform .3s linear; }
 
 /* ---------------- mis programas ---------------- */
-#cb .cb-a-prog + .cb-a-mis { margin-top: 10px; } #cb:not([data-fase=lista]) .cb-a-mis { display: none; } #cb .cb-a-mis[data-falta=true] small { font-weight: 700; color: var(--ojo) !important; }
+#cb .cb-a-dos .cb-a-mis { margin-top: 10px; } #cb:not([data-fase=lista]) .cb-a-mis { display: none; } #cb .cb-a-mis[data-falta=true] small { font-weight: 700; color: var(--ojo) !important; }
 #cb .cb-mis .cb-papel { max-width: 680px; } #cb #cb-mis-dice { padding: 0 20px; } #cb #cb-mis-dice:not(:empty) { padding-bottom: 12px; } #cb #cb-mis-dice p { margin: 4px 0 12px !important; } #cb #cb-mis-dice .cb-aviso { margin: 0 !important; padding: 11px 14px; border-radius: 14px; background: rgba(10,3,20,.45); }
 #cb #cb-mis-dice .cb-aviso[data-tono=bien] { color: var(--bien); } #cb #cb-mis-dice .cb-aviso[data-tono=mal] { color: var(--mal); } #cb #cb-mis-dice .cb-fuerte { display: inline-grid; place-items: center; min-height: 48px; margin-right: 10px; padding: 0 22px; text-decoration: none; color: #2a0b00; }
 #cb #cb-mis-l { flex: 1; min-height: 0; margin: 0; padding: 0 12px 14px; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
@@ -70,7 +70,7 @@
   #cb:is([data-vista=guion], [data-vista=mensajes])[data-fase=graba] .cb-marca h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media (max-width: 345px) { #cb .cb-dias { gap: 3px; } #cb .cb-tres button { font-size: 13px; } #cb .cb-para button { font-size: 14.5px; } #cb .cb-para svg { display: none; } #cb .cb-graba { justify-content: center; } #cb .cb-graba > i { display: none; } #cb[data-fase=graba] #cb-aire { flex-basis: 94px; } }
-@media (min-width: 900px) { #cb .cb-a-mis { display: flex; margin-top: 14px; background: var(--papel2); } #cb .cb-para { margin: 0 auto 10px; } #cb #cb-para-mis { display: none; } #cb .cb-f-toca p { flex: 1 0 96px; }
+@media (min-width: 900px) { #cb .cb-a-mis { display: flex; background: var(--papel2); } #cb .cb-para { margin: 0 auto 10px; } #cb #cb-para-mis { display: none; } #cb .cb-f-toca p { flex: 1 0 96px; }
   #cb[data-fase=graba] .cb-barra { display: flex; flex-direction: column; } #cb .cb-pausa { order: 9; width: 100%; margin: 10px auto 0; }
   #cb[data-fase=graba] .cb-mando { flex-wrap: wrap; } #cb .cb-graba { order: -1; flex: 1 0 100%; } #cb[data-fase=graba] #cb-aire { flex: 1 1 0; } }
 @media (prefers-reduced-motion: reduce) { #cb[data-fase=graba] .cb-luz i { animation: none; } #cb .cb-progreso b { transition: none; } }

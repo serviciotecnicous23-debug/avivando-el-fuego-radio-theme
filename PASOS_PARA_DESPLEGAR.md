@@ -1,4 +1,4 @@
-# Avivando el Fuego · Tema de la radio (AzuraCast) · v30
+# Avivando el Fuego · Tema de la radio (AzuraCast) · v36
 
 Radio: https://radio.ministerioavivandoelfuego.com/public/avivando_el_fuego
 Cabina para transmitir: https://radio.ministerioavivandoelfuego.com/public/avivando_el_fuego/dj
@@ -7,9 +7,10 @@ Cabina para transmitir: https://radio.ministerioavivandoelfuego.com/public/aviva
 
 - **fuente/** — lo que se edita: `tema.js` (la radio), `cabina.js` (la cabina para salir en vivo; con ella
   van `mesa.js`, la música y los separadores; `audifonos.js`, oírse; `efectos.js`, los efectos de voz; `catalogo.js` y `sonidos.js`, los sonidos; `ausencia.js`, que la radio no se
-  calle si se sale de la página; y `marcos.js`, el guion y los mensajes), `escribenos.js` (el chat del oyente),
+  calle si se sale de la página; `grabadora.js` y `programas.js`, grabar y «Mis programas»; `invitados.js`, `juntos.js`, `relevo.js` y `relevo.worklet.js`, el programa entre varios;
+  `emisora.js`, «La radio»; `bitacora.js`, lo que va a los reportes; y `marcos.js`, el guion, los mensajes y los reportes), `escribenos.js` (el chat del oyente), `escucha.js` (avisa quién oye),
   `letras.js` (las letras gruesas, dibujadas; se generan con `dev/contornos.py`) y los estilos
-  `tema.css`, `v21.css`, `v22.css`, `escribenos.css` y `cabina.css`.
+  `tema.css`, `v21.css`, `v22.css`, `escribenos.css`, `cabina.css`, `grabar.css`, `juntos.css` y `emisora.css`.
 - **sonidos/** — los 60 sonidos y fondos, y `LICENCIAS.md`, de dónde sale cada uno. Se sirven desde la web del ministerio.
 - **armar.mjs** — junta `fuente/` en los dos archivos que se pegan en AzuraCast. Usa el esbuild de
   `../mi-web-proyecto-deps` (o el de la variable `ESBUILD`): `node armar.mjs`
@@ -111,3 +112,25 @@ El orden del sonido: micrófono → voz pareja → efecto (`efectos.js`) → **s
 - **«Escríbenos»** (`escribenos.js`) está debajo de «Escuchar». Habla con `https://ministerioavivandoelfuego.com/api/radio/escribenos` sin cookies. La clave de la conversación la inventa el aparato del oyente, se guarda en `localStorage['af:escribenos']` y va en la cabecera `X-Conversacion`. Cada oyente ve solo lo suyo.
 - `radio…/public/avivando_el_fuego#escribenos` abre la ventana al llegar.
 - Pruebas en `repos/herramientas-radio`: `sonidos`, `ausente`, `marcos`, `marcos-real` y `escribenos`.
+
+## Un programa entre varios (v36)
+
+- Las voces van **directas** de un aparato a otro (WebRTC): siempre llama la Cabina, que mezcla y le manda a cada invitado el programa **sin su propia voz**. Con dos personas el retraso es de una décima de segundo, como una llamada. No sirve para cantar juntos.
+- Si las redes no se dejan (un teléfono con datos, por ejemplo), al segundo y medio el sonido pasa **por la web** (`relevo.js` y `relevo.worklet.js`), un poco más tarde y sin imagen. Gasta de los 5 GB al mes de la web: por eso tiene un tope.
+- El trato con la web, mensaje por mensaje, está en `docs/cabina-de-la-radio.md` del repositorio de la web («El programa entre varios»). **Primero se publica la web y después el tema.**
+- En la mezcla, cada invitado pasa por quitagraves, compresor y volumen propio; entra al programa por su puerta (su micrófono) y a la mezcla de los demás. «Hablar entre ustedes» cierra las puertas de todos y deja la conversación en `intimo`, que no llega ni al programa ni a la grabación.
+- Chrome solo entrega el sonido que llega de otro aparato si además está puesto en un `<audio>` callado: no quitarlo.
+- `pintar()` nunca llama a `invitados.cambio()`: se llamarían el uno al otro sin fin.
+
+## «La radio» (v36)
+
+- `emisora.js` usa la interfaz de AzuraCast con la sesión del panel: `queue`, `files/batch` (`queue` e `immediate`), `backend/skip` y `playlist`. Las filas de la cola no traen número: sale de `links.self`.
+- Nunca reinicia nada, y nunca pone la descripción «Programado desde la Cabina»: esa es de los programas.
+- Antes de apagar una lista, cambiarle el horario o borrarla, calcula si algún rato del día se queda sin música y lo pregunta.
+- Con alguien en vivo, saltar o poner una canción no se oye hasta que termine: lo dice.
+
+## Reportes y quién oye (v36)
+
+- `bitacora.js` anota lo que pasa en el programa (canciones, sonidos, pausas, invitados, oyentes, mensajes) y lo manda a la web al empezar, cada minuto y al terminar; si no hay señal, lo guarda en el equipo y lo manda después.
+- `escucha.js` avisa a la web, sin nombre ni dirección, que ese aparato está oyendo. Si la web contesta que no existe, deja de avisar hasta la próxima visita.
+- Pruebas en `repos/herramientas-radio`: `emisora`, `juntos`, `banda`, `reportes`, `reportes-antes` y `escucha`.

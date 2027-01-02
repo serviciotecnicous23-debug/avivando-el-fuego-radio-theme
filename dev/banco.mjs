@@ -44,7 +44,7 @@ const srv = http.createServer(async (q, r) => {
     }
     if (u.pathname.startsWith("/api/nowplaying")) {
       const d = await traer(u.pathname); if (d.s !== 200 || !/json/.test(d.t)) return di(d.s, d.t, d.b);
-      const j = JSON.parse(d.b), v = forzado || envivo;
+      const j = JSON.parse(d.b), v = forzado || envivo; guarda.enVivo(!!v); const s = guarda.suena(); if (s) { Object.assign(j, s); j.listeners = { current: 5, unique: 5, total: 5 }; j.live = { is_live: false, streamer_name: "", broadcast_start: null, art: null }; }
       if (j.now_playing && v) { j.live = { is_live: true, streamer_name: v.n, broadcast_start: Math.floor(Date.now() / 1000), art: null }; Object.assign(j.now_playing.song, { title: v.t, artist: v.h, text: v.h + " - " + v.t }); j.listeners = { current: 7, unique: 7, total: 7 }; }
       return di(200, d.t, JSON.stringify(j));
     }

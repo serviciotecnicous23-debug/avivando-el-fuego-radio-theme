@@ -73,6 +73,7 @@ export function montarSonidos(c) {
     sonar(s, hechos.get(id)); if (s.remate) traer(s.remate).catch(() => {});
   }
   function sonar(s, b) {
+    if (!prueba && !s.fondo) c.anota('sonido', { t: s.n, g: s.mio ? 'Los míos' : (GRUPOS.find((x) => x[0] === s.g) || [])[1] });
     const n = ctx.createBufferSource(), g = G(s.fondo ? 0 : s.gana || 1), v = { n, g, s, t: 0 }; n.buffer = b; n.connect(g); g.connect(s.fondo ? ganFon : ganSon);
     if (s.vuelta || s.fondo) { const [a, z] = s.vuelta || [0, b.duration]; n.loop = true; n.loopStart = a; n.loopEnd = z; }
     if (s.fondo) { for (const [k, w] of vivos) if (w.s.fondo) parar(k, 1.4); if (!prueba) { c.calla(); O.ultFon = s.id; recordar(); } rampa(g, s.gana || 1, 0.9); n.start(0, s.vuelta ? s.vuelta[0] : 0); }

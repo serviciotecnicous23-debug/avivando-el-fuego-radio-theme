@@ -92,9 +92,9 @@ export function montarGrabadora(c) {
     try { segundo = segundo || new AudioContext({ sampleRate: 48000 }); return { ctx: segundo, f: g, hz: 48000, puente: true }; } catch (e) { return null; }
   }
   function contar(donde) {
-    let q = 3, t = 0; c.mesa().cerrar(); const fin = () => { clearTimeout(t); c.cerrarHoja(); }, mudo = c.yo().mudo;
+    let q = 3, t = 0; c.mesa().cerrar(); const fin = () => { clearTimeout(t); c.pronto(false); c.cerrarHoja(); }, mudo = c.yo().mudo; c.pronto(true);
     c.hoja('Empieza a grabar en', '<p class="cb-cuenta" id="cb-cuenta">3</p><p>Esto <b>no sale al aire</b>. ' + (mudo ? 'Tu micrófono está cerrado: se graban la música y los sonidos, <b>pero no tu voz</b>.' : 'Se graba lo mismo que oyes: tu voz, la música y los sonidos.') + '</p>', (mudo ? [['Abrir mi micrófono', () => { fin(); c.habla(); empezar(); }]] : []).concat([['Todavía no', fin]]));
-    const sigue = () => { if ($('hoja').hidden) return; const n = $('cuenta'); if (n) n.textContent = q; if (q-- > 0) t = setTimeout(sigue, 1000); else { fin(); arrancar(donde); } }; sigue();
+    const sigue = () => { if ($('hoja').hidden) { c.pronto(false); return; } const n = $('cuenta'); if (n) n.textContent = q; if (q-- > 0) t = setTimeout(sigue, 1000); else { fin(); arrancar(donde); } }; sigue();
   }
   async function arrancar({ ctx, f, hz, puente }) {
     const d = new Date(); c.faltar(''); c.motor(); if (puente) ctx.resume().catch(() => {});
@@ -235,6 +235,7 @@ export function montarGrabadora(c) {
     try {
       if (!t.blob) t.blob = await armar(y, A, B, db, (n) => dice('Preparando el sonido… ' + Math.round(n * 100) + ' %', n * 0.3)); const q = c.programas(), s = (B - A) * y.seg;
       const m = await q.subir({ blob: t.blob, tipo: p.tipo, titulo: p.titulo, artista: etiquetas(p).artista, creada: p.creada, ext: p.f, segundos: s, alir: (n, x) => dice(x || 'Subiendo a la radio… ' + Math.round(n * 100) + ' %', 0.3 + n * 0.7) });
+      c.guardada({ creada: p.creada, id: m.id, s });
       if (p.tipo === 'jingle') { if (p.suena) await q.entreCanciones(m, true).catch(() => { falta = ' Falta ponerlo entre canciones: toca «Suena entre canciones».'; }); if (p.mano) c.mesa().ponerSep({ id: m.id, t: p.titulo, a: 'Tuyo', s: Math.round(s), k: '' }); }
       const abierta = z && z.p.id === p.id; if (abierta) cerrarFicha(); await disco.borrar(p.id); trabajos.delete(p.id); await refrescar(); q.guardado(m, p, abierta && !c.yo().aire, falta);   // primero se cierra la ficha: al cerrarse apunta la grabación, y la volvería a dejar aquí
     } catch (e) { t.mal = true; dice(e && e.cerrada ? 'Para guardarla, entra al panel de la radio en este navegador y toca «Intentar otra vez». La grabación sigue a salvo aquí.' : navigator.onLine === false ? 'Este equipo está sin internet. La grabación sigue a salvo aquí.' : 'No se pudo guardar en la radio. Sigue a salvo en este equipo: intenta otra vez.', 0); if (e && e.cerrada) c.programas().entrar(); }
