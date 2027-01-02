@@ -47,6 +47,7 @@
 import { dibujarMascara, letrasSVG } from './letras.js';
 import { montarCabina } from './cabina.js';
 import { montarEscribenos } from './escribenos.js';
+import { montarEscucha } from './escucha.js';
 
 (function () {
   'use strict';
@@ -158,12 +159,13 @@ import { montarEscribenos } from './escribenos.js';
   // v20 · ¿Es la web del ministerio la que tiene a la radio dentro? La radio la saluda y la web
   // contesta. Solo si contesta, "Juegos" y "Ministerio" le piden a la web que abra esas páginas
   // (la radio sigue sonando debajo); si no (otra página, o una web sin este cambio), hacen lo suyo.
-  var EN_LA_WEB = false;
+  var EN_LA_WEB = false, escucha = null, elPase = '';
   if (EMBEDDED) {
     window.addEventListener('message', function (e) {
       if (e.source !== window.parent || e.origin !== CFG.webOrigin) return;
       var d = e.data;
       if (d && d.af === 'web' && d.tipo === 'hola') EN_LA_WEB = true;
+      else if (d && d.af === 'web' && d.tipo === 'pase') { elPase = d.pase; if (escucha) escucha.pase(elPase); }   // v36 · de parte de quién se oye
     });
     try { window.parent.postMessage({ af: 'radio', tipo: 'hola' }, CFG.webOrigin); } catch (e) {}
   }
@@ -878,6 +880,8 @@ import { montarEscribenos } from './escribenos.js';
     var dt = document.querySelector('.af-tab[data-tab="' + p + '"]'); var dp = document.querySelector('.af-pane[data-pane="' + p + '"]');
     if (dt) dt.classList.add('active'); if (dp) dp.classList.add('active');
     escribenos = montarEscribenos({ api: (window.AF_WEB || CFG.webOrigin) + '/api/radio/escribenos', aviso: toast, sonando: function () { return Radio.sonando(); }, tocar: function () { Radio.toggle(); } });
+    escucha = montarEscucha({ api: (window.AF_WEB || CFG.webOrigin) + '/api/radio/escucha', quiere: function () { return Radio.sonando(); }, suena: function () { return Radio.estado() === 'playing'; }, en: function () { return /\bAvivandoApp\b/.test(navigator.userAgent) ? 'app' : EN_LA_WEB ? 'web' : 'radio'; } });
+    if (elPase) escucha.pase(elPase);
     bind(); setupMediaSession(); setupExtras();
     // v18 · llegada con #juegos (desde la dirección antigua o un enlace): el panel ya abierto.
     if (!EMBEDDED && location.hash === '#juegos' && location.hostname === CFG.officialHost) {
