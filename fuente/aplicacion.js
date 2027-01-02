@@ -43,7 +43,7 @@ export function montarAplicacion({ $, WEB, hoja, cerrarHoja, avisar, alAire }) {
   async function poner() {
     const p = window.__afInstallPrompt;
     if (p && !MANZANA) { window.__afInstallPrompt = null; try { await p.prompt(); await p.userChoice; } catch (e) {} pintar(); return; }
-    const u = navigator.userAgent, ya = MANZANA ? '' : '<p>Si ya la pusiste, ábrela con su ícono.</p>', [t, h] = PASOS[MANZANA ? 'iphone' : /Android/.test(u) ? 'android' : /Edg\//.test(u) ? 'edge' : /Chrome\//.test(u) ? 'chrome' : 'otro'];
+    const u = navigator.userAgent, ya = MANZANA ? '' : '<p>Si ya la pusiste, ábrela con su ícono.' + (/Android/.test(u) ? '' : ' Si dice «Abrir en…» en vez de «Instalar», es por la aplicación de la radio: quítala, pon la Cabina y vuelve a ponerla.') + '</p>', [t, h] = PASOS[MANZANA ? 'iphone' : /Android/.test(u) ? 'android' : /Edg\//.test(u) ? 'edge' : /Chrome\//.test(u) ? 'chrome' : 'otro'];
     hoja(t, h + (h.includes('<ol') ? ya : ''), [['Entendido', cerrarHoja, 'fuerte']]);
   }
   window.addEventListener('appinstalled', () => { pintar(); avisar('La Cabina ya está en tu equipo. Ábrela con su ícono.'); });
