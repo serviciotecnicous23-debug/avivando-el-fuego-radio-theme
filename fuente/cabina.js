@@ -13,6 +13,8 @@ import { montarMesa, PARTE_MUSICA, PARTE_SEPARADORES, PARTE_BIBLIOTECA, PARTE_MI
 import { montarEfectos, PARTE_EFECTOS } from './efectos.js';
 import { montarAudifonos, PARTE_AUDIFONOS } from './audifonos.js';
 import { montarAusencia } from './ausencia.js';
+import { montarAplicacion, PARTE_APP, MANZANA, enVentana } from './aplicacion.js';
+import { montarOtra } from './otra.js';
 import { montarMarcos, PARTE_GUION, PARTE_MENSAJES, PARTE_REPORTES } from './marcos.js';
 import { montarAtras } from './atras.js';
 import { montarGrabadora, PARTE_PARA, PARTE_PAUSA, BOTON_PAUSA, PARTE_FICHA } from './grabadora.js';
@@ -150,7 +152,7 @@ ${PARTE_MENSAJES()}
         <label class="cb-si"><input id="cb-copia" type="checkbox" checked><span>Guardar una copia del programa en este equipo</span></label>
         <label class="cb-si"><input id="cb-anuncia" type="checkbox" checked><span>Mostrar la canción a los oyentes cuando mi micrófono está cerrado</span></label>
         <label>Calidad del envío<select id="cb-kbps"><option value="64">Ligera · para internet lento</option><option value="128" selected>Normal</option><option value="192">Alta · con buen internet</option></select></label>
-        <p class="cb-nota"><button type="button" class="cb-enlace" data-hoja="programas">Transmitir con otro programa</button> · <a class="cb-enlace" href="?original=1">Mesa original de AzuraCast</a></p>
+        <p class="cb-nota"><button type="button" class="cb-enlace" data-hoja="programas">Transmitir con otro programa</button> · <a class="cb-enlace" href="?original=1">Mesa original de AzuraCast</a></p>${PARTE_APP}
       </section>
     </div>
     <div class="cb-espacio">${PARTE_RADIO(I)}
@@ -161,7 +163,25 @@ ${PARTE_BIBLIOTECA(I)}${PARTE_MIS(I)}${PARTE_FICHA(I)}${PARTE_INVITA(I)}${HOJAS_
   <div class="cb-hoja" id="cb-hoja" hidden role="dialog" aria-modal="true" aria-labelledby="cb-hoja-t"><div class="cb-papel"><h2 id="cb-hoja-t"></h2><div id="cb-hoja-c"></div><div class="cb-botones" id="cb-hoja-b"></div></div></div>
 </div>`;
 
-const HOJAS = (CFG) => ({
+/** Lo que pasa al irse a otra página depende del aparato: cada uno lee lo suyo. */
+const AFUERA = (movil) => (MANZANA ? `<h3>Si abres otra aplicación o bloqueas el teléfono</h3><ul class="cb-lista">
+    <li><b>Tu voz sigue al aire.</b> Puedes leer noticias en X, en Instagram o donde quieras.</li>
+    <li>Para eso, abre la Cabina en <b>Safari</b>. Si la abres como aplicación, sin la barra de Safari, el iPhone le cierra el micrófono al salir.</li>
+    <li>Si en la otra aplicación <b>suena</b> un video, el iPhone le da el sonido a ella y a ti te calla mientras dure. El video no sale al aire. Déjalos en silencio y no pasa nada.</li>
+    <li>Cuando ese sonido termina, tu micrófono vuelve. Si no vuelve, regresa a la Cabina: se conecta sin que toques nada.</li></ul>`
+  : movil ? `<h3>Si abres otra aplicación o bloqueas el teléfono</h3><ul class="cb-lista">
+    <li><b>La radio no se corta.</b> Tu teléfono cierra el micrófono a los pocos segundos, y en ese momento sigue tu música: la fila que preparaste o, si no hay canciones, un fondo suave.</li>
+    <li><b>¿Quieres hablar mientras lees otra cosa?</b> Usa la pantalla dividida: la Cabina en una mitad y la otra aplicación en la otra. Así tu micrófono sigue abierto.</li>
+    <li>Al volver sigues al aire, sin tocar nada. Tu micrófono se conecta otra vez y la Cabina te cuenta qué sonó mientras tanto.</li>
+    <li>Si tardas mucho y ya no quedan canciones, sigue la programación de la radio. Cuando regresas, vuelves a entrar con tu micrófono cerrado: lo abres tú.</li>
+    <li>Con el teléfono bloqueado puedes pausar la música o pasar a la que sigue desde la pantalla.</li></ul>`
+    : `<h3>Mientras lees otras páginas</h3><ul class="cb-lista">
+    <li><b>Tu micrófono sigue abierto.</b> Cambia de pestaña, minimiza la Cabina o abre otro programa: te siguen oyendo igual. Solo se cierra si lo silencias tú.</li>
+    <li>Lo que suene en otra página <b>no sale al aire</b>. Ponte audífonos: así tampoco lo recoge tu micrófono.</li>
+    <li>¿Quieres que los oyentes oigan un video? En <b>Música</b>, toca <b>Pasar el sonido de otra página</b> y elige la pestaña. Tócalo otra vez para quitarlo.</li>
+    <li>No cierres la ventana de la Cabina: eso sí termina la transmisión.</li></ul>`);
+
+const HOJAS = (CFG, movil) => ({
   ayuda: ['Cómo salir en vivo', `<ol class="cb-lista">
     <li><b>Prueba el micrófono.</b> Toca el círculo y habla: el fuego tiene que moverse con tu voz.</li>
     <li><b>Escribe el programa</b> y quién habla.</li>
@@ -173,7 +193,7 @@ const HOJAS = (CFG) => ({
     <li>¿Te equivocaste? Toca <b>Grabando</b> para hacer una pausa, quita los últimos segundos y sigue desde ahí.</li>
     <li>Al terminar lo oyes, recortas el principio y el final, le pones nombre y dices si es un <b>jingle</b> o un <b>programa</b>.</li>
     <li>Mientras grabas se va guardando en este equipo. Si se cierra la página o se acaba la batería, lo encuentras en <b>Mis programas</b>.</li>
-    <li>En el teléfono, si sales de la página la grabación se pone en pausa sola.</li></ul>
+    ${MANZANA && movil ? '<li>En Safari puedes salir de la página mientras grabas: no se detiene. Si otra aplicación usa el sonido, se pone en pausa sola.</li>' : movil ? '<li>Si sales de la página, la grabación se pone en pausa sola.</li>' : '<li>Puedes mirar otras páginas mientras grabas: no se detiene.</li>'}</ul>
     <h3>Mis programas</h3><ul class="cb-lista">
     <li>Se abre arriba, en <b>Programas</b>. Ahí están los que salieron en vivo, los que grabaste y tus jingles. Tócalos para oírlos: solo los oyes tú.</li>
     <li>Con <b>Programar</b> les pones cuándo salen: una vez, cada semana o cada día. Entran solos a esa hora. Si en ese momento estás en vivo, salen cuando termines.</li>
@@ -223,12 +243,7 @@ const HOJAS = (CFG) => ({
     <li>En <b>Guion</b> tienes lo que vas a decir. Puedes ir a la música o a los sonidos y al volver sigue en el mismo renglón.</li>
     <li>En <b>Mensajes</b> llega lo que te escriben los oyentes desde «Escríbenos». Solo lo ves tú; ellos no ven lo de los demás.</li>
     <li>El número rojo son los que no has leído. Tu micrófono y la música se quedan siempre a la vista.</li></ul>
-    <h3>Si bloqueas el teléfono o abres otra aplicación</h3><ul class="cb-lista">
-    <li><b>La radio no se corta.</b> El teléfono cierra tu micrófono, y en ese momento sigue tu música: la fila que preparaste o, si no hay canciones, un fondo suave.</li>
-    <li>Al volver sigues al aire, sin tocar nada. Tu micrófono se conecta otra vez y la Cabina te cuenta qué sonó mientras tanto.</li>
-    <li>Si tardas mucho y ya no quedan canciones, sigue la programación de la radio. Cuando regresas, vuelves a entrar con tu micrófono cerrado: lo abres tú.</li>
-    <li>Con el teléfono bloqueado puedes pausar la música o pasar a la que sigue desde la pantalla.</li>
-    <li>Tu micrófono nunca se abre solo mientras no estás mirando la página, salvo que te estés oyendo en los audífonos.</li></ul>
+    ${AFUERA(movil)}
     <h3>Oírte mientras hablas</h3><ul class="cb-lista">
     <li>Conecta tus audífonos y toca <b>Oírme en mis audífonos</b>. Oyes tu voz con la música, al momento y como sale al aire.</li>
     <li>El volumen de ahí solo cambia lo que oyes tú.</li>
@@ -282,8 +297,13 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   let anCrudo, mic = O.microfono || '', abiertoEn = 0, conSenal = 0, buscando = false, insiste = false, aviso = '', avisoHasta = 0; const sinSonido = new Set();
   const muestras = new Float32Array(1024);
 
+  /* El iPhone para todo el sonido de la página en cuanto se pasa a otra aplicación, aunque el micrófono siga abierto, salvo que la
+     página diga para qué lo usa. Con «play-and-record» la transmisión sigue, voz incluida; con música sola basta «playback», y sin estar
+     al aire se deja como estaba. (Solo Safari tiene esto; los demás navegadores no hacen nada aquí.) */
+  function sesion() { const s = navigator.audioSession; if (!s) return; const t = flujo || abriendo ? 'play-and-record' : fase === 'lista' ? 'auto' : 'playback'; if (s.type !== t) try { s.type = t; } catch (e) {} }
+
   function motor() {
-    if (!ctx) {
+    sesion(); if (!ctx) {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
       const G = (v) => { const g = ctx.createGain(); g.gain.value = v; return g; };
       const limitador = () => { const l = ctx.createDynamicsCompressor(); l.threshold.value = -3; l.knee.value = 0; l.ratio.value = 20; l.attack.value = 0.002; l.release.value = 0.2; return l; };
@@ -324,20 +344,22 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   async function abrirMic(sinDecir) {
     if (abriendo) return false;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { decir('Este navegador no deja usar el micrófono. Abre esta página en Chrome o en Safari.', 'mal'); return false; }
-    abriendo = true; motor(); pintar();
+    abriendo = true; sesion(); motor(); pintar();
     // El navegador puede estar preguntando, o esperar a que esta ventana quede delante: que se sepa.
     if (!buscando && !sinDecir) decir('Abriendo el micrófono… Si el navegador te pregunta, toca «Permitir».', 'ojo');
     const tarda = setTimeout(() => { abriendo = false; pintar(); decir('El navegador no abre el micrófono. Mira si arriba te pide permiso; si no, ciérralo del todo, vuelve a abrirlo y entra otra vez.', 'mal'); }, 9000);
     const voz = O.modo !== 'mesa';
-    const pide = { echoCancellation: quitaEco(), noiseSuppression: voz, autoGainControl: voz, channelCount: { ideal: voz ? 1 : 2 } };
+    // «all»: que no entre por el micrófono nada de lo que suena en la computadora, aunque sea de otro programa. Donde no existe, vale como «sí».
+    const pide = { echoCancellation: quitaEco() && (movil || 'all'), noiseSuppression: voz, autoGainControl: voz, channelCount: { ideal: voz ? 1 : 2 } };
+    const pedir = async () => { try { return await navigator.mediaDevices.getUserMedia({ audio: pide }); } catch (e) { if (pide.echoCancellation !== 'all' || /NotAllowed|Security|NotFound|Overconstrained/.test(e.name)) throw e; pide.echoCancellation = true; return navigator.mediaDevices.getUserMedia({ audio: pide }); } };
     await leerAparatos(); let uso = cualUso(); if (uso) pide.deviceId = { exact: uso.id }; else if (mic) pide.deviceId = { exact: mic };
     try {
       let f;
-      try { f = await navigator.mediaDevices.getUserMedia({ audio: pide }); }
-      catch (e) { if (!pide.deviceId || !/NotFound|Overconstrained/.test(e.name)) throw e; mic = ''; delete pide.deviceId; f = await navigator.mediaDevices.getUserMedia({ audio: pide }); }
+      try { f = await pedir(); }
+      catch (e) { if (!pide.deviceId || !/NotFound|Overconstrained/.test(e.name)) throw e; mic = ''; delete pide.deviceId; f = await pedir(); }
       if (!movil && !pide.deviceId) {   // la primera vez los nombres solo se saben después de permitir: si entregó otro, se cambia
         await leerAparatos(); uso = cualUso();
-        if (uso && CLARO(f.getAudioTracks()[0].label) !== uso.n) { f.getTracks().forEach((t) => t.stop()); f = await navigator.mediaDevices.getUserMedia({ audio: Object.assign(pide, { deviceId: { exact: uso.id } }) }); }
+        if (uso && CLARO(f.getAudioTracks()[0].label) !== uso.n) { f.getTracks().forEach((t) => t.stop()); pide.deviceId = { exact: uso.id }; f = await pedir(); }
       }
       const era = nombreMic(); soltarMic(); flujo = f; nodoMic = ctx.createMediaStreamSource(f); nodoMic.connect(ganMic);
       anCrudo = ctx.createAnalyser(); anCrudo.fftSize = 1024; nodoMic.connect(anCrudo);   // uno nuevo cada vez: el anterior guarda restos del otro micrófono
@@ -360,9 +382,10 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   function soltarMic() {
     if (nodoMic) { try { nodoMic.disconnect(); } catch (e) {} nodoMic = null; }
     if (flujo) { const f = flujo; flujo = null; f.getTracks().forEach((t) => t.stop()); }
+    sesion();
   }
   /** Al aire y sin micrófono (se desconectó): se intenta con el que quede. */
-  function recuperarMic() { setTimeout(() => { if (!flujo && fase !== 'lista') abrirMic().then((ok) => { if (!ok) recuperarMic(); }); }, 2500); }
+  function recuperarMic() { setTimeout(() => { if (movil && document.hidden) return recuperarMic(); if (!flujo && fase !== 'lista') abrirMic().then((ok) => { if (!ok) recuperarMic(); }); }, 2500); }
 
   const CLARO = (t) => t.replace(/^(predeterminado|default)\s*-\s*/i, '').replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*$/i, '').replace(/^(?:microphone|micrófono|mic)\s*\((.+)\)$/i, '$1');
   // v25 · «El del equipo» es un apodo: el navegador guarda su propia preferencia y puede entregar otro (el Edge de Luis
@@ -416,12 +439,20 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
     if (!flujo) return; anCrudo.getFloatTimeDomainData(muestras);
     for (const v of muestras) if (v > 1e-5 || v < -1e-5) { if (!conSenal && O.microfono !== mic) { O.microfono = mic; recordar(); } conSenal = ahora; return; }
   }
-  setInterval(() => {
-    if (!ctx) return; const ahora = Date.now();
+  /** En la computadora y en el iPhone (en Safari, no desde un ícono) el micrófono sigue abierto aunque esté en otra página. Android lo cierra a los segundos de salir. */
+  const sigueFuera = !movil || (MANZANA && !enVentana());
+  /** ¿Sigue ahí su voz? Callarse un rato para leer no es haber perdido el micrófono, y hay micrófonos que en silencio dan cero absoluto. */
+  function hayVoz() {
+    if (!flujo || mudo || ctx.state !== 'running') return false; const p = flujo.getAudioTracks()[0], nada = Date.now() - conSenal;
+    return nada < (document.hidden ? 400 : 700) || (sigueFuera && !p.muted && p.readyState === 'live' && nada < (movil ? 8000 : 20000));
+  }
+  let medido = 0; setInterval(escucho, 100);
+  function escucho() {
+    if (!ctx) return; const ahora = medido = Date.now();
     // Una llamada o un cambio de bocina pueden detener el sonido: al aire se vuelve a encender solo.
     if (fase !== 'lista' && ctx.state !== 'running' && ahora - revive > 1200) { revive = ahora; audifonos.revisar(); ctx.resume().catch(() => {}); decir('El sonido se detuvo. Lo estoy encendiendo otra vez…', 'mal'); }
     const graba = fase === 'graba', parada = graba && grabadora.enPausa(), ellos = hablanEllos = invitados.medir(), priv = invitados.privado(), con = fase === 'lista' ? '' : invitados.nombres(), va = [fase, mudo, !!flujo, parada].join(); if (va !== dicho) { dicho = va; invitados.cambio(); } if (ellos && !fuera) ausencia.habla();
-    if (!flujo) { nivelVoz = -99; mesa.nivelar(ellos); efectos.son.nivelar(ellos); marcos.voz(false); cb.style.setProperty('--n', 0); if (graba && !abriendo) decir(parada ? 'En pausa: no se está grabando nada.' : 'Se graba sin tu voz. Toca el círculo para abrir tu micrófono.', 'ojo'); return; }
+    if (!flujo) { nivelVoz = -99; mesa.nivelar(ellos); otra.nivelar(ellos); efectos.son.nivelar(ellos); marcos.voz(false); cb.style.setProperty('--n', 0); if (graba && !abriendo) decir(parada ? 'En pausa: no se está grabando nada.' : 'Se graba sin tu voz. Toca el círculo para abrir tu micrófono.', 'ojo'); return; }
     const n = nivelVoz = db();
     mirarCrudo(ahora);
     const cero = ahora - Math.max(conSenal, abiertoEn);
@@ -430,9 +461,9 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
     pico = Math.max(pico - 1.1, n);
     if (n > -52) silencioDesde = ahora;
     if (n > -38) { hablando = ahora; oida = true; }
-    const suVoz = !mudo && ahora - hablando < 900; if (suVoz && !fuera) ausencia.habla(); mesa.nivelar(suVoz || ellos); efectos.son.nivelar(suVoz || ellos); marcos.voz(!mudo && n > -38); audifonos.vigilar(ahora);
+    const suVoz = !mudo && ahora - hablando < 900; if (suVoz && !fuera) ausencia.habla(); mesa.nivelar(suVoz || ellos); otra.nivelar(suVoz || ellos); efectos.son.nivelar(suVoz || ellos); marcos.voz(!mudo && n > -38); audifonos.vigilar(ahora);
     cb.style.setProperty('--n', Math.max(0, Math.min(1, (n + 58) / 46)).toFixed(2)); const habla = String(mudo && fase !== 'lista' && ahora - hablando < 700); if (cb.dataset.habla !== habla) cb.dataset.habla = habla;
-    const hueco = mudo && fase === 'aire' && sube < 0.01 && !mesa.cancion() && !mesa.separador() && !efectos.son.suenan(); if (!hueco) sonabaEn = ahora;   // cerrado y sin música: a los oyentes no les llega nada
+    const hueco = mudo && fase === 'aire' && sube < 0.01 && !mesa.cancion() && !mesa.separador() && !efectos.son.suenan() && !otra.suena(); if (!hueco) sonabaEn = ahora;   // cerrado y sin música: a los oyentes no les llega nada
     if (grabando || abriendo || buscando || ahora - ultimoDicho < 700) return;
     ultimoDicho = ahora;
     if (parada) decir('En pausa: no se está grabando nada.', 'ojo');
@@ -444,7 +475,7 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
     else if (pico < -34) decir('Se oye bajito. Acércate o sube el volumen del micrófono.', 'ojo');
     else if (fase === 'volviendo') decir('Tu micrófono está listo: en cuanto vuelva la conexión te oyen.', 'ojo');
     else decir(fase === 'aire' ? 'Te están oyendo bien.' : graba ? 'Se está grabando bien.' : grabadora.para() === 'grabar' ? 'Se oye bien. Cuando quieras, empieza a grabar.' : 'Se oye bien. Cuando quieras, sal al aire.', 'bien');
-  }, 100);
+  }
 
   /* ---------------- el fuego alrededor del micrófono ---------------- */
   const lienzo = $('fuego'), pl = lienzo.getContext('2d'), espectro = new Uint8Array(128), quieto = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -626,7 +657,7 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
     clearTimeout(reintentoT); clearTimeout(cuentaT); reintentoT = 0;
     const duro = desde ? (Date.now() - desde) / 1000 : 0, yo = con; con = null; cred = null; if (duro && O.emisiones && O.emisiones[0]) { O.emisiones[0].fin = Date.now(); recordar(); }
     if (yo) { yo.fin = true; if (yo.rec && yo.rec.state !== 'inactive') { try { yo.rec.stop(); } catch (e) {} } try { yo.ws.close(1000); } catch (e) {} }
-    cedida = false; ausencia.soltar(); fase = 'lista'; desde = 0; if (duro) callado = false; comoEstaba(); if (duro) { mesa.callar(); efectos.acabo(); }
+    cedida = false; ausencia.soltar(); fase = 'lista'; desde = 0; if (duro) callado = false; comoEstaba(); if (duro) { mesa.callar(); efectos.acabo(); otra.quitar(); }
     if (candado) { candado.release().catch(() => {}); candado = null; }
     const copia = cerrarCopia();
     try { if (history.state && history.state.afCabina) history.back(); } catch (e) {}
@@ -715,12 +746,13 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   /** Al volver a la página al aire: se le cuenta qué oyeron los demás mientras no estaba, y su micrófono se conecta otra vez si el teléfono lo cortó. */
   function volvio(f) {
     const s = (Date.now() - f.en) / 1000, q = ausencia.vuelve() || { canciones: [], nada: 0 }, parado = s - (ctx.currentTime - f.reloj), m = q.canciones, pone = 'la radio siguió con su programación.';
+    const seCorto = MANZANA && movil && !mudo && q.sinVoz > 3000 ? (enVentana() ? ' Tu voz se cortó al salir: para que siga, abre la Cabina en Safari, no desde su ícono.' : ' Tu voz se cortó ' + cuanto(q.sinVoz / 1000) + ': otra aplicación usó el sonido, o no abriste la Cabina en Safari.') : '';
     if (flujo && !mudo) setTimeout(() => { if (fase !== 'lista' && flujo && !document.hidden && Date.now() - conSenal > 1200) abrirMic(true); }, 1300);   // si no volvió solo, se abre otra vez
     if (q.cedida) { contarle('Volviste al aire' + (efectos.son.fondo() ? ' con un fondo suave' : '') + '. Mientras no estabas, ' + pone + ' Abre tu micrófono para hablar.', true); return; }
     if (f.cayo) { contarle((fase === 'aire' ? 'Estás otra vez al aire.' : 'Entrando otra vez al aire.') + ' Se fue la conexión un momento y ' + pone, true); return; }
-    if (parado > 7) { contarle('Sigues al aire. Tu teléfono detuvo la Cabina ' + cuanto(parado) + ' y en ese rato ' + pone, true); return; }
+    if (parado > 7) { contarle('Sigues al aire. Tu teléfono detuvo la Cabina ' + cuanto(parado) + ' y en ese rato ' + pone + seCorto, true); return; }
     if (s < 3 || (!movil && !m.length && !q.fondo && !f.cerro)) return;
-    contarle('Sigues al aire. ' + (m.length ? 'Mientras no estabas siguió tu música: «' + m[m.length - 1] + '».' : q.fondo ? 'Mientras no estabas sonó un fondo suave. Se va cuando hables.' : 'Nada se cortó.') + (mudo ? ' Tu micrófono está cerrado.' : ''), true);
+    contarle('Sigues al aire. ' + (m.length ? 'Mientras no estabas siguió tu música: «' + m[m.length - 1] + '».' : q.fondo ? 'Mientras no estabas sonó un fondo suave. Se va cuando hables.' : seCorto ? '' : 'Nada se cortó.') + (mudo ? ' Tu micrófono está cerrado.' : seCorto), true);
   }
   window.addEventListener('beforeunload', (e) => { if (fase === 'aire' || fase === 'volviendo' || fase === 'graba' || grabadora.subiendo() || invitados.dentro().length) { e.preventDefault(); e.returnValue = ''; } });
   window.addEventListener('popstate', () => { if (mesa.atras() || atras.atras()) return; if (fase === 'aire' || fase === 'volviendo') { try { history.pushState({ afCabina: 1 }, ''); } catch (e) {} pedirTerminar(); } });
@@ -737,9 +769,11 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
 
   const efectos = montarEfectos({ anota, $, O, recordar, motor, movil, mesa: () => mesa, pintar: () => pintar(), yo: () => ({ aire: fase !== 'lista', graba: fase === 'graba', abierto: !!flujo, oye: audifonos.oye() }) });
 
-  const ausencia = montarAusencia({ movil, foto: CFG.logo, mirar: () => { mirarCrudo(Date.now()); hablanEllos = invitados.medir(); }, mesa: () => mesa, son: () => efectos.son, sinPrueba: () => efectos.dejarPrueba(), ceder, retomar,
-    yo: () => ({ aire: fase === 'aire' || fase === 'volviendo', mudo, voz: (!!flujo && !mudo && ctx.state === 'running' && Date.now() - conSenal < (document.hidden ? 400 : 700)) || invitados.acompanan(), suena: !!mesa.cancion() || !!mesa.separador() || efectos.son.suenan() > 0, cancion: mesa.cancion() }) });
+  const ausencia = montarAusencia({ movil, foto: CFG.logo, mirar: () => { if (Date.now() - medido > 150) escucho(); else { mirarCrudo(Date.now()); hablanEllos = invitados.medir(); } },   // escondida, el reloj de la página va a saltos: el ayudante mide por ella
+    mesa: () => mesa, son: () => efectos.son, sinPrueba: () => efectos.dejarPrueba(), ceder, retomar,
+    yo: () => ({ aire: fase === 'aire' || fase === 'volviendo', graba: fase === 'graba', mudo, abierto: !movil && !!flujo && !mudo, parado: ctx.state !== 'running', voz: hayVoz() || invitados.acompanan(), habla: flujo && !mudo ? hablando : 0, suena: !!mesa.cancion() || !!mesa.separador() || efectos.son.suenan() > 0 || otra.suena(), cancion: mesa.cancion() }) });
 
+  const otra = montarOtra({ $, O, movil, motor, piezas: () => piezas, avisar: (t) => decirAviso(t, true), pintar: () => pintar(), anota });
   const WEB = window.AF_WEB || CFG.webOrigin;
   const marcos = montarMarcos({ $, web: WEB, ver: (v) => ver(v), seVe: (k) => (window.innerWidth < 900 || enOtro() ? cb.dataset.vista : k === 'guion' ? cb.dataset.centro : cb.dataset.derecha) === k, sinLeer, pantalla: (si) => { cb.dataset.pantalla = String(si); medirHueco(); }, trae: (que, datos) => emisora.trae(que, datos),
     yo: () => { const m = mesa.cancion(), q = mesa.queda(); return { alAire: fase === 'aire' || fase === 'volviendo', desde: desde || null, microfono: !flujo ? 'apagado' : mudo ? 'cerrado' : 'abierto', cancion: m ? m.t : null, quedan: m && q ? Math.round(q) : null }; } });
@@ -749,8 +783,8 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   /* ---------------- grabar y lo guardado (grabadora.js y programas.js) ---------------- */
   const presta = { $, I, CFG, O, recordar, motor, movil, limpiarTitulo, hoja, cerrarHoja, tapar, atras, faltar: (t) => faltar(t), contarle: (t, bien) => contarle(t, !!bien), pintar: () => pintar(), mesa: () => mesa, efectos: () => efectos, audifonos, casa: () => oido };
   const programas = montarProgramas(Object.assign({ hizo: (...a) => bitacora.hizo(...a), grabadora: () => grabadora, zona: () => (np && np.station && np.station.timezone) || 'America/Chicago', aire: () => fase !== 'lista' && fase !== 'graba', grabar: () => { ver('mic'); grabadora.elegir('grabar'); window.scrollTo(0, 0); } }, presta));
-  let casiGraba = false; const grabadora = montarGrabadora(Object.assign({ pronto: (si) => { casiGraba = si; invitados.cambio(); }, guardada: (x) => bitacora.guardada(x), programas: () => programas, abrirMic: (q) => abrirMic(q), voz: (si) => cerrarVoz(si), habla: () => { callado = false; }, despierta: () => despierta(), esperarVoz: (fn) => esperarVoz(fn, 'Grabar así'), nodo: () => limite, chorro: () => salida.stream,
-    yo: () => ({ aire: fase === 'aire' || fase === 'volviendo', mudo, callado, flujo, oida, conSenal }), fase: (f) => { if (f === 'lista' && invitados.privado()) invitados.secreto(false); fase = f; ultimoDicho = 0; if (f === 'graba') ver('mic'); invitados.cambio(); }, suelta: () => { callado = false; comoEstaba(); if (candado) { candado.release().catch(() => {}); candado = null; } } }, presta));
+  let casiGraba = false; const grabadora = montarGrabadora(Object.assign({ pronto: (si) => { casiGraba = si; invitados.cambio(); }, guardada: (x) => bitacora.guardada(x), programas: () => programas, abrirMic: (q) => abrirMic(q), voz: (si) => cerrarVoz(si), habla: () => { callado = false; }, despierta: () => despierta(), sigueFuera: () => sigueFuera, esperarVoz: (fn) => esperarVoz(fn, 'Grabar así'), nodo: () => limite, chorro: () => salida.stream,
+    yo: () => ({ aire: fase === 'aire' || fase === 'volviendo', mudo, callado, flujo, oida, conSenal }), fase: (f) => { if (f === 'lista' && invitados.privado()) invitados.secreto(false); fase = f; ultimoDicho = 0; if (f === 'graba') ausencia.sostener(); else if (f === 'lista') { ausencia.soltar(); otra.quitar(); } if (f === 'graba') ver('mic'); invitados.cambio(); }, suelta: () => { callado = false; comoEstaba(); if (candado) { candado.release().catch(() => {}); candado = null; } } }, presta));
 
   /* ---------------- los invitados y el diario de cada programa (invitados.js, bitacora.js) ---------------- */
   const invitados = montarInvitados(Object.assign({ cb, web: WEB, correo: (...a) => marcos.correo(...a), nodos: () => piezas, anota, hizo: (...a) => bitacora.hizo(...a), silenciar: (si) => cerrarVoz(si), aMensajes: () => ver('mensajes'),
@@ -760,8 +794,8 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
     timbre: () => { vibrar([90, 60, 90]); if (!ctx || ctx.state !== 'running' || (fase !== 'lista' && !audifonos.oye())) return; [[784, 0], [1047, 0.16]].forEach(([f, t]) => { const o = ctx.createOscillator(), g = ctx.createGain(), q = ctx.currentTime + t; o.frequency.value = f; g.gain.setValueAtTime(0, q); g.gain.linearRampToValueAtTime(0.16, q + 0.015); g.gain.exponentialRampToValueAtTime(0.001, q + 0.5); o.connect(g); g.connect(oido); o.start(q); o.stop(q + 0.55); }); },
     hablan: (l) => $('inv-on').toggleAttribute('data-habla', l.length > 0) }, presta));
   const bitacora = montarBitacora({ movil, correo: (...a) => marcos.correo(...a), empieza: () => invitados.empieza(), cuentas: () => invitados.cuentas(),
-    mira: () => ({ fase, desde, cedida, flujo: !!flujo, mudo, pausa: fase === 'graba' && grabadora.enPausa(), fuera: !!fuera, cancion: mesa.cancion(), fondo: efectos.son.fondo(), efecto: efectos.activa() === 'natural' ? '' : efectos.nombre(), titulo: anunciado && fase !== 'graba' ? anunciado.title : O.titulo, habla: O.habla,
-      habla1: !!flujo && !mudo && Date.now() - hablando < 900, suena: !!mesa.cancion() || !!efectos.son.fondo(), ellos: hablanEllos, oyentes: np && np.listeners ? np.listeners.current || 0 : null }) });
+    mira: () => ({ fase, desde, cedida, flujo: !!flujo, mudo, pausa: fase === 'graba' && grabadora.enPausa(), fuera: movil && !!fuera, cancion: mesa.cancion(), fondo: efectos.son.fondo(), efecto: efectos.activa() === 'natural' ? '' : efectos.nombre(), titulo: anunciado && fase !== 'graba' ? anunciado.title : O.titulo, habla: O.habla,
+      habla1: !!flujo && !mudo && Date.now() - hablando < 900, suena: !!mesa.cancion() || !!efectos.son.fondo() || otra.suena(), ellos: hablanEllos, oyentes: np && np.listeners ? np.listeners.current || 0 : null }) });
 
   /* ---------------- administrar la radio (emisora.js) ---------------- */
   const emisora = montarEmisora(Object.assign({ pide: programas.pide, enviar: programas.enviar, buscar: programas.buscar, entrar: programas.entrar, misProgramas: (k) => programas.abrir(k), oirPrograma: programas.oirlo, aReportes: () => ver('reportes'), hizo: (...a) => bitacora.hizo(...a),
@@ -812,7 +846,7 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   function cerrarHoja() { $('hoja').hidden = true; tapar(false); if (focoAntes && focoAntes.focus) focoAntes.focus({ preventScroll: true }); }
 
   function pintar() {
-    const aire = fase === 'aire', vivo = aire || fase === 'volviendo', graba = fase === 'graba', parada = graba && grabadora.enPausa(), para = grabadora.para() === 'grabar';
+    sesion(); const aire = fase === 'aire', vivo = aire || fase === 'volviendo', graba = fase === 'graba', parada = graba && grabadora.enPausa(), para = grabadora.para() === 'grabar';
     cb.dataset.fase = fase; cb.dataset.pausa = String(parada); $('para').hidden = fase !== 'lista'; cb.dataset.mic = flujo ? (mudo ? 'mudo' : 'abierto') : 'cerrado';
     document.documentElement.classList.toggle('cb-vivo', vivo);
     poner($('luz'), { lista: 'Fuera del aire', conectando: 'Entrando…', aire: 'Al aire', volviendo: 'Volviendo…', graba: parada ? 'En pausa' : 'Grabando' }[fase]);
@@ -914,7 +948,7 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   if (window.ResizeObserver) { const o = new ResizeObserver(medirHueco); o.observe(cb.querySelector('.cb-barra')); o.observe(cb.querySelector('.cb-alto')); }
   window.addEventListener('resize', enMarcos); if (window.visualViewport) ['resize', 'scroll'].forEach((k) => window.visualViewport.addEventListener(k, medirHueco));
   cb.querySelectorAll('[data-ir]').forEach((b) => { b.onclick = () => { if (b.dataset.ir === 'mic') { ver('mic'); if (!flujo) $('mic').click(); } else faltar('', b.dataset.ir); }; });
-  cb.addEventListener('click', (e) => { const h = e.target.closest('[data-hoja]'); if (h) { const [t, c] = HOJAS(CFG)[h.dataset.hoja]; hoja(t, c); } else if (e.target.id === 'cb-hoja' && fase !== 'conectando') cerrarHoja(); });
+  cb.addEventListener('click', (e) => { const h = e.target.closest('[data-hoja]'); if (h) { const [t, c] = HOJAS(CFG, movil)[h.dataset.hoja]; hoja(t, c); } else if (e.target.id === 'cb-hoja' && fase !== 'conectando') cerrarHoja(); });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !$('hoja').hidden && fase !== 'conectando') { cerrarHoja(); return; }
     if ($('hoja').hidden && (grabadora.tecla(e) || programas.tecla(e) || invitados.tecla(e) || emisora.tecla(e))) return; if (grabadora.abierta() || programas.abierta() || invitados.abierta() || emisora.abierta()) return;
@@ -939,6 +973,8 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
     $('usuario').value = O.usuario; $('usuario').autocomplete = 'username'; $('clave').autocomplete = 'current-password';
   }
   if (location.pathname.indexOf('/dj') > 0 && location.hostname !== CFG.officialHost && /sslip\.io$/.test(location.hostname)) decir('Estás en la dirección antigua. Mejor abre la cabina en ' + CFG.officialHost + '.', 'ojo');
+  montarAplicacion({ $, WEB, hoja, cerrarHoja, avisar: (t) => contarle(t, true), alAire: () => fase === 'aire' || fase === 'volviendo' });
+  if (MANZANA && movil && enVentana()) contarle('La abriste desde su ícono. Para seguir hablando mientras usas otras aplicaciones, ábrela en Safari.', false);
   columna('centro', 'musica'); columna('derecha', 'sonidos'); pintar(); mirarEmisora(); setTimeout(() => { marcos.abrir('mensajes'); invitados.mira(); }, 1200);   // abierto desde el principio, para saber si alguien escribió o si un invitado espera
   // Para revisar desde la consola.
   window.__afCabina = { fase: () => fase, mudo: () => mudo, confirmada: () => confirmada, nivel: () => pico, sale: () => sube, mesa: () => mesa._(), efectos: () => efectos._(), parar: () => efectos.son.pararTodo(0.1), audifonos: () => audifonos._(), ausencia: () => ausencia._(), marcos: () => marcos._(), grabadora: () => grabadora._(), programas: () => programas._(), invitados: () => invitados._(), diario: () => bitacora._(), radio: () => emisora._(), opciones: () => Object.assign({}, O) };

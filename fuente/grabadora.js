@@ -153,11 +153,11 @@ export function montarGrabadora(c) {
     if (s < 0.5) { await disco.borrar(g.p.id); c.contarle('No quedó nada grabado.'); return; }
     g.p.estado = 'lista'; g.p.tipo = s <= CORTA ? 'jingle' : 'programa'; await disco.pieza(g.p).catch(() => {}); await refrescar(); abrir(g.p);
   }
-  /** Salió de la página: en el teléfono se pierde el micrófono, así que se pone en pausa. */
-  function sale() { if (!va || va.pausa || !c.movil) return; va.sola = true; pausar(); }
+  /** Salió de la página: en Android se pierde el micrófono, así que se pone en pausa. En la computadora y en el iPhone sigue, mientras no se lo quiten. */
+  function sale() { if (!va || va.pausa || !c.movil || c.sigueFuera()) return; va.sola = true; pausar(); }
   function vuelve() { if (!va || !va.sola) return; va.sola = false; c.contarle('La grabación se puso en pausa al salir. No se perdió nada: toca «Seguir grabando».', true); }
   /** El micrófono se cortó mientras hablaba (una llamada, un cable suelto): se para ahí, sin grabar un vacío. */
-  function corte() { if (!va || va.pausa) return; pausar(); c.contarle('El micrófono se cortó y la grabación quedó en pausa. Lo grabado está a salvo: revísalo y toca «Seguir grabando».'); }
+  function corte() { if (!va || va.pausa) return; va.sola = document.hidden; pausar(); c.contarle('El micrófono se cortó y la grabación quedó en pausa. Lo grabado está a salvo: revísalo y toca «Seguir grabando».'); }
 
   /* ---------------- oír lo grabado: solo llega a sus audífonos, con el volumen que va a quedar ---------------- */
   let oye = null;

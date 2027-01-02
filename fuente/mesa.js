@@ -8,6 +8,7 @@
    ========================================================================== */
 
 import { MARCA, nombreDirecto } from './programas.js';
+import { BOTON_OTRA } from './otra.js';
 
 const CRUCE = 1.4;       // segundos en que una canción se mezcla con la siguiente
 const BAJADA = 3;        // «Bajar y parar»
@@ -56,7 +57,7 @@ export const PARTE_MUSICA = (I) => `
       <div class="cb-m-agrega">
         <button type="button" class="cb-fuerte" id="cb-m-radio">${I.nota}Canciones de la radio</button>
         <label class="cb-suave cb-archivo">De este equipo<input id="cb-archivos" type="file" accept="audio/*" multiple></label>
-      </div>
+      </div>${BOTON_OTRA}
       <div class="cb-m-fila" id="cb-m-cabeza" hidden><h3>Tu fila</h3><span id="cb-m-total"></span><button type="button" class="cb-enlace" id="cb-m-vaciar">Vaciar</button></div>
       <ol id="cb-lista"></ol>
       <div class="cb-m-modos">
