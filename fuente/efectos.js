@@ -142,8 +142,8 @@ export function montarEfectos({ $, O, recordar, motor, pintar, yo, movil, mesa }
 
   function pintarVoces() {
     const e = yo(), c = v(); cada('[data-voz]', (b) => b.setAttribute('aria-pressed', String(b.dataset.voz === c.id))); $('fuerza').hidden = c.id === 'natural'; cada('[data-fuerza]', (b) => b.setAttribute('aria-pressed', String(Number(b.dataset.fuerza) === nivel(c.id))));
-    const q = $('e-prueba'), m = $('e-sacar'), dice = !prueba ? 'Solo lo oyes tú; los oyentes, no' : e.oye ? 'Probando: solo tú lo oyes' : 'Probando. Enciende «Oírme en mis audífonos»', rot = 'Sacar al aire: ' + nombre(P.id); q.hidden = !e.aire; q.firstChild.checked = prueba; q.dataset.si = String(prueba); $('p-efectos').dataset.prueba = $('p-voz').dataset.prueba = String(prueba); if (q.querySelector('small').textContent !== dice) q.querySelector('small').textContent = dice;
-    m.hidden = !prueba || P.id === A.id; m.setAttribute('aria-label', rot);
+    const q = $('e-prueba'), m = $('e-sacar'), dice = !prueba ? (e.graba ? 'Solo lo oyes tú; no se graba' : 'Solo lo oyes tú; los oyentes, no') : e.oye ? 'Probando: solo tú lo oyes' : 'Probando. Enciende «Oírme en mis audífonos»', pone = e.graba ? 'Ponerlo' : 'Sacar al aire', rot = pone + ': ' + nombre(P.id); q.hidden = !e.aire; q.firstChild.checked = prueba; q.dataset.si = String(prueba); $('p-efectos').dataset.prueba = $('p-voz').dataset.prueba = String(prueba); if (q.querySelector('small').textContent !== dice) q.querySelector('small').textContent = dice;
+    m.hidden = !prueba || P.id === A.id; m.setAttribute('aria-label', rot); if (m.textContent !== pone) m.textContent = pone;
     const t = 'Un toque lo deja puesto. Apretado, dura lo que aprietes.' + (e.aire || e.oye ? '' : ' Para probarlos, enciende «Oírme en mis audífonos» o grábate.'), d = $('e-dice'); if (d.textContent !== t) d.textContent = t; $('e-probar').hidden = e.aire || !e.abierto;
   }
 

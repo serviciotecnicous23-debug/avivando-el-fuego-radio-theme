@@ -129,7 +129,7 @@ export function montarAudifonos({ $, O, recordar, motor, suave, hoja, cerrarHoja
     const otra = () => { cerrarHoja(); if (si) { si = false; suave(oido, 0, 0.008); } alternar(); }, fuerza = () => { cerrarHoja(); bocina = false; if (conEco()) abrirMic(true).then(prender); else prender(); };
     const [t, texto, botones] = {
       bocina: ['Eso sonó por la bocina', '<p>Tu micrófono oyó los tres toques. Si tu voz sale por una bocina, en la radio se oye un eco o un pitido.</p><p><b>Conecta tus audífonos</b> y prueba otra vez.</p>', [['Ahora no', deja], ['Sí, son audífonos', () => { O.fuga = { con: huella(), db: Math.round(fuga) }; recordar(); fuerza(); }], ['Probar otra vez', otra, 'fuerte']]],
-      aire: ['¿Tienes puestos los audífonos?', '<p>Estás al aire. Si tu voz sale por una bocina, en la radio se oye un eco.</p>', [['Todavía no', () => { deja(); devolverEco(); }], ['Sí, oírme', fuerza, 'fuerte']]],
+      aire: ['¿Tienes puestos los audífonos?', yo().fase === 'graba' ? '<p>Estás grabando. Si tu voz sale por una bocina, la grabación queda con eco.</p>' : '<p>Estás al aire. Si tu voz sale por una bocina, en la radio se oye un eco.</p>', [['Todavía no', () => { deja(); devolverEco(); }], ['Sí, oírme', fuerza, 'fuerte']]],
       nada: ['Si no te oyes', '<ul class="cb-lista"><li>Mira que los audífonos estén bien conectados y que este equipo tenga volumen.</li><li>Habla: el círculo de fuego se tiene que mover.</li>' + (yo().fase === 'lista' ? '<li>Toca «Probar»: suenan tres toques suaves.</li>' : '') + '</ul>', yo().fase === 'lista' ? [['Cerrar', cerrarHoja], ['Probar', otra, 'fuerte']] : [['Entendido', cerrarHoja, 'fuerte']]]
     }[caso];
     hoja(t, texto + (varias() ? '<label>Por dónde escucho<select id="cb-salida"></select></label><p class="cb-nota">¿Los enchufaste en el propio micrófono? Elige el que lleva su nombre.</p>' : ''), botones);
@@ -174,7 +174,7 @@ export function montarAudifonos({ $, O, recordar, motor, suave, hoja, cerrarHoja
   function pintarOido() {
     const b = $('oirme'), e = yo(); b.setAttribute('aria-checked', String(si)); b.dataset.prueba = String(probando);
     poner(b.querySelector('b'), probando ? 'Un momento…' : si ? 'Te estás oyendo' : 'Oírme en mis audífonos');
-    poner(b.querySelector('small'), probando ? (e.fase === 'lista' ? 'Suenan tres toques suaves' : 'Preparando el micrófono') : !si ? 'Tu voz con la música, al momento' : e.mudo ? 'Solo tú: los oyentes no te escuchan' : tarde() ? 'Sin cable te llega un poco tarde' : 'Igual que sale al aire');
+    poner(b.querySelector('small'), probando ? (e.fase === 'lista' ? 'Suenan tres toques suaves' : 'Preparando el micrófono') : !si ? 'Tu voz con la música, al momento' : e.mudo ? (e.fase === 'graba' ? 'Solo tú: tu voz no se graba' : 'Solo tú: los oyentes no te escuchan') : tarde() ? 'Sin cable te llega un poco tarde' : e.fase === 'graba' ? 'Igual que queda grabado' : 'Igual que sale al aire');
     $('oidos-mas').hidden = !si && vol() === 100; $('oido-no').hidden = !si;
   }
   $('oirme').onclick = () => alternar(); $('oido-no').onclick = () => hojaDe('nada');
