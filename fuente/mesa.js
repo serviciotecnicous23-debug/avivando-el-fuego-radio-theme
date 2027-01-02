@@ -58,6 +58,7 @@ export const PARTE_MUSICA = (I) => `
         <button type="button" class="cb-fuerte" id="cb-m-radio">${I.nota}Canciones de la radio</button>
         <label class="cb-suave cb-archivo">De este equipo<input id="cb-archivos" type="file" accept="audio/*" multiple></label>
       </div>${BOTON_OTRA}
+      <div class="cb-m-guarda" id="cb-m-guarda" hidden><span></span><button type="button" class="cb-suave">Guardar en la radio</button></div>
       <div class="cb-m-fila" id="cb-m-cabeza" hidden><h3>Tu fila</h3><span id="cb-m-total"></span><button type="button" class="cb-enlace" id="cb-m-vaciar">Vaciar</button></div>
       <ol id="cb-lista"></ol>
       <div class="cb-m-modos">
@@ -79,6 +80,7 @@ export const PARTE_BIBLIOTECA = (I) => `
     <div class="cb-bib-alto">
       <h2 id="cb-bib-t"></h2><button type="button" class="cb-redondo" id="cb-bib-x" aria-label="Cerrar">${I.quitar}</button>
       <div class="cb-busca">${I.lupa}<input id="cb-busca" type="search" placeholder="Busca una canción o un cantante" aria-label="Buscar una canción o un cantante" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"></div>
+      <div class="cb-bib-alm" id="cb-bib-alm"><button type="button" class="cb-suave" id="cb-bib-sube">${I.mas}Añadir música</button><button type="button" class="cb-suave" id="cb-bib-borra">${I.bote}Eliminar música</button></div>
       <div class="cb-fichas" id="cb-grupos"></div>
     </div>
     <div id="cb-bib-dice" role="status"></div>
@@ -95,19 +97,19 @@ export function montarMesa(c) {
   const hacer = (e, clase, texto) => { const x = document.createElement(e); if (clase) x.className = clase; if (texto != null) x.textContent = texto; if (e === 'button') x.type = 'button'; return x; };
   const poner = (e, t) => { if (e.textContent !== t) e.textContent = t; };
 
-  /* ---------------- el sonido: dos platos que se mezclan, los separadores y «oír antes» ---------------- */
-  let ctx = null, ganMus, agacha, ganSep, A, B, sep, pre;
-  let plato = null, bajando = false, acabada = false, nivel = 1, tocaSep = 0, oyeId = 0;
+  /* ---------------- el sonido: dos platos que se mezclan y los separadores («oír antes» va aparte, en oir.js) ---------------- */
+  let ctx = null, ganMus, agacha, ganSep, A, B, sep;
+  let plato = null, bajando = false, acabada = false, nivel = 1, tocaSep = 0;
   const lista = (O.fila || []).slice(); let i = lista.length ? 0 : -1;
   const vol = (v, si) => (v == null ? si : v) / 100;
   const rampa = (g, v, s) => { const t = ctx.currentTime, x = g.gain; const a = x.value; x.cancelScheduledValues(t); x.setValueAtTime(a, t); x.linearRampToValueAtTime(v, t + s); };
 
-  /** La cabina la llama al encender el sonido, siempre desde un toque: así el iPhone deja sonar los cuatro. */
+  /** La cabina la llama al encender el sonido, siempre desde un toque: así el iPhone deja sonar los tres. */
   function conectar(x) {
     ctx = x.ctx; ganMus = x.G(vol(O.volMus, 60)); agacha = x.G(1); ganSep = x.G(vol(O.volSep, 80)); ganMus.connect(agacha);
     [agacha, ganSep].forEach((s) => { s.connect(x.maestro); s.connect(x.casa); });
     const nuevo = (destino, v) => { const a = new Audio(), g = x.G(v); a.preload = 'auto'; ctx.createMediaElementSource(a).connect(g); g.connect(destino); try { a.load(); } catch (e) {} return { a, g, m: null, src: '', t: 0, espera: false }; };
-    A = nuevo(ganMus, 0); B = nuevo(ganMus, 0); sep = nuevo(ganSep, 1); pre = nuevo(x.casa, 1);   // «oír antes» va directo a tus audífonos
+    A = nuevo(ganMus, 0); B = nuevo(ganMus, 0); sep = nuevo(ganSep, 1);
     [A, B].forEach((p) => {
       p.a.addEventListener('timeupdate', () => { if (p === plato && !p.a.loop && !p.a.paused && !bajando && sigueSola() && p.a.duration > 20 && p.a.duration - p.a.currentTime < CRUCE + 0.8) tocar(i + 1); });
       p.a.addEventListener('ended', () => { if (p === plato) acabo(); });
@@ -116,11 +118,12 @@ export function montarMesa(c) {
     });
     sep.a.addEventListener('ended', () => { tocaSep = 0; pintarPads(); });
     sep.a.addEventListener('error', () => { if (!tocaSep || !sep.src) return; tocaSep = 0; pintarPads(); sesion(); });
-    pre.a.addEventListener('ended', () => pararPre());
   }
   /** ¿Va a entrar sola la próxima? No, si el locutor pidió hablar cuando acabe esta. */
   const sigueSola = () => O.sola !== false && !!lista[i + 1] && !c.hablaLuego();
   const suena = () => !!(plato && plato.m && !plato.a.paused && !plato.a.ended);
+  /** Se hace a un lado: fuera del aire se puso a oír otra cosa. */
+  const pausar = () => { if (suena() && !bajando) alternar(); };
 
   function tocar(n) {
     const m = lista[n]; if (!m) return; motor(); pararPre(); c.empieza();
@@ -152,7 +155,8 @@ export function montarMesa(c) {
   function acabo() { if (sigueSola()) { tocar(i + 1); return; } plato.m = null; if (lista[i + 1]) i++; else acabada = true; pintarTodo(); c.sinMusica(); }
   function fallo(p) {
     const m = p.m; p.m = null; p.src = ''; aviso = '«' + m.t + '» no se pudo tocar.'; avisoHasta = Date.now() + 6000;
-    if (m.id) sesion(); pintarTodo(); if (c.hablaLuego()) { c.sinMusica(); return; } if (O.sola !== false && lista[i + 1] && bib.e !== 'cerrada') setTimeout(() => { if (!suena() && lista[i + 1]) tocar(i + 1); }, 900);
+    if (m.id) sesion(); pintarTodo(); if (c.hablaLuego()) { c.sinMusica(); return; } if (O.sola === false) return;
+    setTimeout(() => { if (suena()) return; const k = bib.e === 'cerrada' ? lista.findIndex((x, j) => j > i && !x.id) : i + 1; if (k > 0 && lista[k]) tocar(k); }, 900);   // sin la sesión del panel, las de este equipo sí suenan
   }
   let aviso = '', avisoHasta = 0;
   /** Se acabó el programa: nada queda sonando. */
@@ -231,8 +235,13 @@ export function montarMesa(c) {
     });
     const total = lista.reduce((t, m) => t + (m.s || 0), 0); $('m-cabeza').hidden = !lista.length; poner($('m-total'), varias(lista.length) + (total ? ' · ' + largo(total) : ''));
   }
+  /** Lo que puso desde este equipo se va al cerrar la Cabina: se ofrece guardarlo en la radio. Al aire no se sube nada: le quitaría internet a su voz. */
+  function pintarGuarda() {
+    const solas = lista.filter((m) => m.f && !m.id), g = $('m-guarda'); g.hidden = !solas.length || c.alAire(); if (g.hidden) return;
+    poner(g.firstChild, solas.length === 1 ? '«' + solas[0].t + '» es solo de este equipo: se va al cerrar la Cabina.' : solas.length + ' canciones son solo de este equipo: se van al cerrar la Cabina.'); g.lastChild.onclick = () => c.almacen().guardar(solas.map((m) => m.f), (h) => { solas.forEach((m) => { const r = h.get(m.f); if (r) Object.assign(m, { id: r.id, t: r.t, a: r.a }); }); guardar(); pintarTodo(); });
+  }
   function pintar() {
-    const m = lista[i], va = suena(), n = lista[i + 1]; $('mini').hidden = !m || !(va || c.alAire()); $('plato').hidden = !m; $('m-vacia').hidden = !!m; if (!m) return;
+    pintarGuarda(); const m = lista[i], va = suena(), n = lista[i + 1]; $('mini').hidden = !m || !(va || c.alAire()); $('plato').hidden = !m; $('m-vacia').hidden = !!m; if (!m) return;
     poner($('m-que'), m.t); poner($('m-quien'), Date.now() < avisoHasta ? aviso : va && plato.espera ? 'Cargando…' : bajando ? 'Bajando…' : m.a || 'De la radio');
     const f = $('m-foto'), foto = m.art || '/static/img/generic_song.jpg'; if (f.dataset.de !== foto) { f.dataset.de = foto; f.src = foto; }
     const b = $('m-play'), si = va && !bajando; if (b.dataset.va !== String(si)) { b.dataset.va = String(si); b.firstChild.innerHTML = si ? I.pausa : I.play; poner(b.lastChild, si ? 'Pausa' : 'Tocar'); }
@@ -306,9 +315,9 @@ export function montarMesa(c) {
   function ponerSep(m) { if (!O.sep && bib.e !== 'error' && bib.e !== 'cerrada') { Promise.resolve(cargar()).then(() => { O.sep = O.sep || []; ponerSep(m); }); return true; } if (tieneSep(m.id)) return true; if (!hayHueco()) return false; O.sep = pads().concat([pad(m)]); recordar(); pintarPads(); precargar(); return true; }
   const refrescar = () => { if (bib.e === 'lista') { bib.e = 'nada'; cargar(); } };
   function renombrar(id, t) { [...lista, ...pads()].forEach((m) => { if (m.id === id) m.t = t; }); guardar(); pintarTodo(); pintarPads(); refrescar(); }
-  function olvidar(id) { quitarSep(id); for (let n = lista.length - 1; n >= 0; n--) if (lista[n].id === id) quitar(n); refrescar(); }
+  function olvidar(q) { const ids = [].concat(q); O.sep = pads().filter((x) => !ids.includes(x.id)); recordar(); pintarPads(); for (let n = lista.length - 1; n >= 0; n--) if (ids.includes(lista[n].id)) quitar(n); refrescar(); }
   /** Algo de la radio no se dejó tocar: ¿se cerró la sesión del panel? */
-  function sesion() { pide('playlists').catch((e) => { if (e.cerrada) { bib.e = 'cerrada'; pintarPads(); if (!c.alAire()) abrir('fila'); } }); }
+  function sesion() { pide('playlists').catch((e) => { if (!e.cerrada) return; const ya = bib.e === 'cerrada'; bib.e = 'cerrada'; pintarPads(); if (!c.alAire()) abrir('fila'); else if (!ya) c.cerrada(); }); }
   const otraVez = () => { if (bib.e === 'cerrada' || bib.e === 'error') { bib.e = 'nada'; cargar(); } };
   document.addEventListener('visibilitychange', () => { if (!document.hidden && bib.e === 'cerrada') otraVez(); });   // vuelve de entrar al panel
 
@@ -316,24 +325,19 @@ export function montarMesa(c) {
   const conTeclado = () => { try { return document.activeElement.matches('button:focus-visible, a:focus-visible'); } catch (e) { return false; } };
   let modo = 'fila', grupo = '', texto = '', tope = 80, foco = null;
   function abrir(m) {
-    modo = m; grupo = m === 'sep' ? 'Separadores' : ''; texto = ''; tope = 80; $('busca').value = ''; if ($('bib').hidden) foco = conTeclado() ? document.activeElement : null;
+    modo = m; grupo = m === 'sep' ? 'Separadores' : ''; texto = ''; tope = 80; $('busca').value = ''; if ($('bib').hidden) { foco = conTeclado() ? document.activeElement : null; c.atras.abrir(cerrar); } $('bib-alm').hidden = m === 'sep';
     poner($('bib-t'), m === 'sep' ? 'Elige tus separadores' : 'Canciones de la radio'); $('bib').hidden = false; c.tapar(true); $('canciones').scrollTop = 0;
-    try { history.pushState({ afBib: 1 }, ''); } catch (e) {}
     otraVez(); cargar(); pintarBib(); (movil ? $('bib-x') : $('busca')).focus({ preventScroll: true });
   }
-  let saltar = 0;
-  function cerrar(porAtras) {
-    if ($('bib').hidden) return; pararPre(); $('bib').hidden = true; c.tapar(false); if (foco) foco.focus({ preventScroll: true }); else if (document.activeElement) document.activeElement.blur();
-    if (!porAtras) try { if (history.state && history.state.afBib) { saltar++; history.back(); } } catch (e) {}
+  function cerrar() {
+    if ($('bib').hidden) return; pararPre(); $('bib').hidden = true; c.tapar(false); c.atras.cerrar(cerrar); if (foco) foco.focus({ preventScroll: true }); else if (document.activeElement) document.activeElement.blur();
   }
-  /** El botón «atrás» del teléfono cierra esta hoja. Devuelve si ya se hizo cargo. */
-  const atras = () => { if (saltar) { saltar--; return true; } if (!$('bib').hidden) { cerrar(true); return true; } return false; };
 
   const esta = (m) => (modo === 'sep' ? pads().some((x) => x.id === m.id) : lista.some((x) => x.id === m.id));
   function senalar(li, m) { const si = esta(m); li.classList.toggle('on', si); const s = li.querySelector('.cb-signo'); s.innerHTML = si ? I.bien : I.mas; li.querySelector('.cb-cancion').setAttribute('aria-label', (modo === 'sep' ? (si ? 'Quitar ' : 'Poner ') : 'Agregar a la fila ') + '«' + m.t + '»'); }
   function renglon(m) {
     const li = hacer('li'), oir = hacer('button', 'cb-redondo cb-oir'), b = hacer('button', 'cb-cancion'), s = hacer('span');
-    li.dataset.id = m.id; oir.innerHTML = oyeId === m.id ? I.pausa : I.play; oir.setAttribute('aria-label', 'Oír antes «' + m.t + '», solo tú'); oir.onclick = () => preoir(m);
+    li.dataset.id = m.id; oir.innerHTML = oyendo(m.id) ? I.pausa : I.play; oir.setAttribute('aria-label', 'Oír antes «' + m.t + '», solo tú'); oir.onclick = () => preoir(m);
     s.append(hacer('b', '', m.t), hacer('small', '', [m.a, corto(m.s)].filter(Boolean).join(' · '))); b.append(s, hacer('i', 'cb-signo'));
     b.onclick = () => {
       if (modo === 'fila') agregar({ id: m.id, t: m.t, a: m.a, s: m.s, art: m.art });
@@ -364,9 +368,13 @@ export function montarMesa(c) {
   }
   $('canciones').addEventListener('scroll', (e) => { const u = e.currentTarget; if (u.dataset.hay === 'true' && u.scrollTop + u.clientHeight > u.scrollHeight - 500) { const y = u.scrollTop; tope += 80; pintarBib(); u.scrollTop = y; } }, { passive: true });
 
-  function pintarOye() { $('canciones').querySelectorAll('li').forEach((li) => { const si = Number(li.dataset.id) === oyeId; li.firstChild.innerHTML = si ? I.pausa : I.play; li.firstChild.classList.toggle('on', si); }); }
-  function preoir(m) { motor(); if (oyeId === m.id) { pararPre(); return; } oyeId = m.id; pre.src = fuente(m); pre.a.src = pre.src; const p = pre.a.play(); if (p) p.catch(() => {}); pintarOye(); poner($('bib-cuenta'), c.sinFonos() ? 'Suena en tu equipo. Sin audífonos, silencia antes tu micrófono.' : 'Oyes «' + m.t + '». Esto no sale al aire.'); }
-  function pararPre() { if (!oyeId) return; oyeId = 0; pre.a.pause(); pintarOye(); contar(); }
+  function pintarOye() { $('canciones').querySelectorAll('li').forEach((li) => { const si = oyendo(li.dataset.id); li.firstChild.innerHTML = si ? I.pausa : I.play; li.firstChild.classList.toggle('on', si); }); }
+  const oyendo = (id) => c.oir().es('c' + id) && c.oir().suena();
+  function preoir(m) { const o = c.oir(); if (oyendo(m.id)) { o.parar(); return; } o.tocar({ k: 'c' + m.id, t: m.t, a: m.a, foto: m.art, u: fuente(m), s: m.s }); poner($('bib-cuenta'), c.sinFonos() ? 'Suena en tu equipo. Sin audífonos, silencia antes tu micrófono.' : 'Oyes «' + m.t + '». Esto no sale al aire.'); }
+  /** Solo las canciones: la radio o un programa que esté oyendo siguen. */
+  function pararPre() { const o = c.oir(), k = o.va(); if (k && k.k[0] === 'c') o.parar(); }
+  /** Cambió lo que está oyendo. */
+  function oido() { if ($('bib').hidden) return; const k = c.oir().va(); pintarOye(); if (!k || k.k[0] !== 'c') contar(); }
 
   /* ---------------- los toques ---------------- */
   $('m-vol').value = O.volMus == null ? 60 : O.volMus; $('s-vol').value = O.volSep == null ? 80 : O.volSep; $('m-baja').checked = O.baja !== false; $('m-sola').checked = O.sola !== false;
@@ -381,7 +389,7 @@ export function montarMesa(c) {
   $('m-vaciar').onclick = () => { const p = suena() ? plato.m : null; for (let n = lista.length - 1; n >= 0; n--) if (lista[n] !== p) quitar(n); if (!p) { i = -1; pintarTodo(); } };
   $('m-radio').onclick = () => abrir('fila'); $('s-elige').onclick = () => abrir('sep');
   $('archivos').onchange = (e) => { deEquipo(e.target.files); e.target.value = ''; };
-  $('bib-x').onclick = $('bib-listo').onclick = () => cerrar(); $('bib').addEventListener('click', (e) => { if (e.target.id === 'cb-bib') cerrar(); });
+  $('bib-x').onclick = $('bib-listo').onclick = cerrar; $('bib-sube').onclick = () => { cerrar(); c.almacen().subir(); }; $('bib-borra').onclick = () => { cerrar(); c.almacen().ver(true); }; $('bib').addEventListener('click', (e) => { if (e.target.id === 'cb-bib') cerrar(); });
   let buscaT = 0; $('busca').oninput = (e) => { clearTimeout(buscaT); const v = e.target.value.trim(); buscaT = setTimeout(() => { texto = v; tope = 80; pintarBib(); $('canciones').scrollTop = 0; }, 120); };
   $('busca').onkeydown = (e) => { if (e.key === 'Enter') e.target.blur(); };
   $('m-foto').onerror = (e) => { const f = e.target; if (f.src.indexOf('generic_song') < 0) f.src = '/static/img/generic_song.jpg'; };
@@ -389,12 +397,13 @@ export function montarMesa(c) {
   /** Teclas en la computadora: Espacio toca o pausa; del 1 al 9, los separadores. */
   function tecla(e) {
     if (!$('bib').hidden) { if (e.key === 'Escape') { cerrar(); return true; } return false; }
+    if (e.repeat && /^[ 1-9]$/.test(e.key)) { if (e.key === ' ' && conTeclado()) return false; e.preventDefault(); return true; }   // dejarla apretada no es tocar muchas veces
     if (e.key === ' ' && lista.length && !conTeclado()) { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); alternar(); return true; }
     const n = /^[1-9]$/.test(e.key) ? pads()[Number(e.key) - 1] : null; if (n) { disparar(n); return true; } return false;
   }
 
   pintarTodo(); pintarPads(); setTimeout(cargar, 700);
-  return { conectar, nivelar, agachar, hacerSitio, frenar, seguirla, otra, alternar, callar, alDia, queda, precargar, tecla, atras, cerrar, abierta: () => !$('bib').hidden,
+  return { conectar, nivelar, agachar, hacerSitio, frenar, seguirla, otra, alternar, pausar, oido, callar, alDia, queda, precargar, tecla, cerrar, abierta: () => !$('bib').hidden,
     meter, ponerSep, quitarSep, tieneSep, hayHueco, refrescar, renombrar, olvidar, cancion: () => (suena() && !bajando ? plato.m : null), separador: () => tocaSep,
     _: () => ({ lista: lista.map((m) => m.t), i, suena: suena(), bib: bib.e, todas: bib.todas.length, va: plato ? plato.a.currentTime : 0, nivel, guardados: guardados.size, plato: plato === A ? 'A' : plato === B ? 'B' : '' }) };
 }

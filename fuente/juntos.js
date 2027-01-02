@@ -31,6 +31,8 @@ const VOZ = { maxaveragebitrate: 96000, useinbandfec: 1, usedtx: 0 };
     cambio() (algo que se ve cambió), anota(que, datos) (al diario), llego(g) (alguien espera), seFue(g), mano(g), lleno(), vencida(), hablan([ids]) */
 export function montarJuntos(c) {
   const G = new Map();                 // id → invitado
+  const como = new Map(), sacados = new Set();   // cómo lo dejó Luis (cerrado, volumen), por si se le va la señal y vuelve; y a quién sacó estando sin conexión con la web
+  const guarda = (g) => como.set(g.id, { aire: g.aire, vol: g.vol });
   let inv = null, ws = null, puesta = false, intento = 0, ultimo = 0, volver = 0, pagina = true, misabe = 0, otra = false, privado = false, camara = null, dichoHablan = '', hablanEn = 0;
   const equipo = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
   const url = () => c.web.replace(/^http/, 'ws') + '/api/radio/juntos';
@@ -70,8 +72,8 @@ export function montarJuntos(c) {
   function gente(l) {
     const estan = new Set(l.map((x) => x.id));
     l.forEach((x) => {
-      let g = G.get(x.id); const nuevo = !g;
-      if (!g) { g = { id: x.id, desde: Date.now(), dentro: false, aire: true, vol: 100, mic: true, mano: false, pantalla: true, camara: false, n: x.n, intentos: 0, habla: 0, hablo: 0, db: -99, directo: false, sin: 0, dicho: '', imagen: null, ms: 0 }; G.set(x.id, g); }
+      let g = G.get(x.id); const nuevo = !g, era = como.get(x.id) || { aire: true, vol: 100 }; if (sacados.has(x.id)) { if (x.dentro) { manda({ t: 'saca', id: x.id }); return; } sacados.delete(x.id); }
+      if (!g) { g = { id: x.id, desde: Date.now(), dentro: false, aire: era.aire, vol: era.vol, mic: true, mano: false, pantalla: true, camara: false, n: x.n, intentos: 0, habla: 0, hablo: 0, db: -99, directo: false, sin: 0, dicho: '', imagen: null, ms: 0 }; G.set(x.id, g); }
       Object.assign(g, { n: x.n, nombre: x.nombre, aparato: x.aparato, r: x.r, ausente: 0 });
       if (x.dentro && !g.dentro) entra(g); else if (nuevo) c.llego(g);
     });
@@ -79,16 +81,16 @@ export function montarJuntos(c) {
     G.forEach((g) => { if (!estan.has(g.id)) { if (!g.dentro) G.delete(g.id); else if (!g.ausente) g.ausente = Date.now(); } });
     c.cambio();
   }
-  function deja(id) { const g = G.get(id); if (!g || g.dentro) return; if (dentro().length >= 4) { c.lleno(); return; } manda({ t: 'deja', id }); entra(g); c.cambio(); }
-  function entra(g) { g.dentro = true; g.sin = Date.now(); c.motor(); voces(g); ocupada(); c.anota('invitado', { id: g.id, n: g.nombre, si: true }); if (g.pc) return; une(g); dichos(); }
-  function saca(id) { manda({ t: 'saca', id }); fuera(id, ''); }
+  function deja(id) { const g = G.get(id); if (!g || g.dentro) return; if (dentro().length >= 4) { c.lleno(); return; } sacados.delete(id); manda({ t: 'deja', id }); entra(g); c.cambio(); }
+  function entra(g) { g.dentro = true; g.sin = Date.now(); c.motor(); voces(g); ocupada(); c.anota('invitado', { id: g.id, n: g.nombre, si: true }); if (!g.aire) c.anota('invitado-mic', { id: g.id, n: g.nombre, si: false }); if (g.pc) return; une(g); dichos(); }
+  function saca(id) { if (puesta) manda({ t: 'saca', id }); else sacados.add(id); como.delete(id); fuera(id, ''); }
   function fuera(id, como) {
     const g = G.get(id); if (!g) return; G.delete(id); cierraPc(g);
     if (g.dentro) {
       c.anota('invitado', { id: g.id, n: g.nombre, si: false }); c.anota('invitado-habla', { id: g.id, n: g.nombre, s: Math.round(g.hablo / 1000) }); g.dentro = false; if (como) c.seFue(g);
       const s = g.son; if (s) { s.suave(s.vol, 0, 0.05); setTimeout(() => { [s.entra, s.grave, s.pareja, s.vol, s.puerta, s.fuera, s.mezcla, s.limite].forEach((x) => { try { x.disconnect(); } catch (e) {} }); G.forEach((o) => { if (o.son) try { s.vol.disconnect(o.son.mezcla); } catch (e) {} }); quitaPagina(g); try { c.nodos().maestro.disconnect(s.fuera); } catch (e) {} try { c.nodos().intimo.disconnect(s.mezcla); } catch (e) {} if (s.velo) s.velo.srcObject = null; }, 300); }
     }
-    if (!dentro().length && privado) c.solo(); ocupada(); dichos(); c.cambio();
+    if (!dentro().length) { if (camara) ponCamara(false); if (privado) c.solo(g); } ocupada(); dichos(); c.cambio();   // se fue el último: nadie lo ve, y nadie lo oye sin que él lo decida
   }
 
   /* ---------------- las voces ---------------- */
@@ -106,11 +108,11 @@ export function montarJuntos(c) {
     x.intimo.gain.setTargetAtTime(privado || (y.fase === 'lista' && y.mudo) ? 1 : 0, x.ctx.currentTime, 0.015); x.musica.gain.setTargetAtTime(privado ? 0.3 : 1, x.ctx.currentTime, 0.2);
   }
   function ponPrivado(si) { if (privado === si) return; privado = si; puertas(); c.anota('privado', { si }); dichos(); c.cambio(); }
-  function aire(id, si) { const g = G.get(id); if (!g || g.aire === si) return; g.aire = si; puertas(); c.anota('invitado-mic', { id, n: g.nombre, si }); dichos(); c.cambio(); }
-  function volumen(id, v) { const g = G.get(id); if (!g) return; g.vol = v; if (g.son) g.son.suave(g.son.vol, v / 100); }
+  function aire(id, si) { const g = G.get(id); if (!g || g.aire === si) return; g.aire = si; guarda(g); puertas(); c.anota('invitado-mic', { id, n: g.nombre, si }); dichos(); c.cambio(); }
+  function volumen(id, v) { const g = G.get(id); if (!g) return; g.vol = v; guarda(g); if (g.son) g.son.suave(g.son.vol, v / 100); }
 
   /* ---------------- el directo ---------------- */
-  function cierraPc(g) { const p = g.pc; g.pc = null; g.directo = false; clearTimeout(g.reloj); if (p) { p.onconnectionstatechange = p.ontrack = p.onicecandidate = null; try { p.close(); } catch (e) {} } if (g.src) { try { g.src.disconnect(); } catch (e) {} g.src = null; } g.cuadros = null; seVe(g); }
+  function cierraPc(g) { const p = g.pc; g.pc = null; g.directo = false; clearTimeout(g.reloj); g.reloj = 0; if (p) { p.onconnectionstatechange = p.ontrack = p.onicecandidate = null; try { p.close(); } catch (e) {} } if (g.src) { try { g.src.disconnect(); } catch (e) {} g.src = null; } g.cuadros = null; seVe(g); }
   /** Su cámara: el navegador abre siempre el camino de la imagen; que haya imagen lo dice él. */
   function seVe(g) { const i = g.camara && g.cuadros || null; if (g.imagen !== i) { g.imagen = i; c.cambio(); } }
   function une(g) {
@@ -141,12 +143,14 @@ export function montarJuntos(c) {
   function otraVez(g) { clearTimeout(g.reloj); g.falla = (g.falla || 0) + 1; g.reloj = setTimeout(() => { if (G.get(g.id) === g && g.dentro && !g.directo) une(g); }, Math.min(60000, 1000 * Math.pow(2, g.falla))); }
   async function limita(s, maxBitrate, priority) { try { const p = s.getParameters(); if (!p.encodings || !p.encodings.length) p.encodings = [{}]; Object.assign(p.encodings[0], { maxBitrate, priority, networkPriority: priority }); await s.setParameters(p); } catch (e) {} }
   function directo(g, si) { if (g.directo !== si) g.sin = Date.now(); g.directo = si; const s = g.son; if (s) s.suave(s.porPagina, si ? 0 : 1, 0.04); caminos(g); c.cambio(); }
+  /** Su micrófono dejó de dar sonido (entró una llamada, se descargaron sus audífonos): su página se lo dice a él, y aquí se ve por qué no se oye. */
+  function sordo(g, si) { if (g.sordo === !!si) return; g.sordo = !!si; if (g.dentro && g.sordo) c.sordo(g); }
   function recado(g, r) {
     if (r.k === 'respuesta' && g.pc && r.n === g.intento && g.pc.signalingState === 'have-local-offer') { const p = g.pc; p.setRemoteDescription({ type: 'answer', sdp: String(r.sdp) }).then(() => { g.lista = true; g.espera.splice(0).forEach((x) => p.addIceCandidate(x).catch(() => {})); }).catch(() => otraVez(g)); }
     else if (r.k === 'camino' && g.pc && r.n === g.intento) { if (g.lista) g.pc.addIceCandidate(r.c).catch(() => {}); else if (g.espera.length < 60) g.espera.push(r.c); }
     else if (r.k === 'otra') { if (g.dentro && Date.now() - (g.naciste || 0) > 2000) une(g); }
-    else if (r.k === 'soy') { g.mic = r.mic !== false; g.mano = !!r.mano; g.camara = !!r.camara; seVe(g); g.dicho = ''; }
-    else if (r.k === 'mic') g.mic = !!r.si;
+    else if (r.k === 'soy') { g.mic = r.mic !== false; sordo(g, r.sordo); g.mano = !!r.mano; g.camara = !!r.camara; seVe(g); g.dicho = ''; }
+    else if (r.k === 'mic') { g.mic = !!r.si; sordo(g, r.sordo); }
     else if (r.k === 'mano') { g.mano = !!r.si; if (g.mano) c.mano(g); }
     else if (r.k === 'camara') { g.camara = !!r.si; seVe(g); }
     else if (r.k === 'pantalla') g.pantalla = !!r.si;

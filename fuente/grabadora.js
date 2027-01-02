@@ -129,7 +129,9 @@ export function montarGrabadora(c) {
     try { await g.com.acabar(); } catch (e) {} g.mide.pico.length = g.mide.fuerza.length = Math.min(g.mide.pico.length, g.tam.length); escribir(g); g.p.tramos[g.p.tramos.length - 1][1] = g.van; g.p.tramos = seguidos(g.p.tramos); if (!g.p.tramos.length) g.p.tramos = [[0, 0]]; g.quitado = [];
     await g.cola; g.lista = true; pintar(); if (!$('pausa').hidden) $('pausa').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
-  async function seguir() {
+  let reanudando = false;
+  async function seguir() { if (reanudando) return; reanudando = true; pintar(); try { await reanudar(); } finally { reanudando = false; pintar(); } }
+  async function reanudar() {
     const g = va; if (!g || !g.pausa || !g.lista) return; parar(); c.faltar(''); const y = c.yo();
     if (!y.mudo && (!y.flujo || Date.now() - y.conSenal > 1500)) { if (!(await c.abrirMic(true))) { if (va !== g) return; c.voz(true); c.pintar(); return c.faltar('El micrófono no abre. Tócalo para intentar otra vez, o toca «Seguir» y graba solo con música.'); } }
     if (va !== g) return; const n = g.tam.length, m = g.mide = medidor(g.p.f, g.p.hz); m.pico = new Array(n).fill(0); m.fuerza = new Array(n).fill(0); encender(g);
@@ -197,11 +199,13 @@ export function montarGrabadora(c) {
     if (!p.tipo) p.tipo = cuantos(p.tramos) * paso(p.f, p.hz) <= CORTA ? 'jingle' : 'programa';
     let y; try { y = await leer(p); } catch (e) { return c.contarle('No se pudo leer esa grabación. Sigue en este equipo: cierra la página, vuelve a abrirla e intenta otra vez.'); } z = y; entero = null; if (!z.pico.length) { z = null; c.contarle('Esa grabación está vacía.'); await disco.borrar(p.id); refrescar(); return; }
     if (p.silencio == null) p.silencio = true; if (p.pareja == null) p.pareja = true; if (p.mano == null) p.mano = true; aqui = 0;
-    if (p.corte) [a, b] = p.corte; else ajustar(); $('f-nombre').value = p.titulo || propone(p); $('ficha').hidden = false; desde = Date.now(); c.tapar(true); c.atras.abrir(cerrarFicha); $('f-cuerpo').scrollTop = 0; fichar(); requestAnimationFrame(dibujar); $('f-x').focus({ preventScroll: true });
+    if (p.corte) [a, b] = p.corte; else ajustar(); $('f-nombre').value = p.titulo || propone(p); $('ficha').hidden = false; desde = Date.now(); c.tapar(true); c.atras.abrir(dejarla); $('f-cuerpo').scrollTop = 0; fichar(); requestAnimationFrame(dibujar); $('f-x').focus({ preventScroll: true });
   }
   const ajustar = () => { [a, b] = z.p.silencio ? sinSilencios(z.pico, z.seg) : [0, z.pico.length]; };
   const gana = () => { if (!z.p.pareja) return 0; const v = volumenDe(z.fuerza, z.seg, a, b); return v < -60 ? 0 : Math.max(-12, Math.min(18, META - v)); };
-  function cerrarFicha() { if ($('ficha').hidden) return; parar(); if (z) { z.p.titulo = $('f-nombre').value.trim(); const t = trabajos.get(z.p.id); if (!t || t.mal) disco.pieza(z.p).catch(() => {}); } z = null; entero = null; $('ficha').hidden = true; c.tapar(false); c.atras.cerrar(cerrarFicha); }
+  function cerrarFicha() { if ($('ficha').hidden) return; parar(); if (z) { z.p.titulo = $('f-nombre').value.trim(); const t = trabajos.get(z.p.id); if (!t || t.mal) disco.pieza(z.p).catch(() => {}); } z = null; entero = null; $('ficha').hidden = true; c.tapar(false); c.atras.cerrar(dejarla); }
+  /** La cierra él sin guardarla: que sepa que todavía no está en la radio. */
+  function dejarla() { const t = z && trabajos.get(z.p.id); cerrarFicha(); if (!t || t.mal) c.contarle('Quedó solo en este equipo. Para que suene en la radio, ábrela en «Mis programas» y guárdala.', true); }
 
   function fichar() {
     if (!z) return; const p = z.p, t = trabajos.get(p.id), s = (b - a) * z.seg; poner($('f-dura'), ' de ' + corto(s)); poner($('f-va'), corto(Math.max(0, aqui - a) * z.seg));
@@ -223,7 +227,7 @@ export function montarGrabadora(c) {
   $('f-oye').onclick = oirFicha; $('f-desde').onclick = () => z && mover('f-de', aqui); $('f-hasta').onclick = () => z && mover('f-a', aqui);
   $('f-silen').onchange = (e) => { z.p.silencio = e.target.checked; parar(); ajustar(); tocado(); if (e.target.checked) z.p.corte = null; }; $('f-pareja').onchange = (e) => { z.p.pareja = e.target.checked; parar(); fichar(); }; $('f-suena').onchange = (e) => { z.p.suena = e.target.checked; }; $('f-mano').onchange = (e) => { z.p.mano = e.target.checked; };
   $('ficha').querySelectorAll('[data-tipo]').forEach((x) => { x.onclick = () => { const n = $('f-nombre'), era = propone(z.p); z.p.tipo = x.dataset.tipo; if (!n.value.trim() || n.value === era) n.value = propone(z.p); fichar(); }; });
-  $('f-nombre').oninput = (e) => { if (z) z.p.titulo = e.target.value.trim(); }; $('f-x').onclick = () => cerrarFicha(); window.addEventListener('resize', () => { if (z) dibujar(); });
+  $('f-nombre').oninput = (e) => { if (z) z.p.titulo = e.target.value.trim(); }; $('f-x').onclick = () => dejarla(); window.addEventListener('resize', () => { if (z) dibujar(); });
   $('f-guarda').onclick = () => { z.p.titulo = $('f-nombre').value.trim() || propone(z.p); guardar(z, a, b, gana()); };
   $('f-baja').onclick = async () => { const y = z, g = gana(), A = a, B = b; z.p.titulo = $('f-nombre').value.trim() || propone(z.p); poner($('f-baja'), 'Preparando…'); try { const q = await armar(y, A, B, g), e = document.createElement('a'); e.href = URL.createObjectURL(q); e.download = y.p.titulo.replace(/[\\/:*?"<>|]+/g, ' ').trim() + (y.p.f === 'm4a' ? '.m4a' : '.ogg'); document.body.appendChild(e); e.click(); e.remove(); setTimeout(() => URL.revokeObjectURL(e.href), 60000); } catch (e) { c.contarle('No se pudo preparar el archivo. Intenta otra vez.'); } poner($('f-baja'), 'Descargar'); };
   const preguntaBorrar = (p, fn) => c.hoja('¿Borrar esta grabación?', '<p>Solo está en este equipo. Si la borras, no se puede recuperar.</p>', [['Sí, borrar', async () => { c.cerrarHoja(); if (z && z.p.id === p.id) { const d = disco; cerrarFicha(); await d.borrar(p.id); } else await disco.borrar(p.id); await refrescar(); if (fn) fn(); }], ['No borrar', c.cerrarHoja, 'fuerte']]);
@@ -254,7 +258,7 @@ export function montarGrabadora(c) {
   $('para').querySelectorAll('[data-para]').forEach((x) => { x.onclick = () => elegir(x.dataset.para); });
   function pintar() {
     const g = va, q = $('g-pausa'); q.hidden = !g; $('pausa').hidden = !g || !g.pausa || !g.lista; if (!g) return; const e = String(g.pausa); if (q.dataset.cerrado !== e) { q.dataset.cerrado = e; q.firstChild.innerHTML = g.pausa ? I.punto : I.pausa; }
-    poner(q.querySelector('b'), g.pausa ? 'Seguir' : 'Grabando'); poner(q.querySelector('small'), g.pausa ? 'Llevas ' + corto(Math.floor(dura())) : 'Toca para pausar'); q.disabled = g.pausa && !g.lista; $('g-dev').hidden = !g.quitado.length; const o = $('g-oir'); if (o.dataset.va !== String(!!oye)) { o.dataset.va = String(!!oye); o.innerHTML = (oye ? I.pausa : I.play) + (oye ? 'Parar' : 'Oír el final'); }
+    poner(q.querySelector('b'), g.pausa ? 'Seguir' : 'Grabando'); poner(q.querySelector('small'), g.pausa ? 'Llevas ' + corto(Math.floor(dura())) : 'Toca para pausar'); q.disabled = reanudando || (g.pausa && !g.lista); $('g-dev').hidden = !g.quitado.length; const o = $('g-oir'); if (o.dataset.va !== String(!!oye)) { o.dataset.va = String(!!oye); o.innerHTML = (oye ? I.pausa : I.play) + (oye ? 'Parar' : 'Oír el final'); }
   }
   $('g-pausa').onclick = () => alternar(); $('g-dev').onclick = devolver; $('pausa').querySelectorAll('[data-quita]').forEach((x) => { x.onclick = () => quitar(Number(x.dataset.quita)); });
   $('g-oir').onclick = async () => { const g = va; if (!g || !g.lista) return; if (oye) { parar(); return; } const y = await leer(g.p), n = y.pico.length, d = Math.max(0, n - Math.round(8 / y.seg)), q = await envolver(y, recortar(y.tramos, d, n), {}); if (va === g && g.pausa) tocar(q, 0, 1e9, 0); };
@@ -262,7 +266,7 @@ export function montarGrabadora(c) {
 
   refrescar(); pintar();
   const alternar = () => (va && va.pausa ? seguir() : pausar());
-  return { empezar, terminar, alternar, sale, vuelve, corte, refrescar, dura, abrir: (id) => { const p = piezas.find((x) => x.id === id); if (p) abrir(p); }, borrar: preguntaBorrar, para: () => para, elegir, graba: () => !!va, enPausa: () => !!va && va.pausa, abierta: () => !$('ficha').hidden, subiendo: () => [...trabajos.values()].some((t) => !t.mal), tecla: (e) => { if (e.key !== 'Escape' || $('ficha').hidden) return false; cerrarFicha(); return true; },
+  return { empezar, terminar, alternar, sale, vuelve, corte, refrescar, dura, abrir: (id) => { const p = piezas.find((x) => x.id === id); if (p) abrir(p); }, borrar: preguntaBorrar, para: () => para, elegir, graba: () => !!va, enPausa: () => !!va && va.pausa, abierta: () => !$('ficha').hidden, oyendo: () => (oye && z ? { t: $('f-nombre').value.trim() || 'Tu grabación', alterna: oirFicha } : null), subiendo: () => [...trabajos.values()].some((t) => !t.mal), tecla: (e) => { if (e.key !== 'Escape' || $('ficha').hidden) return false; dejarla(); return true; },
     piezas: () => piezas.map((p) => ({ id: p.id, t: p.titulo || propone(p), creada: p.creada, s: (p.corte ? p.corte[1] - p.corte[0] : cuantos(p.tramos)) * paso(p.f, p.hz), cortada: !!p.cortada, trabajo: trabajos.get(p.id) || null })), pintar,
     _: () => ({ para, va: va && { f: va.p.f, hz: va.p.hz, n: va.tam.length, pausa: va.pausa, lista: va.lista, tramos: va.p.tramos, mal: va.mal }, z: z && { a, b, n: z.pico.length, gana: gana(), volumen: volumenDe(z.fuerza, z.seg, a, b) }, piezas: piezas.length, sinDisco: disco.sinDisco() }) };
 }

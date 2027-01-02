@@ -33,6 +33,7 @@ export const PARTE_INVITA = (I) => `
     <div class="cb-dos" id="cb-invita-b"><a id="cb-invita-w" target="_blank" rel="noopener">WhatsApp</a><button type="button" id="cb-invita-c">Copiar el enlace</button></div>
     <button type="button" class="cb-suave cb-ancho" id="cb-invita-o">Mandarlo por otro lado</button>
     <p class="cb-nota" id="cb-invita-n"></p>
+    <p class="cb-aviso" id="cb-invita-otra" data-tono="ojo" hidden>Tus invitados están llegando a tu otra Cabina abierta. <button type="button" class="cb-enlace">Recibirlos aquí</button></p>
     <ul class="cb-lista"><li>Sirve <b>en vivo</b> y también para <b>grabar</b>. Fuera del aire conversan sin que nadie los oiga.</li><li>Caben hasta cuatro personas a la vez.</li><li>Con <b>audífonos</b>, los dos se oyen mejor y sin eco.</li></ul>
     <div class="cb-botones"><button type="button" class="cb-fuerte" id="cb-invita-x">Listo</button></div>
   </div></div>
@@ -51,11 +52,14 @@ export function montarInvitados(c) {
   const { $, I, hoja, cerrarHoja, tapar, atras, motor } = c, poner = (e, t) => { if (e.textContent !== t) e.textContent = t; };
   let uno = '', pidiendo = false, antes = null, avisoFono = false, negados = new Set();
   const juntos = montarJuntos({
-    web: c.web, motor, nodos: c.nodos, yo: c.yo, anota: c.anota, solo: () => privado(false), cambio: () => pide(), hablan: (l) => anillos(l),
+    web: c.web, motor, nodos: c.nodos, yo: c.yo, anota: c.anota, cambio: () => pide(),
+    /** Se fue el último mientras hablaban en privado: se acaba el privado, pero su micrófono no se abre solo. */
+    solo: (g) => { antes = null; juntos.ponPrivado(false); if (c.yo().fase === 'lista') return; c.silenciar(true); c.contarle(g.nombre + ' salió. Tu micrófono sigue cerrado: tócalo para hablar.'); }, hablan: (l) => anillos(l),
     llego: (g) => { c.timbre(); if (!c.yo().flujo && !juntos.dentro().length) motor(); pide(); },
     lleno: () => c.contarle('Ya hay cuatro invitados. Saca a uno para que entre otro.'),
     seFue: (g) => c.contarle(g.nombre + ' salió del programa.', true),
     mano: (g) => { c.timbre(); c.contarle(g.nombre + ' pide la palabra.', true); },
+    sordo: (g) => c.contarle('El micrófono de ' + g.nombre + ' dejó de dar sonido. Su página le dice cómo conectarlo otra vez.'),
     vencida: () => c.contarle('El enlace de tus invitados ya no sirve. Toca «Invitar a alguien» para tener otro.')
   });
 
@@ -63,7 +67,7 @@ export function montarInvitados(c) {
   /** Al abrir la Cabina: si ya hay una invitación sin vencer, se atiende sola. */
   // (quien lo abra lee «Pastor Luis te invita…»: el nombre de «Quién habla»; sin él, el de su cuenta)
   let dicho = ''; const quien = () => $('habla').value.trim().slice(0, 40), conNombre = (x) => { dicho = quien(); return dicho ? Object.assign(x, { quien: dicho }) : x; };
-  const mira = () => c.correo('invitacion', { ver: true }, 60000).then((x) => { if (x && x.codigo) juntos.pon(x); }, () => {});
+  let mirando = false; const mira = () => { if (mirando || juntos.invitacion()) return; mirando = true; c.correo('invitacion', { ver: true }, 60000).then((x) => { if (x && x.codigo && !juntos.invitacion()) juntos.pon(x); }, () => {}).then(() => { mirando = false; }); };
   async function traer(cambiar) {
     if (pidiendo) return; pidiendo = true; pintarInvita('Preparando tu enlace…');
     try { juntos.pon(await c.correo('invitacion', conNombre(cambiar ? { cambiar: true } : {}), 9000)); pidiendo = false; pintarInvita(); if (cambiar) c.hizo('invito', 'Cambió el enlace de los invitados'); }
@@ -76,10 +80,14 @@ export function montarInvitados(c) {
     const t = 'Te invito a hablar conmigo en la Radio Avivando el Fuego. Abre este enlace, escribe tu nombre y entra: ' + x.enlace; w.href = 'https://wa.me/?text=' + encodeURIComponent(t); w.onclick = () => c.hizo('invito', 'Mandó el enlace para un invitado'); o.onclick = () => navigator.share({ text: t }).catch(() => {});
     const d = new Date(x.vence); n.textContent = 'Sirve hasta el ' + DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()] + '. '; const z = document.createElement('button'); z.type = 'button'; z.className = 'cb-enlace'; z.textContent = 'Cambiar el enlace'; z.onclick = cambiar; n.append(z);
   }
-  const cambiar = () => hoja('¿Cambiar el enlace?', '<p>El de ahora deja de servir: quien lo tenga ya no podrá entrar. Los que están contigo se quedan.</p>', [['Dejarlo así', cerrarHoja], ['Sí, cambiarlo', () => { cerrarHoja(); traer(true); }, 'fuerte']]);
+  function cambiar() {
+    const l = juntos.dentro().map((g) => g.nombre);
+    if (l.length) { hoja('Ahora hay alguien contigo', '<p></p><p>Mientras tanto nadie más entra sin que tú lo digas.</p>', [['Entendido', cerrarHoja, 'fuerte']]); $('hoja-c').firstChild.textContent = 'Si cambias el enlace, se le corta la conversación a ' + lista(l) + '. Cámbialo cuando terminen.'; return; }
+    hoja('¿Cambiar el enlace?', '<p>El de ahora deja de servir: quien lo tenga ya no podrá entrar.</p>', [['Dejarlo así', cerrarHoja, '', true], ['Sí, cambiarlo', () => { cerrarHoja(); traer(true); }, 'fuerte']]);
+  }
   function abrirInvita() { if (!$('invita').hidden) return; $('invita').hidden = false; tapar(true); atras.abrir(cierraInvita); pintarInvita(); $('invita-x').focus({ preventScroll: true }); if (!juntos.invitacion()) traer(); else if (juntos.invitacion().vence - Date.now() < 864e5 && !juntos.dentro().length) traer(true); else if (quien() && quien() !== dicho) c.correo('invitacion', conNombre({}), 20000).catch(() => { dicho = ''; }); }
   function cierraInvita() { if ($('invita').hidden) return; $('invita').hidden = true; atras.cerrar(cierraInvita); tapar(false); $('a-inv').focus({ preventScroll: true }); }
-  $('a-inv').onclick = abrirInvita; $('invita-x').onclick = cierraInvita;
+  $('a-inv').onclick = abrirInvita; $('invita-x').onclick = cierraInvita; $('invita-otra').lastElementChild.onclick = () => { avisada = false; juntos.traer(); };
   $('invita-c').onclick = async () => {
     const b = $('invita-c'), f = b.dataset.falla; if (f === 'sesion') { cierraInvita(); c.aMensajes(); return; } if (f) { traer(); return; } const u = juntos.invitacion().enlace; let bien = true;
     try { await navigator.clipboard.writeText(u); } catch (e) { const t = document.createElement('textarea'); t.value = u; t.style.cssText = 'position:fixed;opacity:0'; $('invita').append(t); t.select(); try { bien = document.execCommand('copy'); } catch (x) { bien = false; } t.remove(); }
@@ -107,7 +115,7 @@ export function montarInvitados(c) {
   function cierraUno() { if ($('uno').hidden) return; uno = ''; $('uno').hidden = true; atras.cerrar(cierraUno); tapar(false); }
   const delAire = (g) => { const y = c.yo(), va = y.fase === 'aire' || y.fase === 'volviendo' || y.fase === 'graba'; return { va, graba: y.fase === 'graba', sale: va && g.aire && !juntos.privado() }; };
   function comoEsta(g) {
-    const d = delAire(g); if (!g.directo && !g.porPagina) return 'Conectando el sonido…'; if (!g.pantalla && g.aparato === 'telefono') return 'Salió de la página un momento'; if (!g.mic) return 'Tiene su micrófono cerrado'; if (!g.aire) return d.va ? 'Cerrado: no sale' : 'Su micrófono está cerrado';
+    const d = delAire(g); if (!g.directo && !g.porPagina) return 'Conectando el sonido…'; if (!g.pantalla && g.aparato === 'telefono') return 'Salió de la página un momento'; if (g.sordo) return 'Su micrófono dejó de dar sonido'; if (!g.mic) return 'Tiene su micrófono cerrado'; if (!g.aire) return d.va ? 'Cerrado: no sale' : 'Su micrófono está cerrado';
     if (juntos.privado()) return 'Solo lo oyes tú'; return d.sale ? (d.graba ? 'Su voz se graba' : 'Te oyen juntos') : 'Solo se oyen ustedes';
   }
   function pintarUno() {
@@ -117,7 +125,7 @@ export function montarInvitados(c) {
   }
   $('uno-x').onclick = cierraUno; $('uno-v').oninput = (e) => juntos.volumen(uno, Number(e.target.value)); $('uno-m').onclick = () => { const g = juntos.gente().find((x) => x.id === uno); if (g) juntos.aire(uno, !g.aire); pintarUno(); };
   $('uno-a').onclick = (e) => { const b = e.target.closest('button'); if (!b || b.dataset.si) return; const t = b.textContent; juntos.recado(uno, t); b.dataset.si = 'true'; b.textContent = 'Enviado'; setTimeout(() => { b.textContent = t; delete b.dataset.si; }, 1600); };
-  $('uno-s').onclick = () => { const id = uno, g = juntos.gente().find((x) => x.id === id); if (!g) return; cierraUno(); hoja('¿Sacar del programa?', '<p></p>', [['Dejarlo', cerrarHoja], ['Sí, sacar', () => { cerrarHoja(); juntos.saca(id); }, 'fuerte']]); $('hoja-c').firstChild.textContent = 'Se le va a cerrar la conversación a ' + g.nombre + '. Si vuelve a tocar el enlace, tú decides si entra.'; };
+  $('uno-s').onclick = () => { const id = uno, g = juntos.gente().find((x) => x.id === id); if (!g) return; cierraUno(); hoja('¿Sacar del programa?', '<p></p>', [['Dejarlo', cerrarHoja, '', true], ['Sí, sacar', () => { cerrarHoja(); juntos.saca(id); }, 'fuerte']]); $('hoja-c').firstChild.textContent = 'Se le va a cerrar la conversación a ' + g.nombre + '. Si vuelve a tocar el enlace, tú decides si entra.'; };
 
   /* ---------------- pintar ---------------- */
   const letra = (n) => (Array.from((n || '').trim())[0] || '·').toUpperCase(), fichas = new Map(); let pendiente = 0;
@@ -145,11 +153,11 @@ export function montarInvitados(c) {
     // en la barra, a la vista desde cualquier parte
     const q = esperan(), ll = $('llega'); ll.hidden = !q.length || e.otra; if (q.length) poner(ll.firstChild, q.length > 1 ? q[0].nombre + ' y ' + (q.length - 1) + ' más quieren entrar' : q[0].nombre + ' quiere entrar');
     $('secreto').hidden = !priv; if (priv) poner($('secreto').firstChild, y.fase === 'graba' ? 'Solo entre ustedes: no se graba lo que dicen' : 'Solo entre ustedes: los oyentes no los oyen');
-    const s = $('a-inv-t'), x = juntos.invitacion(); poner(s, e.otra ? 'Te esperan en tu otra Cabina abierta' : dentro.length ? 'Está contigo ' + lista(dentro.map((g) => g.nombre)) : x ? 'Tu enlace está listo. Nadie ha llegado todavía' : 'Hablan juntos, cada uno desde donde esté');
+    $('invita-otra').hidden = !e.otra; const s = $('a-inv-t'), x = juntos.invitacion(); poner(s, e.otra ? 'Te esperan en tu otra Cabina abierta' : dentro.length ? 'Está contigo ' + lista(dentro.map((g) => g.nombre)) : x ? 'Tu enlace está listo. Nadie ha llegado todavía' : 'Hablan juntos, cada uno desde donde esté');
     pintarUno(); c.pintar(); if (e.otra && !avisada && $('invita').hidden) avisarOtra();
   }
   /** La computadora y el teléfono con la Cabina abierta: los invitados están en una sola. */
-  let avisada = false; function avisarOtra() { avisada = true; if (c.yo().fase !== 'lista' || !document.hasFocus()) return; hoja('Tus invitados están en otra pantalla', '<p>Tienes la Cabina abierta en otro aparato y allá los recibes. ¿Quieres recibirlos aquí?</p>', [['Dejarlos allá', cerrarHoja], ['Traerlos aquí', () => { cerrarHoja(); avisada = false; juntos.traer(); }, 'fuerte']]); }
+  let avisada = false; function avisarOtra() { if (c.yo().fase !== 'lista' || !document.hasFocus()) return; avisada = true; hoja('Tus invitados están en otra pantalla', '<p>Tienes la Cabina abierta en otro aparato y allá los recibes. ¿Quieres recibirlos aquí?</p>', [['Dejarlos allá', cerrarHoja], ['Traerlos aquí', () => { cerrarHoja(); avisada = false; juntos.traer(); }, 'fuerte']]); }
   const anillos = (l) => { fichas.forEach((f, id) => f.li.toggleAttribute('data-habla', l.includes(id))); const t = juntos.dentro().filter((g) => l.includes(g.id)).map((g) => g.nombre); c.hablan(t); };
   const tecla = (e) => { if (e.key !== 'Escape') return false; if (!$('uno').hidden) { cierraUno(); return true; } if (!$('invita').hidden) { cierraInvita(); return true; } return false; };
   ['uno', 'invita'].forEach((k) => $(k).addEventListener('click', (e) => { if (e.target === $(k)) (k === 'uno' ? cierraUno : cierraInvita)(); }));

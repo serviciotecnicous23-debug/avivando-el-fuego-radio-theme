@@ -24,7 +24,7 @@ export function montarMarcos(c) {
     const m = M[k]; if (m && !m.fallo) return; const z = $('p-' + k), d = z.querySelector('.cb-marco-dice'); if (m) m.f.remove();
     const f = document.createElement('iframe'), yo = M[k] = { f, hola: false, fallo: false, t: 0 }; f.title = TITULO[k];
     f.allow = 'clipboard-read; clipboard-write; fullscreen; screen-wake-lock'; f.src = c.web + '/cabina/' + k + '?incrustado=cabina'; d.hidden = false; d.firstChild.textContent = 'Abriendo ' + NOMBRE[k] + '…'; d.lastChild.hidden = true;
-const mal = () => { if (yo.hola || M[k] !== yo) return; yo.fallo = true; d.hidden = false; d.firstChild.textContent = navigator.onLine === false ? 'Este equipo está sin internet.' : 'No se pudo abrir ' + NOMBRE[k] + '.'; d.lastChild.hidden = false; };
+    const mal = () => { if (yo.hola || M[k] !== yo) return; yo.fallo = true; d.hidden = false; d.firstChild.textContent = navigator.onLine === false ? 'Este equipo está sin internet.' : 'No se pudo abrir ' + NOMBRE[k] + '.'; d.lastChild.hidden = false; };
     yo.t = setTimeout(() => { if (!yo.cargo) mal(); }, TARDA);
     // Cargó algo: puede ser la entrada de la web, que no saluda y no hay que taparla. Sin internet también «carga», y eso se sabe preguntando.
     f.onload = () => { fetch(f.src, { mode: 'no-cors', credentials: 'omit' }).then(() => { yo.cargo = true; yo.fallo = false; d.hidden = true; if (k === 'mensajes') setTimeout(() => { if (M[k] === yo && !yo.hola) { yo.sinHola = true; repartir(); } }, 2500); }, () => { clearTimeout(yo.t); mal(); }); }; z.append(f);
@@ -35,7 +35,7 @@ const mal = () => { if (yo.hola || M[k] !== yo) return; yo.fallo = true; d.hidde
 
   window.addEventListener('message', (e) => {
     if (e.origin !== c.web || !e.data) return; const k = e.data.af, m = M[k]; if (!m || e.source !== m.f.contentWindow) return; const d = e.data;
-    if (d.tipo === 'hola') { m.hola = true; m.fallo = false; clearTimeout(m.t); $('p-' + k).querySelector('.cb-marco-dice').hidden = true; decir(k, { tipo: 'hola' }); decir(k, estadoDe()); decir(k, { tipo: 'visible', si: c.seVe(k) }); if (k === 'mensajes') repartir(); }
+    if (d.tipo === 'hola') { m.hola = true; m.fallo = false; clearTimeout(m.t); $('p-' + k).querySelector('.cb-marco-dice').hidden = true; decir(k, { tipo: 'hola' }); decir(k, estadoDe()); decir(k, { tipo: 'visible', si: c.seVe(k) }); if (k === 'mensajes') repartir(); if (c.hola) c.hola(k); }
     else if (k === 'mensajes' && d.tipo === 'guardado') { const x = cartas.get(d.id); if (!x) return; cartas.delete(d.id); clearTimeout(x.t); if (d.ok) x.si(d.datos); else x.no({ motivo: d.motivo || 'no' }); }
     else if (k === 'reportes' && d.tipo === 'pide') c.trae(String(d.que || ''), d.datos || {}).then((datos) => decir(k, { tipo: 'trae', id: d.id, ok: true, datos }), (e) => decir(k, { tipo: 'trae', id: d.id, ok: false, motivo: e && e.cerrada ? 'cerrada' : e && e.motivo || (navigator.onLine === false ? 'red' : 'no') }));
     else if (k === 'guion' && d.tipo === 'voz') { quiereVoz = !!d.quiero; if (quiereVoz) decir(k, { tipo: 'voz', hablando: habla }); }
