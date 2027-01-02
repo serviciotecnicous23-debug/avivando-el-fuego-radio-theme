@@ -29,11 +29,11 @@ export const PARTE_FICHA = (I) => `
       <div class="cb-onda" id="cb-f-onda"><canvas id="cb-f-pinta" aria-hidden="true"></canvas><i id="cb-f-aqui"></i>
         <button type="button" class="cb-tope" id="cb-f-de" role="slider" aria-label="Dónde empieza"></button><button type="button" class="cb-tope" id="cb-f-a" role="slider" aria-label="Dónde termina"></button></div>
       <div class="cb-f-toca"><button type="button" class="cb-redondo" id="cb-f-oye" aria-label="Oír la grabación">${I.play}</button><p><b id="cb-f-va">0:00</b><small id="cb-f-dura"></small></p><button type="button" class="cb-suave" id="cb-f-desde">Que empiece aquí</button><button type="button" class="cb-suave" id="cb-f-hasta">Que termine aquí</button></div>
-      <label class="cb-si"><input id="cb-f-silen" type="checkbox"><span>Quitar el silencio del principio y del final</span></label>
-      <label class="cb-si"><input id="cb-f-pareja" type="checkbox"><span>Dejar el volumen parejo con lo demás de la radio</span></label>
       <div class="cb-dos" role="group" aria-label="Qué es"><button type="button" data-tipo="jingle">Jingle<small>Corto, entre canciones</small></button><button type="button" data-tipo="programa">Programa<small>Para poner a una hora</small></button></div>
       <label>Nombre<input id="cb-f-nombre" type="text" maxlength="80" autocomplete="off"></label>
       <div id="cb-f-jingle"><label class="cb-si"><input id="cb-f-suena" type="checkbox"><span>Que suene en la radio, entre canciones</span></label><label class="cb-si"><input id="cb-f-mano" type="checkbox"><span>Tenerlo a mano en mis separadores</span></label></div>
+      <label class="cb-si"><input id="cb-f-silen" type="checkbox"><span>Quitar el silencio del principio y del final</span></label>
+      <label class="cb-si"><input id="cb-f-pareja" type="checkbox"><span>Dejar el volumen parejo con lo demás de la radio</span></label>
       <div class="cb-f-otros"><button type="button" class="cb-enlace" id="cb-f-baja">Descargar</button><button type="button" class="cb-enlace" id="cb-f-otra">Grabar otra vez</button><button type="button" class="cb-enlace" id="cb-f-borra">Borrar</button></div>
     </div>
     <div class="cb-f-pie"><p id="cb-f-dice" role="status" hidden></p><i class="cb-progreso" id="cb-f-prog" hidden><b></b></i><div class="cb-botones"><button type="button" class="cb-fuerte" id="cb-f-guarda">Guardar en la radio</button></div></div>
@@ -78,7 +78,9 @@ export function montarGrabadora(c) {
   /* ======================================================================
      GRABAR
      ====================================================================== */
-  async function empezar() {
+  let empezando = false;
+  async function empezar() { if (empezando || va) return; empezando = true; try { await alistar(); } finally { empezando = false; } }
+  async function alistar() {
     c.faltar(''); const q = await preparar();
     if (!q) return c.faltar(/iPhone|iPad/.test(navigator.userAgent) ? 'Para grabar aquí, este iPhone necesita una versión más nueva de iOS. Actualízalo o usa otro equipo.' : 'Este navegador no puede grabar aquí. Abre la cabina en Chrome o en Edge.');
     const y = c.yo(); if (!y.flujo && !y.callado) { if (!(await c.abrirMic())) return c.faltar('Primero hay que abrir el micrófono.'); c.audifonos.abierto(); }
@@ -90,17 +92,17 @@ export function montarGrabadora(c) {
     try { segundo = segundo || new AudioContext({ sampleRate: 48000 }); return { ctx: segundo, f: g, hz: 48000, puente: true }; } catch (e) { return null; }
   }
   function contar(donde) {
-    let q = 3, t = 0; c.mesa().cerrar(); const fin = () => { clearTimeout(t); c.cerrarHoja(); };
-    c.hoja('Empieza a grabar en', '<p class="cb-cuenta" id="cb-cuenta">3</p><p>Esto <b>no sale al aire</b>. Se graba lo mismo que oyes: tu voz, la música y los sonidos.</p>', [['Todavía no', fin]]);
+    let q = 3, t = 0; c.mesa().cerrar(); const fin = () => { clearTimeout(t); c.cerrarHoja(); }, mudo = c.yo().mudo;
+    c.hoja('Empieza a grabar en', '<p class="cb-cuenta" id="cb-cuenta">3</p><p>Esto <b>no sale al aire</b>. ' + (mudo ? 'Tu micrófono está cerrado: se graban la música y los sonidos, <b>pero no tu voz</b>.' : 'Se graba lo mismo que oyes: tu voz, la música y los sonidos.') + '</p>', (mudo ? [['Abrir mi micrófono', () => { fin(); c.habla(); empezar(); }]] : []).concat([['Todavía no', fin]]));
     const sigue = () => { if ($('hoja').hidden) return; const n = $('cuenta'); if (n) n.textContent = q; if (q-- > 0) t = setTimeout(sigue, 1000); else { fin(); arrancar(donde); } }; sigue();
   }
   async function arrancar({ ctx, f, hz, puente }) {
-    const d = new Date(); c.motor(); if (puente) ctx.resume().catch(() => {});
+    const d = new Date(); c.faltar(''); c.motor(); if (puente) ctx.resume().catch(() => {});
     try { if (!listos.has(ctx)) { const u = URL.createObjectURL(new Blob([OYENTE], { type: 'text/javascript' })); await ctx.audioWorklet.addModule(u); URL.revokeObjectURL(u); listos.add(ctx); } } catch (e) { return c.faltar('No se pudo encender la grabadora. Cierra la página, vuelve a abrirla e intenta otra vez.'); }
     const g = va = { p: { id: 'g' + d.getTime().toString(36), creada: d.getTime(), late: Date.now(), estado: 'graba', f, hz, desc: null, tramos: [[0, 0]], n: 0, titulo: '', tipo: '' }, tam: [], van: 0, latio: 0, k: 0, buf: [], pausa: false, quitado: [], cola: Promise.resolve(), cancion: false, fin: null, mal: '' };
     g.mide = medidor(f, hz); g.cada = Math.round(TROZO / paso(f, hz)); encender(g);
     g.nodo = new AudioWorkletNode(ctx, 'af-graba', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 2, channelCountMode: 'explicit', channelInterpretation: 'speakers' });
-    g.nodo.port.onmessage = (e) => { if (e.data === 'fin') { if (g.fin) g.fin(); return; } g.mide.poner(e.data); try { g.com.poner(e.data); } catch (x) { fallo(g, x); } };
+    g.nodo.port.onmessage = (e) => { if (e.data === 'fin') { if (g.fin) g.fin(); return; } if (g.cerrado) return; g.mide.poner(e.data); try { g.com.poner(e.data); } catch (x) { fallo(g, x); } };
     g.nada = ctx.createGain(); g.nada.gain.value = 0; g.de = puente ? ctx.createMediaStreamSource(c.chorro()) : c.nodo(); g.de.connect(g.nodo); g.nodo.connect(g.nada); g.nada.connect(ctx.destination);   // conectado a nada audible, pero conectado: si no, algunos navegadores no lo mueven
     c.fase('graba'); g.nodo.port.postMessage(1); c.atras.abrir(porAtras); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     disco.pieza(g.p).catch(() => sinSitio(g)); c.despierta(); c.pintar();
@@ -123,15 +125,15 @@ export function montarGrabadora(c) {
 
   async function pausar() {
     const g = va; if (!g) return; if (g.pausa) { while (va === g && !g.lista) await new Promise((ok) => setTimeout(ok, 40)); return; } g.pausa = true; g.cancion = !!c.mesa().cancion(); if (g.cancion) c.mesa().alternar(); c.pintar(); pintar();
-    await new Promise((ok) => { g.fin = ok; g.nodo.port.postMessage(0); setTimeout(ok, 400); }); g.fin = null;
+    await new Promise((ok) => { g.fin = ok; g.nodo.port.postMessage(0); setTimeout(ok, 400); }); g.fin = null; g.cerrado = true;   // lo que llegue tarde, tras una llamada, ya no entra
     try { await g.com.acabar(); } catch (e) {} g.mide.pico.length = g.mide.fuerza.length = Math.min(g.mide.pico.length, g.tam.length); escribir(g); g.p.tramos[g.p.tramos.length - 1][1] = g.van; g.p.tramos = seguidos(g.p.tramos); if (!g.p.tramos.length) g.p.tramos = [[0, 0]]; g.quitado = [];
-    await g.cola; g.lista = true; pintar();
+    await g.cola; g.lista = true; pintar(); if (!$('pausa').hidden) $('pausa').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
   async function seguir() {
     const g = va; if (!g || !g.pausa || !g.lista) return; parar(); c.faltar(''); const y = c.yo();
-    if (!y.mudo && (!y.flujo || Date.now() - y.conSenal > 1500)) { if (!(await c.abrirMic(true))) return c.faltar('El micrófono no abre. Tócalo para intentar otra vez, o ciérralo y sigue solo con música.'); }
+    if (!y.mudo && (!y.flujo || Date.now() - y.conSenal > 1500)) { if (!(await c.abrirMic(true))) { if (va !== g) return; c.voz(true); c.pintar(); return c.faltar('El micrófono no abre. Tócalo para intentar otra vez, o toca «Seguir» y graba solo con música.'); } }
     if (va !== g) return; const n = g.tam.length, m = g.mide = medidor(g.p.f, g.p.hz); m.pico = new Array(n).fill(0); m.fuerza = new Array(n).fill(0); encender(g);
-    g.p.tramos.push([n, n]); g.pausa = g.lista = false; g.mal = ''; g.quitado = []; c.motor(); g.nodo.port.postMessage(1); if (g.cancion && !c.mesa().cancion()) c.mesa().alternar(); g.cancion = false; c.despierta(); c.pintar(); pintar();
+    g.p.tramos.push([n, n]); g.pausa = g.lista = g.cerrado = false; g.mal = ''; g.quitado = []; c.motor(); g.nodo.port.postMessage(1); if (g.cancion && !c.mesa().cancion()) c.mesa().alternar(); g.cancion = false; c.despierta(); c.pintar(); pintar();
   }
   /** Quita lo último que se grabó. No se borra nada: esos cuadros dejan de contar, y «Devolver» los pone otra vez. */
   function quitar(s) {
@@ -168,8 +170,8 @@ export function montarGrabadora(c) {
 
   /* ---------------- leer una grabación del equipo ---------------- */
   async function leer(p) {
-    const l = await disco.trozos(p.id), tam = [], pico = [], fuerza = [], ini = []; for (const t of l) { ini.push(tam.length); for (let i = 0; i < t.tam.length; i++) { tam.push(t.tam[i]); pico.push(t.pico[i]); fuerza.push(t.fuerza[i]); } }
-    const tramos = seguidos(p.tramos.map(([d, h]) => [Math.min(d, tam.length), Math.min(h, tam.length)])), toma = (x) => [].concat(...tramos.map(([d, h]) => x.slice(d, h))); let cerca = -1, bytes = null, off = null;
+    let l = await disco.trozos(p.id); if (!l.length && p.n > 0) { await new Promise((ok) => setTimeout(ok, 400)); l = await disco.trozos(p.id); if (!l.length) throw new Error('no se pudo leer'); } const tam = [], pico = [], fuerza = [], ini = []; for (const t of l) { ini.push(tam.length); for (let i = 0; i < t.tam.length; i++) { tam.push(t.tam[i]); pico.push(t.pico[i]); fuerza.push(t.fuerza[i]); } }
+    let tramos = seguidos(p.tramos.map(([d, h]) => [Math.min(d, tam.length), Math.min(h, tam.length)])); if (!tramos.length && tam.length) tramos = p.tramos = [[0, tam.length]]; const toma = (x) => [].concat(...tramos.map(([d, h]) => x.slice(d, h))); let cerca = -1, bytes = null, off = null;
     /** Los bytes de los cuadros «d» a «h», de a uno. */
     async function* cuadros(d, h) { let k = Math.max(0, ini.findIndex((x, i) => d < (i + 1 < ini.length ? ini[i + 1] : tam.length))); for (let i = d; i < h; i++) { while (k + 1 < ini.length && i >= ini[k + 1]) k++; if (cerca !== k) { bytes = new Uint8Array(await l[k].b.arrayBuffer()); off = [0]; for (const n of l[k].tam) off.push(off[off.length - 1] + n); cerca = k; } const j = i - ini[k]; yield bytes.subarray(off[j], off[j + 1]); } }
     /** El mismo tramo como trozos del disco, sin leerlos. */
@@ -189,16 +191,17 @@ export function montarGrabadora(c) {
   /* ======================================================================
      LA FICHA: oír, recortar, ponerle nombre y guardarla
      ====================================================================== */
-  let z = null, a = 0, b = 0, aqui = 0, trabajos = new Map(), entero = null;
+  let z = null, a = 0, b = 0, aqui = 0, trabajos = new Map(), entero = null, desde = 0;
+  $('ficha').addEventListener('click', (e) => { if (Date.now() - desde < 450) { desde = Date.now(); e.stopPropagation(); e.preventDefault(); } }, true);   // el segundo toque a «Terminar» no cae en lo que acaba de aparecer
   async function abrir(p) {
     if (!p.tipo) p.tipo = cuantos(p.tramos) * paso(p.f, p.hz) <= CORTA ? 'jingle' : 'programa';
-    z = await leer(p); entero = null; if (!z.pico.length) { z = null; c.contarle('Esa grabación está vacía.'); await disco.borrar(p.id); refrescar(); return; }
+    let y; try { y = await leer(p); } catch (e) { return c.contarle('No se pudo leer esa grabación. Sigue en este equipo: cierra la página, vuelve a abrirla e intenta otra vez.'); } z = y; entero = null; if (!z.pico.length) { z = null; c.contarle('Esa grabación está vacía.'); await disco.borrar(p.id); refrescar(); return; }
     if (p.silencio == null) p.silencio = true; if (p.pareja == null) p.pareja = true; if (p.mano == null) p.mano = true; aqui = 0;
-    if (p.corte) [a, b] = p.corte; else ajustar(); $('f-nombre').value = p.titulo || propone(p); $('ficha').hidden = false; c.tapar(true); c.atras.abrir(cerrarFicha); $('f-cuerpo').scrollTop = 0; fichar(); requestAnimationFrame(dibujar); $('f-x').focus({ preventScroll: true });
+    if (p.corte) [a, b] = p.corte; else ajustar(); $('f-nombre').value = p.titulo || propone(p); $('ficha').hidden = false; desde = Date.now(); c.tapar(true); c.atras.abrir(cerrarFicha); $('f-cuerpo').scrollTop = 0; fichar(); requestAnimationFrame(dibujar); $('f-x').focus({ preventScroll: true });
   }
   const ajustar = () => { [a, b] = z.p.silencio ? sinSilencios(z.pico, z.seg) : [0, z.pico.length]; };
   const gana = () => { if (!z.p.pareja) return 0; const v = volumenDe(z.fuerza, z.seg, a, b); return v < -60 ? 0 : Math.max(-12, Math.min(18, META - v)); };
-  function cerrarFicha() { if ($('ficha').hidden) return; parar(); if (z) { z.p.titulo = $('f-nombre').value.trim(); if (!trabajos.has(z.p.id)) disco.pieza(z.p).catch(() => {}); } z = null; entero = null; $('ficha').hidden = true; c.tapar(false); c.atras.cerrar(cerrarFicha); }
+  function cerrarFicha() { if ($('ficha').hidden) return; parar(); if (z) { z.p.titulo = $('f-nombre').value.trim(); const t = trabajos.get(z.p.id); if (!t || t.mal) disco.pieza(z.p).catch(() => {}); } z = null; entero = null; $('ficha').hidden = true; c.tapar(false); c.atras.cerrar(cerrarFicha); }
 
   function fichar() {
     if (!z) return; const p = z.p, t = trabajos.get(p.id), s = (b - a) * z.seg; poner($('f-dura'), ' de ' + corto(s)); poner($('f-va'), corto(Math.max(0, aqui - a) * z.seg));
@@ -223,17 +226,17 @@ export function montarGrabadora(c) {
   $('f-nombre').oninput = (e) => { if (z) z.p.titulo = e.target.value.trim(); }; $('f-x').onclick = () => cerrarFicha(); window.addEventListener('resize', () => { if (z) dibujar(); });
   $('f-guarda').onclick = () => { z.p.titulo = $('f-nombre').value.trim() || propone(z.p); guardar(z, a, b, gana()); };
   $('f-baja').onclick = async () => { const y = z, g = gana(), A = a, B = b; z.p.titulo = $('f-nombre').value.trim() || propone(z.p); poner($('f-baja'), 'Preparando…'); try { const q = await armar(y, A, B, g), e = document.createElement('a'); e.href = URL.createObjectURL(q); e.download = y.p.titulo.replace(/[\\/:*?"<>|]+/g, ' ').trim() + (y.p.f === 'm4a' ? '.m4a' : '.ogg'); document.body.appendChild(e); e.click(); e.remove(); setTimeout(() => URL.revokeObjectURL(e.href), 60000); } catch (e) { c.contarle('No se pudo preparar el archivo. Intenta otra vez.'); } poner($('f-baja'), 'Descargar'); };
-  const preguntaBorrar = (p, fn) => c.hoja('¿Borrar esta grabación?', '<p>Solo está en este equipo. Si la borras, no se puede recuperar.</p>', [['No borrar', c.cerrarHoja], ['Sí, borrar', async () => { c.cerrarHoja(); if (z && z.p.id === p.id) { const d = disco; cerrarFicha(); await d.borrar(p.id); } else await disco.borrar(p.id); await refrescar(); if (fn) fn(); }, 'fuerte']]);
+  const preguntaBorrar = (p, fn) => c.hoja('¿Borrar esta grabación?', '<p>Solo está en este equipo. Si la borras, no se puede recuperar.</p>', [['Sí, borrar', async () => { c.cerrarHoja(); if (z && z.p.id === p.id) { const d = disco; cerrarFicha(); await d.borrar(p.id); } else await disco.borrar(p.id); await refrescar(); if (fn) fn(); }], ['No borrar', c.cerrarHoja, 'fuerte']]);
   $('f-borra').onclick = () => preguntaBorrar(z.p); $('f-otra').onclick = () => preguntaBorrar(z.p, () => { elegir('grabar'); empezar(); });
 
   /* ---------------- guardarla en la radio: sigue aunque cierre la ficha ---------------- */
   async function guardar(y, A, B, db) {
-    const p = y.p; if (trabajos.has(p.id) && !trabajos.get(p.id).mal) return; const t = { t: 'Preparando el sonido…', n: 0, mal: false }; trabajos.set(p.id, t); parar(); const dice = (x, n) => { t.t = x; t.n = n; if (z && z.p.id === p.id) fichar(); c.programas().pintar(); }; dice(t.t, 0);
+    const p = y.p; if (trabajos.has(p.id) && !trabajos.get(p.id).mal) return; const t = { t: 'Preparando el sonido…', n: 0, mal: false }; trabajos.set(p.id, t); disco.pieza(p).catch(() => {}); parar(); let falta = ''; const dice = (x, n) => { t.t = x; t.n = n; if (z && z.p.id === p.id) fichar(); c.programas().pintar(); }; dice(t.t, 0);
     try {
       if (!t.blob) t.blob = await armar(y, A, B, db, (n) => dice('Preparando el sonido… ' + Math.round(n * 100) + ' %', n * 0.3)); const q = c.programas(), s = (B - A) * y.seg;
       const m = await q.subir({ blob: t.blob, tipo: p.tipo, titulo: p.titulo, artista: etiquetas(p).artista, creada: p.creada, ext: p.f, segundos: s, alir: (n, x) => dice(x || 'Subiendo a la radio… ' + Math.round(n * 100) + ' %', 0.3 + n * 0.7) });
-      if (p.tipo === 'jingle') { if (p.suena) await q.entreCanciones(m, true); if (p.mano) c.mesa().ponerSep({ id: m.id, t: p.titulo, a: 'Tuyo', s: Math.round(s), k: '' }); }
-      const abierta = z && z.p.id === p.id; if (abierta) cerrarFicha(); await disco.borrar(p.id); trabajos.delete(p.id); await refrescar(); q.guardado(m, p, abierta && !c.yo().aire);   // primero se cierra la ficha: al cerrarse apunta la grabación, y la volvería a dejar aquí
+      if (p.tipo === 'jingle') { if (p.suena) await q.entreCanciones(m, true).catch(() => { falta = ' Falta ponerlo entre canciones: toca «Suena entre canciones».'; }); if (p.mano) c.mesa().ponerSep({ id: m.id, t: p.titulo, a: 'Tuyo', s: Math.round(s), k: '' }); }
+      const abierta = z && z.p.id === p.id; if (abierta) cerrarFicha(); await disco.borrar(p.id); trabajos.delete(p.id); await refrescar(); q.guardado(m, p, abierta && !c.yo().aire, falta);   // primero se cierra la ficha: al cerrarse apunta la grabación, y la volvería a dejar aquí
     } catch (e) { t.mal = true; dice(e && e.cerrada ? 'Para guardarla, entra al panel de la radio en este navegador y toca «Intentar otra vez». La grabación sigue a salvo aquí.' : navigator.onLine === false ? 'Este equipo está sin internet. La grabación sigue a salvo aquí.' : 'No se pudo guardar en la radio. Sigue a salvo en este equipo: intenta otra vez.', 0); if (e && e.cerrada) c.programas().entrar(); }
   }
 
@@ -254,7 +257,7 @@ export function montarGrabadora(c) {
   }
   $('g-pausa').onclick = () => alternar(); $('g-dev').onclick = devolver; $('pausa').querySelectorAll('[data-quita]').forEach((x) => { x.onclick = () => quitar(Number(x.dataset.quita)); });
   $('g-oir').onclick = async () => { const g = va; if (!g || !g.lista) return; if (oye) { parar(); return; } const y = await leer(g.p), n = y.pico.length, d = Math.max(0, n - Math.round(8 / y.seg)), q = await envolver(y, recortar(y.tramos, d, n), {}); if (va === g && g.pausa) tocar(q, 0, 1e9, 0); };
-  setInterval(() => { if (va && !va.pausa) { if (dura() > TOPE) { terminar(); c.contarle('Llegaste a tres horas: la grabación se cerró sola.'); } } if (va && va.lista && Date.now() - va.latio > 8000) { va.latio = va.p.late = Date.now(); disco.pieza(Object.assign({}, va.p)).catch(() => {}); } }, 1000);   // en pausa también se sabe que sigue viva
+  setInterval(() => { if (va && !va.pausa) { if (dura() > TOPE) { const g = va; c.contarle('Llegaste a tres horas: la grabación se cerró sola. Está a salvo.', true); pausar().then(() => { if (va === g) cerrar(g); }); } } if (va && va.lista && Date.now() - va.latio > 8000) { va.latio = va.p.late = Date.now(); disco.pieza(Object.assign({}, va.p)).catch(() => {}); } }, 1000);   // en pausa también se sabe que sigue viva
 
   refrescar(); pintar();
   const alternar = () => (va && va.pausa ? seguir() : pausar());

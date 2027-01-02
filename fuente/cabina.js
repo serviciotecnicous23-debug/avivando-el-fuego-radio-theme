@@ -715,7 +715,7 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   /* ---------------- grabar y lo guardado (grabadora.js y programas.js) ---------------- */
   const presta = { $, I, CFG, O, recordar, motor, movil, limpiarTitulo, hoja, cerrarHoja, tapar, atras, faltar: (t) => faltar(t), contarle: (t, bien) => contarle(t, !!bien), pintar: () => pintar(), mesa: () => mesa, efectos: () => efectos, audifonos, casa: () => oido };
   const programas = montarProgramas(Object.assign({ grabadora: () => grabadora, zona: () => (np && np.station && np.station.timezone) || 'America/Chicago', aire: () => fase !== 'lista' && fase !== 'graba', grabar: () => { ver('mic'); grabadora.elegir('grabar'); window.scrollTo(0, 0); } }, presta));
-  const grabadora = montarGrabadora(Object.assign({ programas: () => programas, abrirMic: (q) => abrirMic(q), voz: (si) => cerrarVoz(si), despierta: () => despierta(), esperarVoz: (fn) => esperarVoz(fn, 'Grabar así'), nodo: () => limite, chorro: () => salida.stream,
+  const grabadora = montarGrabadora(Object.assign({ programas: () => programas, abrirMic: (q) => abrirMic(q), voz: (si) => cerrarVoz(si), habla: () => { callado = false; }, despierta: () => despierta(), esperarVoz: (fn) => esperarVoz(fn, 'Grabar así'), nodo: () => limite, chorro: () => salida.stream,
     yo: () => ({ aire: fase === 'aire' || fase === 'volviendo', mudo, callado, flujo, oida, conSenal }), fase: (f) => { fase = f; ultimoDicho = 0; if (f === 'graba') ver('mic'); }, suelta: () => { callado = false; comoEstaba(); if (candado) { candado.release().catch(() => {}); candado = null; } } }, presta));
 
   /* ======================================================================
@@ -818,7 +818,7 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
      últimos tres suenan bajito en los audífonos. Si la música para de golpe, primero se cuentan cinco segundos. */
   const presente = () => !document.hidden || audifonos.oye();   // ve la página, o al menos la está oyendo
   const faltan = () => { if (!alFin || !mudo || !presente()) return null; if (abreEn) return Math.max(0, (abreEn - Date.now()) / 1000); const q = mesa.queda(); return q > 0 ? q : null; };
-  function abrirSolo() { cerrarVoz(false); decirAviso('Tu micrófono está abierto: ya te oyen.', true); vibrar([220]); }
+  function abrirSolo() { cerrarVoz(false); decirAviso(fase === 'graba' ? 'Tu micrófono está abierto: tu voz ya se graba.' : 'Tu micrófono está abierto: ya te oyen.', true); vibrar([220]); }
   function acaboMusica() {
     if (!alFin) return;
     if (!presente()) { alFin = false; if (fuera) fuera.cerro = true; pintarLlave(); return; }

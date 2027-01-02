@@ -9,6 +9,7 @@
    ========================================================================== */
 
 export const MARCA = 'Programado desde la Cabina';
+const MEDIAS = MARCA + ' (sin terminar)';          // mientras se arma; si algo falla, la próxima vez se borra
 const RAIZ = '10_Programas', DONDE = { programa: RAIZ + '/Grabados', jingle: RAIZ + '/Jingles' }, PEDAZO = 1572864;
 const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'], MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const FILTROS = [['', 'Todo'], ['vivo', 'En vivo'], ['programa', 'Programas'], ['jingle', 'Jingles'], ['hora', 'Con horario']];
@@ -65,16 +66,26 @@ const unaVez = (x) => !!x.start_date && x.start_date === x.end_date;
 /** «Cada sábado, 7:00 p. m.» */
 export function enPalabras(x, hoy) {
   const h = deNumero(x.start_time), l = (x.days || []).map(Number).sort(); if (unaVez(x)) { const t = decirDia(x.start_date, hoy).replace(/^el /, ''); return t.charAt(0).toUpperCase() + t.slice(1) + ', ' + h; }
-  return (!l.length || l.length === 7 ? 'Cada día' : 'Cada ' + juntos(l.map((n) => DIAS[n - 1]))) + ', ' + h;
+  return (!l.length || l.length === 7 ? 'Cada día' : l.join('') === '12345' ? 'De lunes a viernes' : 'Cada ' + juntos(l.map((n) => DIAS[n - 1]))) + ', ' + h;
 }
-/** Dos horarios que se pisan: el mismo día y a la misma hora. */
-function sePisan(a, b) {
-  const dias = (x) => (unaVez(x) ? [semana(x.start_date)] : x.days && x.days.length ? x.days.map(Number) : [1, 2, 3, 4, 5, 6, 7]), fin = (x) => Math.max(minutos(x.end_time), minutos(x.start_time) + 1);
-  if (unaVez(a) && unaVez(b) && a.start_date !== b.start_date) return false; if (!dias(a).some((d) => dias(b).includes(d))) return false;
-  return minutos(a.start_time) < fin(b) && minutos(b.start_time) < fin(a);
+/** Los días, contados desde 1970: así se suman y se comparan sin pensar en horas. */
+const cuenta = (t) => Math.round(deDia(t) / 864e5), deCuenta = (n) => new Date(n * 864e5).toISOString().slice(0, 10), isoDe = (n) => (n + 3) % 7 + 1, diasDe = (x) => (x.days && x.days.length ? x.days.map(Number) : [1, 2, 3, 4, 5, 6, 7]);
+const toca = (x, n) => (!x.start_date || n >= cuenta(x.start_date)) && (!x.end_date || n <= cuenta(x.end_date)) && diasDe(x).includes(isoDe(n));
+/**
+ * Los días en que «x» le quita el sitio a «y». Vale lo que dura de verdad cada programa (segundos), también si pasa de medianoche,
+ * con dos minutos de gracia: la emisora pone uno detrás del otro. Lo que ya pasó no cuenta.
+ */
+function choques(y, sy, x, sx, ahora) {
+  const p = minutos(y.start_time), q = minutos(x.start_time), n = Math.max(1, sy / 60 - 2), k = Math.max(1, sx / 60 - 2), h = cuenta(ahora.d), r = new Set();
+  for (let i = h - 1; i < h + 400; i++) if (toca(y, i)) for (let j = -1; j < 2; j++) { const d = j * 1440 + q - p; if ((d >= 0 ? d < n : -d < k) && toca(x, i + j) && ((i - h) * 1440 + p > ahora.m || (i + j - h) * 1440 + q > ahora.m)) r.add(i); } return [...r];
+}
+/** Lo que le queda a un horario cuando otro ocupa esos días. Si el otro sale una sola vez, solo pierde esa fecha. */
+function sinEsos(y, l, x, ahora) {
+  if (!l.length) return [y]; if (unaVez(y)) return []; if (!unaVez(x)) { const no = l.map(isoDe), d = diasDe(y).filter((n) => !no.includes(n)); return d.length ? [{ ...y, days: d }] : []; }
+  let r = [y]; for (const n of l) { const z = r.pop(), f = deCuenta(n); r.push({ ...z, end_date: sumar(f, -1) }); if (z.end_date && z.end_date <= f) break; r.push({ ...z, id: undefined, start_date: sumar(f, 1) }); }
+  r = r.filter((z) => proxima(z, ahora)); if (r.length) r[0].id = y.id; return r;
 }
 
-/** c: $, I, CFG, O, recordar, motor, hoja, cerrarHoja, tapar, contarle, atras, limpiarTitulo, casa(), mesa(), grabadora(), zona(), aire(), grabar() */
 export function montarProgramas(c) {
   const { $, I, O, recordar } = c, API = '/api/station/' + c.CFG.shortcode + '/', poner = (e, t) => { if (e.textContent !== t) e.textContent = t; };
   const hacer = (e, clase, texto) => { const x = document.createElement(e); if (clase) x.className = clase; if (texto != null) x.textContent = texto; if (e === 'button') x.type = 'button'; return x; };
@@ -118,7 +129,7 @@ export function montarProgramas(c) {
   }
 
   /* ---------------- traer la lista ---------------- */
-  const deLaCabina = (l) => l.description === MARCA, hoy = () => enRadio(c.zona()).d;
+  const deLaCabina = (l) => l.description === MARCA, vale = (x, h) => !x.end_date || x.end_date >= h, hoy = () => enRadio(c.zona()).d;
   /** Lo que él puso de nombre cuando salió al aire, desde este equipo. Si se cortó y volvió, es el mismo programa. */
   const delAire = (cuando) => (O.emisiones || []).find((q) => cuando > q.en - 240000 && cuando < Math.max(q.en + 240000, q.fin || 0));
   function armar(f, b) {
@@ -135,33 +146,41 @@ export function montarProgramas(c) {
   }
   /** La emisora guarda lo que sale en vivo con su hora por nombre. Aquí se le pone el del programa, para que se vea igual en cualquier equipo. */
   async function nombrar() { for (const o of items.slice()) { const e = o.id && o.crudo && delAire(o.en); if (!e || !e.t) continue; o.crudo = false; try { await pide('file/' + o.id, { method: 'PUT', json: { title: o.t, artist: e.h || c.CFG.station } }); e.ok = 1; recordar(); } catch (x) {} } }
-  const horas = (o) => listas.filter((l) => deLaCabina(l) && (o.listas || []).includes(l.id)), separadores = () => listas.find((l) => l.is_enabled && l.is_jingle && /separador|jingle/i.test(l.name)) || listas.find((l) => l.is_enabled && l.is_jingle);
+  const horas = (o) => listas.filter((l) => l.is_enabled && deLaCabina(l) && (o.listas || []).includes(l.id)), separadores = () => listas.find((l) => l.is_enabled && l.is_jingle && /separador|jingle/i.test(l.name)) || listas.find((l) => l.is_enabled && l.is_jingle);
   async function cargar(callado) {
     if (estado === 'cargando') return pend; const antes = estado; estado = 'cargando'; if (!callado || antes !== 'lista') pintar();
     pend = (async () => { try { const [f, b, l] = await Promise.all([pide('files?searchPhrase=' + RAIZ), pide('streamers/broadcasts?per_page=200'), pide('playlists')]); listas = filas(l); items = armar(f, b); estado = 'lista'; limpiar(); nombrar(); } catch (e) { estado = callado && antes === 'lista' && !e.cerrada ? 'lista' : e.cerrada ? 'cerrada' : 'error'; } pintar(); })(); return pend;
   }
-  /** Las que eran para una sola fecha y ya pasaron, o se quedaron a medias: se borran solas. */
-  function limpiar() { const h = hoy(); listas.filter((l) => deLaCabina(l) && !trabaja && (!Number(l.num_songs) || !(l.schedule_items || []).length || l.schedule_items.every((x) => x.end_date && x.end_date < h))).forEach((l) => { listas = listas.filter((x) => x !== l); pide('playlist/' + l.id, { method: 'DELETE' }).catch(() => {}); }); }
+  /** Sus horarios, en palabras. Si un día se le quitó para poner otro, sigue siendo el mismo horario, «menos» ese día. */
+  function horario(o) {
+    const a = enRadio(c.zona()), r = []; horas(o).forEach((l) => (l.schedule_items || []).filter((x) => vale(x, a.d)).forEach((x) => { const t = enPalabras(x, a.d), g = !unaVez(x) && r.find((q) => q.l === l && q.t === t); if (g) g.xs.push(x); else r.push({ l, t, xs: [x], no: '' }); }));
+    r.forEach((g) => { const x = g.xs[0], no = [], fin = Math.max(...g.xs.map((y) => (y.start_date ? cuenta(y.start_date) : 0))); if (!unaVez(x)) for (let n = cuenta(a.d) + (a.m >= minutos(x.start_time) ? 1 : 0); n < fin && no.length < 3; n++) if (diasDe(x).includes(isoDe(n)) && !g.xs.some((y) => toca(y, n))) no.push(decirDia(deCuenta(n), a.d)); if (no.length) g.no = ', menos ' + juntos(no); }); return r;
+  }
+  /** Las que eran para una sola fecha y ya pasaron, las que se quedaron sin programa o a medias: se borran solas. */
+  function limpiar() {
+    if (trabaja) return; const h = sumar(hoy(), -1); listas.filter((l) => l.description === MEDIAS || (deLaCabina(l) && (l.num_songs === 0 || (Array.isArray(l.schedule_items) && l.schedule_items.every((x) => x.end_date && x.end_date < h))))).forEach((l) => { listas = listas.filter((x) => x !== l); pide('playlist/' + l.id, { method: 'DELETE' }).catch(() => {}); });
+  }
 
   /* ======================================================================
      PONERLE HORA
      ====================================================================== */
   let trabaja = 0;
-  const LISTA = (t, x) => ({ name: t, description: MARCA, type: 'default', source: 'songs', order: 'sequential', is_enabled: false, is_jingle: false, weight: 3, include_in_requests: false, include_in_on_demand: false, avoid_duplicates: false, backend_options: ['interrupt', 'single_track'], schedule_items: x });
+  const LISTA = (t, x) => ({ name: t, description: MEDIAS, type: 'default', source: 'songs', order: 'sequential', is_enabled: false, is_jingle: false, weight: 3, include_in_requests: false, include_in_on_demand: false, avoid_duplicates: false, backend_options: ['interrupt', 'single_track'], schedule_items: x });
   const soloHorario = (l) => l.map(({ id, start_time, end_time, start_date, end_date, days }) => ({ ...(id ? { id } : {}), start_time, end_time, start_date: start_date || null, end_date: end_date || null, days: (days || []).map(Number), loop_once: false }));
   async function programar(o, x) {
     trabaja++; try {
       if (!o.id) throw new Error('La radio todavía lo está guardando. Espera unos minutos y vuelve a intentar.');
       if (o.sinNombre || o.crudo) { const e = delAire(o.en); await pide('file/' + o.id, { method: 'PUT', json: { title: o.t, artist: o.a && !DIRECTO.test(o.a) ? o.a : (e && e.h) || c.CFG.station } }); o.sinNombre = o.crudo = false; }
-      const ya = horas(o)[0];
-      if (ya) { const l = await pide('playlist/' + ya.id); await pide('playlist/' + ya.id, { method: 'PUT', json: { schedule_items: soloHorario((l.schedule_items || []).concat([x])), backend_options: ['interrupt', 'single_track'], is_enabled: true } }); await quedo(ya.id, (l.schedule_items || []).length + 1); return; }
-      const n = await pide('playlists', { method: 'POST', json: LISTA(o.t, soloHorario([x])) }); let id = n && (n.id || (n.data && n.data.id)); if (!id) { const q = filas(await pide('playlists')).filter((l) => deLaCabina(l) && l.name === o.t && !Number(l.num_songs)).pop(); id = q && q.id; } if (!id) throw new Error('La radio no creó el horario.');
-      try { await quedo(id, 1); await pide('file/' + o.id, { method: 'PUT', json: { playlists: o.listas.concat([id]) } }); await pide('playlist/' + id, { method: 'PUT', json: { is_enabled: true } }); const l = await quedo(id, 1); if (!l.is_enabled || !Number(l.num_songs)) throw new Error('La radio no guardó el horario.'); }
+      const ya = horas(o)[0], a = enRadio(c.zona());
+      if (ya) { const l = await pide('playlist/' + ya.id), q = (l.schedule_items || []).flatMap((y) => sinEsos(y, choques(y, o.s, x, o.s, a), x, a)).concat([x]); await pide('playlist/' + ya.id, { method: 'PUT', json: { schedule_items: soloHorario(q), backend_options: ['interrupt', 'single_track'], is_enabled: true } }); await quedo(ya.id, q.length); return; }
+      const n = await pide('playlists', { method: 'POST', json: LISTA(o.t, soloHorario([x])) }); let id = n && (n.id || (n.data && n.data.id)); if (!id) { const q = filas(await pide('playlists')).filter((l) => l.description === MEDIAS && l.name === o.t && !Number(l.num_songs)).pop(); id = q && q.id; } if (!id) throw new Error('La radio no creó el horario.');
+      try { await quedo(id, 1); await pide('file/' + o.id, { method: 'PUT', json: { playlists: o.listas.concat([id]) } }); await pide('playlist/' + id, { method: 'PUT', json: { is_enabled: true, description: MARCA } }); const l = await quedo(id, 1); if (!l.is_enabled || !Number(l.num_songs)) throw new Error('La radio no guardó el horario.'); }
       catch (e) { await pide('playlist/' + id, { method: 'DELETE' }).catch(() => {}); throw e; }
     } finally { trabaja--; }
   }
   async function quedo(id, n) { const l = await pide('playlist/' + id); if ((l.schedule_items || []).length < n) throw new Error('La radio no guardó la hora.'); return l; }
-  async function quitarHora(l, x) { trabaja++; try { const v = await pide('playlist/' + l.id), q = (v.schedule_items || []).filter((y) => y.id !== x.id); if (q.length) await pide('playlist/' + l.id, { method: 'PUT', json: { schedule_items: soloHorario(q) } }); else await pide('playlist/' + l.id, { method: 'DELETE' }); } finally { trabaja--; } }
+  /** Cambia los horarios de una lista. Sin ninguno no puede quedar, porque interrumpe: entonces se borra. */
+  async function cambiarHoras(l, fn) { trabaja++; try { const v = await pide('playlist/' + l.id), q = fn(v.schedule_items || []); if (q.length) await pide('playlist/' + l.id, { method: 'PUT', json: { schedule_items: soloHorario(q) } }); else await pide('playlist/' + l.id, { method: 'DELETE' }); } catch (e) { if (e.estado !== 404) throw e; } finally { trabaja--; } }
   async function entreCanciones(o, si) { const l = separadores() || (await pide('playlists').then((q) => { listas = filas(q); return separadores(); })); if (!l) throw new Error('No encuentro la lista de separadores.'); const q = (o.listas || []).filter((i) => i !== l.id); if (si) q.push(l.id); await pide('file/' + o.id, { method: 'PUT', json: { playlists: q } }); o.listas = q; }
 
   let de = null, cada = 'semana', dias = [6], ocupado = false, choque = null;
@@ -172,27 +191,35 @@ export function montarProgramas(c) {
   /** Lo que eligió, como lo entiende la emisora. Dura lo que el programa, para que la Programación de la radio lo diga bien. */
   function elegido() {
     const [h, m] = ($('ponle-h').value || '').split(':').map(Number), f = $('ponle-f').value; if (isNaN(h) || isNaN(m)) return { falta: 'Elige la hora.' }; if (cada === 'vez' && !f) return { falta: 'Elige el día.' }; if (cada === 'semana' && !dias.length) return { falta: 'Elige al menos un día de la semana.' };
-    const a = enRadio(c.zona()), va = h * 60 + m, fin = Math.min(1439, va + Math.max(5, Math.ceil((de.s / 60 + 1) / 5) * 5)), x = { start_time: aNumero(va), end_time: aNumero(fin), start_date: null, end_date: null, days: cada === 'semana' ? dias.slice().sort() : [] };
+    const a = enRadio(c.zona()), va = h * 60 + m, dura = Math.min(1435, Math.max(5, Math.ceil((de.s / 60 + 1) / 5) * 5)), x = { start_time: aNumero(va), end_time: aNumero((va + dura) % 1440), start_date: null, end_date: null, days: cada === 'semana' ? dias.slice().sort() : [] };
     if (cada === 'vez') { if (f < a.d || (f === a.d && va <= a.m)) return { falta: 'Esa hora ya pasó. Elige otra.' }; x.start_date = x.end_date = f; }
-    else if (a.m >= va && a.m <= fin) x.start_date = sumar(a.d, 1);   // si justo ahora es esa hora, empieza la próxima vez y no de golpe
+    else if ((a.m - va + 1440) % 1440 <= dura) x.start_date = a.m >= va ? sumar(a.d, 1) : a.d;   // si justo ahora es esa hora, empieza la próxima vez y no de golpe
     return { x };
   }
   function pintarHora() {
-    if (!de) return; const h = hoy(), ul = $('ponle-ya'), l = horas(de).flatMap((q) => (q.schedule_items || []).map((x) => [q, x])).filter(([, x]) => !x.end_date || x.end_date >= h); poner($('ponle-n'), '«' + de.t + '» · ' + largo(de.s)); ul.textContent = ''; ul.hidden = !l.length;
-    l.forEach(([q, x]) => { const li = hacer('li'), b = hacer('button', 'cb-redondo'); b.innerHTML = I.quitar; b.setAttribute('aria-label', 'Quitar ' + enPalabras(x, h)); b.disabled = ocupado; b.onclick = () => hazlo(async () => { await quitarHora(q, x); return 'Listo: ya no sale a esa hora.'; }); li.append(hacer('span', '', enPalabras(x, h)), b); ul.appendChild(li); });
+    if (!de) return; const h = hoy(), ul = $('ponle-ya'), l = horario(de); poner($('ponle-n'), '«' + de.t + '» · ' + largo(de.s)); ul.textContent = ''; ul.hidden = !l.length;
+    l.forEach((g) => { const li = hacer('li'), b = hacer('button', 'cb-redondo'), no = g.xs.map((x) => x.id); b.innerHTML = I.quitar; b.setAttribute('aria-label', 'Quitar ' + g.t); b.disabled = ocupado; b.onclick = () => hazlo(async () => { await cambiarHoras(g.l, (q) => q.filter((x) => !no.includes(x.id))); return 'Listo: ya no sale a esa hora.'; }); li.append(hacer('span', '', g.t + g.no), b); ul.appendChild(li); });
     $('ponle').querySelectorAll('[data-cada]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cada === cada))); $('ponle-fl').hidden = cada !== 'vez'; $('ponle-d').hidden = cada !== 'semana'; $('ponle-d').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(dias.includes(Number(b.dataset.d)))));
-    const e = elegido(), d = $('ponle-dice'), s = $('ponle-si'); s.disabled = ocupado || !!e.falta; poner(s, ocupado ? 'Guardando…' : choque ? 'Cambiarlo por este' : l.length ? 'Agregar esta hora' : 'Programar'); if (ocupado) return;
-    if (choque) { poner(d, 'A esa hora ya sale «' + choque.l.name + '».'); d.dataset.tono = 'ojo'; return; } d.dataset.tono = e.falta ? 'ojo' : ''; if (e.falta) { poner(d, e.falta); return; }
-    const a = enRadio(c.zona()), p = proxima(e.x, a), otra = new Date().getTimezoneOffset() !== desfase() ? ', hora de la radio' : '', cu = cada === 'vez' ? decirDia(e.x.start_date, a.d) : cada === 'dia' ? 'todos los días' : 'cada ' + juntos(e.x.days.map((n) => DIAS[n - 1]));
+    const e = elegido(), d = $('ponle-dice'), s = $('ponle-si'); s.disabled = ocupado || !!e.falta; poner(s, ocupado ? 'Guardando…' : choque ? (e.x && unaVez(e.x) && !unaVez(choque[0].y[0]) ? 'Cambiar ese día' : 'Cambiarlo por este') : l.length ? 'Agregar esta hora' : 'Programar'); if (ocupado) return;
+    if (choque) { poner(d, decirChoque(e.x)); d.dataset.tono = 'ojo'; return; } d.dataset.tono = e.falta ? 'ojo' : ''; if (e.falta) { poner(d, e.falta); return; }
+    const a = enRadio(c.zona()), p = proxima(e.x, a), otra = new Date().getTimezoneOffset() !== desfase() ? ', hora de la radio' : '', cu = cada === 'vez' ? decirDia(e.x.start_date, a.d) : cada === 'dia' ? 'todos los días' : e.x.days.join('') === '12345' ? 'de lunes a viernes' : 'cada ' + juntos(e.x.days.map((n) => DIAS[n - 1]));
     poner(d, punto('Sale ' + cu + ' a las ' + deNumero(e.x.start_time) + otra) + (cada !== 'vez' && p ? ' La próxima: ' + decirDia(p.d, a.d) + '.' : '') + ' Si a esa hora estás en vivo, sale cuando termines.');
+  }
+  /** Los otros programas a los que esta hora les quita el sitio. */
+  function chocan(o, x) { const a = enRadio(c.zona()), r = []; for (const l of listas) { if (!l.is_enabled || !deLaCabina(l) || (o.listas || []).includes(l.id)) continue; const s = (items.find((q) => (q.listas || []).includes(l.id)) || {}).s || Number(l.total_length) || 3600, y = (l.schedule_items || []).filter((q) => vale(q, a.d) && choques(q, s, x, o.s, a).length); if (y.length) r.push({ l, s, y }); } return r; }
+  function decirChoque(x) {
+    const a = enRadio(c.zona()), bajo = (t) => t.replace(/^./, (q) => q.toLowerCase()), uno = '«' + choque[0].l.name + '»', { s, y } = choque[0]; if (choque.length > 1) return 'A esa hora ya salen ' + juntos(choque.map((q) => '«' + q.l.name + '»')) + '. Si lo cambias, ' + (unaVez(x) ? 'ese día sale este en su lugar.' : 'este ocupa su lugar.');
+    if (unaVez(y[0])) return uno + ' ya está para ' + punto(bajo(enPalabras(y[0], a.d))) + ' Si lo cambias, no sale.'; if (unaVez(x)) return 'A esa hora ya sale ' + uno + '. Si lo cambias, ese día sale este y después ' + uno + ' sigue como siempre.';
+    const no = [...new Set(y.flatMap((q) => choques(q, s, x, de.s, a).map(isoDe)))].sort(), quedan = choque[0].l.schedule_items.some((q) => vale(q, a.d) && sinEsos(q, choques(q, s, x, de.s, a), x, a).length);
+    return 'A esa hora ya sale ' + uno + ', ' + punto(bajo(enPalabras(y[0], a.d))) + ' Si lo cambias, ' + (!quedan ? 'se queda sin hora' : 'ya no sale a esa hora' + (no.length > 6 ? '' : ' los ' + juntos(no.map((n) => DIAS[n - 1].replace(/o$/, 'os'))))) + '.';
   }
   function desfase() { const n = new Date(), a = enRadio(c.zona(), n), u = deDia(a.d).getTime() + a.m * 60000; return Math.round((Math.floor(n / 60000) * 60000 - u) / 60000); }
   async function hazlo(fn) { ocupado = true; pintarHora(); let t = '', mal = false; try { t = await fn(); } catch (e) { mal = true; if (e.cerrada) { entrar(); t = 'Entra al panel de la radio y vuelve a intentar.'; } else t = /^(La radio|No encuentro)/.test(e.message) ? e.message : 'No se pudo guardar en la radio. Revisa el internet e intenta otra vez.'; } const k = de && de.k; await cargar(true); ocupado = false; choque = null; if (k) de = items.find((o) => o.k === k) || de; pintarHora(); if (de) { poner($('ponle-dice'), t); $('ponle-dice').dataset.tono = mal ? 'mal' : 'bien'; } return !mal; }
   function ponerHora() {
-    const e = elegido(); if (e.falta || !de) return; const o = de, suyas = horas(o);
-    if (suyas.some((l) => (l.schedule_items || []).some((x) => x.start_time === e.x.start_time && sePisan(x, e.x)))) { poner($('ponle-dice'), 'Este programa ya sale a esa hora.'); $('ponle-dice').dataset.tono = 'ojo'; return; }
-    if (!choque) { for (const l of listas) if (deLaCabina(l) && !suyas.includes(l)) { const x = (l.schedule_items || []).find((y) => (!y.end_date || y.end_date >= hoy()) && sePisan(y, e.x)); if (x) { choque = { l, x }; pintarHora(); return; } } }
-    const q = choque, n = $('ponle-nn').value.trim(); if (o.sinNombre && n) o.t = n; hazlo(async () => { await programar(o, e.x); if (q) await quitarHora(q.l, q.x); return punto('Listo. ' + enPalabras(e.x, hoy())); }).then((bien) => { if (bien) { cerrarHora(); dice(punto('«' + o.t + '» quedó programado: ' + enPalabras(e.x, hoy()).replace(/^./, (x) => x.toLowerCase()))); } });
+    const e = elegido(); if (e.falta || !de) return; const o = de, x = e.x, a = enRadio(c.zona()), mios = horas(o).flatMap((l) => l.schedule_items || []).filter((y) => vale(y, a.d) && choques(y, o.s, x, o.s, a).length);
+    const ya = mios.length > 0 && (unaVez(x) || diasDe(x).every((d) => mios.some((y) => !unaVez(y) && diasDe(y).includes(d)))); if (!choque) { const l = chocan(o, x); if (l.length) { choque = l; pintarHora(); return; } if (ya) { poner($('ponle-dice'), 'Este programa ya sale a esa hora.'); $('ponle-dice').dataset.tono = 'ojo'; return; } }
+    const q = choque || [], n = $('ponle-nn').value.trim(); if (o.sinNombre && n) o.t = n;
+    hazlo(async () => { if (!ya) await programar(o, x); for (const { l, s } of q) await cambiarHoras(l, (h) => h.flatMap((y) => sinEsos(y, choques(y, s, x, o.s, a), x, a))); return punto('Listo. ' + enPalabras(x, hoy())); }).then((bien) => { if (bien) { cerrarHora(); dice(punto('«' + o.t + '» quedó programado: ' + enPalabras(x, hoy()).replace(/^./, (t) => t.toLowerCase()))); } });
   }
   DIAS.forEach((n, i) => { const b = hacer('button', '', n.slice(0, 2).replace(/^./, (x) => x.toUpperCase())); b.dataset.d = i + 1; b.setAttribute('aria-label', n); b.onclick = () => { dias = dias.includes(i + 1) ? dias.filter((x) => x !== i + 1) : dias.concat([i + 1]); choque = null; pintarHora(); }; $('ponle-d').appendChild(b); });
   $('ponle').querySelectorAll('[data-cada]').forEach((b) => { b.onclick = () => { cada = b.dataset.cada; choque = null; pintarHora(); }; }); ['ponle-f', 'ponle-h'].forEach((i) => { $(i).oninput = $(i).onchange = () => { choque = null; pintarHora(); }; });
@@ -225,12 +252,12 @@ export function montarProgramas(c) {
     const p = hacer('button', 'cb-redondo cb-oir'), m = hacer('button', 'cb-redondo cb-mi-m'), si = abre === o.k, abrirlo = () => { abre = si ? '' : o.k; pintar(); }; p.innerHTML = va && !oye.a.paused ? I.pausa : I.play; p.setAttribute('aria-label', (va && !oye.a.paused ? 'Pausar «' : 'Oír «') + o.t + '»'); p.onclick = () => tocar(o);
     x.setAttribute('aria-expanded', String(si)); x.onclick = abrirlo; m.innerHTML = I.puntos; m.setAttribute('aria-label', 'Más opciones de «' + o.t + '»'); m.setAttribute('aria-expanded', String(si)); m.onclick = abrirlo; alto.append(p, x, m); li.append(alto);
     if (va) { const q = hacer('div', 'cb-mi-oye'), r = hacer('input'); r.type = 'range'; r.min = 0; r.max = 1000; r.value = 0; r.setAttribute('aria-label', 'Por dónde va'); r.oninput = () => { mueve = true; }; r.onchange = () => { mueve = false; const d = oye && isFinite(oye.a.duration) ? oye.a.duration : o.s; if (oye) oye.a.currentTime = r.value / 1000 * d; }; q.append(r, hacer('small', '', '0:00')); li.append(q); }
-    const f = hacer('div', 'cb-mi-f'), h = hoy();
+    const f = hacer('div', 'cb-mi-f');
     if (o.tipo === 'jingle') {
       const l = separadores(), en = !!l && (o.listas.includes(l.id) || (o.deCarpeta || []).includes(l.id)), b = boton('Suena entre canciones', () => hacerlo(b, async () => { await entreCanciones(o, !en); return en ? '«' + o.t + '» ya no suena entre canciones.' : '«' + o.t + '» va a sonar entre canciones.'; })), mano = c.mesa().tieneSep(o.id), s = boton('En mis separadores', () => { if (mano) c.mesa().quitarSep(o.id); else if (!c.mesa().ponerSep({ id: o.id, t: o.t, a: 'Tuyo', s: Math.round(o.s), k: '' })) { dice('Ya tienes 12 separadores a mano. Quita uno para poner este.', true); return; } pintar(); });
       b.setAttribute('aria-pressed', String(en)); s.setAttribute('aria-pressed', String(mano)); f.append(b, s);
     } else {
-      const l = horas(o).flatMap((q) => q.schedule_items || []).filter((y) => !y.end_date || y.end_date >= h), b = boton('', () => abrirHora(o)); b.innerHTML = I.hora; b.append(hacer('span', '', l.length ? juntos(l.slice(0, 2).map((y, i) => (i ? enPalabras(y, h).toLowerCase() : enPalabras(y, h)))) + (l.length > 2 ? ' y más' : '') : 'Programar')); b.setAttribute('aria-label', l.length ? 'Cambiar el horario de «' + o.t + '»' : 'Programar «' + o.t + '»'); b.setAttribute('aria-pressed', String(!!l.length)); f.append(b);
+      const l = horario(o), b = boton('', () => abrirHora(o)); b.innerHTML = I.hora; b.append(hacer('span', '', l.length ? juntos(l.slice(0, 2).map((g, i) => (i ? g.t.toLowerCase() : g.t))) + (l.length > 2 ? ' y más' : '') : 'Programar')); b.setAttribute('aria-label', l.length ? 'Cambiar el horario de «' + o.t + '»' : 'Programar «' + o.t + '»'); b.setAttribute('aria-pressed', String(!!l.length)); f.append(b);
     }
     li.append(f);
     if (si) { const q = hacer('div', 'cb-mi-mas'), id = o.id ? { id: o.id, t: o.t, a: o.a && !DIRECTO.test(o.a) ? o.a : o.tipo === 'vivo' ? 'En vivo' : '', s: o.s } : null; if (id) q.append(boton('Cambiar el nombre', () => renombrar(o)), boton('Poner en mi fila', () => { c.mesa().meter(id); dice('«' + o.t + '» está en tu fila de música.'); })); const d = hacer('a', 'cb-suave', 'Descargar'); d.href = o.toca; d.download = o.t.replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.' + (o.ruta.split('.').pop() || 'mp3'); q.append(d, boton('Borrar', () => borrar(o))); li.append(q); }
@@ -246,15 +273,15 @@ export function montarProgramas(c) {
     c.hoja('Cambiar el nombre', '<label>Nombre<input id="cb-nuevo" type="text" maxlength="80" autocomplete="off"></label><p class="cb-nota">Es lo que se lee en la radio cuando suena.</p>', [['Cancelar', c.cerrarHoja], ['Guardar', () => { const t = $('nuevo').value.trim(); if (!t) return; c.cerrarHoja(); hacerlo({}, async () => { await pide('file/' + o.id, { method: 'PUT', json: { title: t } }); for (const l of horas(o)) await pide('playlist/' + l.id, { method: 'PUT', json: { name: t } }); c.mesa().renombrar(o.id, t); return 'Ahora se llama «' + t + '».'; }); }, 'fuerte']]); const i = $('nuevo'); i.value = o.t; i.focus({ preventScroll: true }); i.select(); i.onkeydown = (e) => { if (e.key === 'Enter') $('hoja-b').lastChild.click(); };
   }
   function borrar(o) {
-    const l = horas(o).flatMap((q) => q.schedule_items || []), p = hacer('p', '', 'Se borra de la radio y no se puede recuperar.' + (l.length ? punto(' También deja de salir: ' + juntos(l.map((y) => enPalabras(y, hoy()).toLowerCase()))) : ''));
-    c.hoja('¿Borrar «' + o.t + '»?', p.outerHTML, [['No borrar', c.cerrarHoja], ['Sí, borrar', () => { c.cerrarHoja(); if (oye && oye.k === o.k) parar(); hacerlo({}, async () => { for (const q of horas(o)) await pide('playlist/' + q.id, { method: 'DELETE' }); if (o.id) await pide('file/' + o.id, { method: 'DELETE' }); if (o.b) await pide('streamer/' + o.dj + '/broadcast/' + o.b, { method: 'DELETE' }); if (o.id) c.mesa().olvidar(o.id); abre = ''; return '«' + o.t + '» se borró.'; }); }, 'fuerte']]);
+    const l = horario(o), p = hacer('p', '', 'Se borra de la radio y no se puede recuperar.' + (l.length ? punto(' También deja de salir: ' + juntos(l.map((g) => g.t.toLowerCase()))) : ''));
+    c.hoja('¿Borrar «' + o.t + '»?', p.outerHTML, [['Sí, borrar', () => { c.cerrarHoja(); if (oye && oye.k === o.k) parar(); hacerlo({}, async () => { for (const q of horas(o)) await pide('playlist/' + q.id, { method: 'DELETE' }); if (o.id) await pide('file/' + o.id, { method: 'DELETE' }); if (o.b) await pide('streamer/' + o.dj + '/broadcast/' + o.b, { method: 'DELETE' }); if (o.id) c.mesa().olvidar(o.id); abre = ''; return '«' + o.t + '» se borró.'; }); }], ['No borrar', c.cerrarHoja, 'fuerte']]);
   }
   function pintar() {
     const loc = c.grabadora() ? c.grabadora().piezas() : []; const a = $('a-mis-t'), sube = loc.find((p) => p.trabajo && !p.trabajo.mal); poner(a, sube ? sube.trabajo.t : loc.length ? (loc.length === 1 ? 'Tienes una grabación sin guardar' : 'Tienes ' + loc.length + ' grabaciones sin guardar') : 'Los que ya salieron y los que grabas'); $('a-mis').dataset.falta = $('para-mis').dataset.falta = sube ? 'sube' : String(!!loc.length);
     if ($('mis').hidden) return; const ul = $('mis-l'), f = $('mis-f'), d = $('mis-dice'), y = ul.scrollTop, lista = estado === 'lista' || (estado === 'cargando' && items.length), foco = document.activeElement && ul.contains(document.activeElement) ? [document.activeElement.closest('li').dataset.k, document.activeElement.className] : null; $('mis-graba').hidden = c.aire() || c.grabadora().graba();
     d.textContent = ''; if (aviso) { const p = hacer('p', 'cb-aviso', aviso.t); p.dataset.tono = aviso.mal ? 'mal' : 'bien'; d.append(p); }
     if (!lista) { d.append(hacer('p', '', estado === 'cerrada' ? 'Para ver lo que está guardado en la radio, entra una vez al panel en este navegador y vuelve aquí.' : estado === 'error' ? 'No se pudo traer la lista. Revisa el internet y vuelve a intentar.' : 'Trayendo tus programas de la radio…')); if (estado === 'cerrada') { const q = hacer('a', 'cb-fuerte', 'Entrar al panel'); q.href = '/login'; q.target = '_blank'; q.rel = 'noopener'; d.append(q, boton('Ya entré', () => cargar())); } else if (estado === 'error') d.append(boton('Intentar otra vez', () => cargar())); }
-    const con = (o) => horas(o).length > 0 || (o.tipo === 'jingle' && separadores() && (o.listas || []).includes(separadores().id)), pasa = (o, k) => !k || (k === 'hora' ? con(o) : o.tipo === k), ve = lista ? items.filter((o) => pasa(o, filtro)) : []; f.textContent = ''; f.hidden = !lista || !items.length;
+    const con = (o) => horario(o).length > 0 || (o.tipo === 'jingle' && separadores() && (o.listas || []).includes(separadores().id)), pasa = (o, k) => !k || (k === 'hora' ? con(o) : o.tipo === k), ve = lista ? items.filter((o) => pasa(o, filtro)) : []; f.textContent = ''; f.hidden = !lista || !items.length;
     FILTROS.forEach(([k, t]) => { const n = items.filter((o) => pasa(o, k)).length; if (k && !n && filtro !== k) return; const b = boton(t + ' ' + n, () => { filtro = k; tope = 40; ul.scrollTop = 0; pintar(); }, ''); b.setAttribute('aria-pressed', String(filtro === k)); f.append(b); });
     ul.textContent = ''; if (!filtro) loc.forEach((p) => ul.append(renglonLocal(p))); ve.slice(0, tope).forEach((o) => ul.append(renglon(o))); if (ve.length > tope) { const li = hacer('li'); li.append(boton('Ver más', () => { tope += 40; pintar(); })); ul.append(li); } if (lista && !ve.length && !loc.length) ul.append(hacer('li', 'cb-vacio', filtro ? 'Aquí no hay ninguno todavía.' : 'Todavía no hay programas. Los que salgan en vivo se guardan aquí solos, y los que grabes también.'));
     poner($('mis-cuenta'), lista ? 'Están en la radio, en la carpeta «' + RAIZ + '»' : ''); ul.scrollTop = y; avanza(); if (foco) { const l = [...ul.children].find((q) => q.dataset.k === foco[0]), b = l && [...l.querySelectorAll('button')].find((q) => q.className === foco[1]); if (b) b.focus({ preventScroll: true }); }
@@ -265,7 +292,7 @@ export function montarProgramas(c) {
 
   /** Recién guardada: si tenía la ficha abierta, se le enseña en la lista; si estaba en otra cosa, se le cuenta. */
   setTimeout(() => { if ((O.emisiones || []).some((e) => e.t && !e.ok && Date.now() - e.en > 900000 && Date.now() - e.en < 3 * 864e5) && estado === 'nada') cargar(true); }, 8000);   // lo último que salió en vivo, si aún no lleva su nombre
-  function guardado(m, p, ver) { if (ver) { abrir('m' + m.id); cargar().then(() => dice('«' + p.titulo + '» quedó guardado en la radio.')); } else { c.contarle('«' + p.titulo + '» quedó guardado en la radio.', true); if (!$('mis').hidden) cargar(true); } }
+  function guardado(m, p, ver, falta) { const t = '«' + p.titulo + '» quedó guardado en la radio.' + (falta || ''); if (ver) { abrir('m' + m.id); cargar().then(() => dice(t, !!falta)); } else { c.contarle(t, !falta); if (!$('mis').hidden) cargar(true); } }
   return { abrir, cerrar, abierta: () => !$('mis').hidden || !$('ponle').hidden, subir, entreCanciones, guardado, entrar, pintar, tecla: (e) => { if (e.key !== 'Escape') return false; if (!$('ponle').hidden) { cerrarHora(); return true; } if (!$('mis').hidden) { cerrar(); return true; } return false; },
     _: () => ({ estado, items: items.map((o) => ({ k: o.k, tipo: o.tipo, t: o.t, id: o.id || null, s: Math.round(o.s), horas: horas(o).length })), filtro, oye: oye ? oye.k : '' }) };
 }
