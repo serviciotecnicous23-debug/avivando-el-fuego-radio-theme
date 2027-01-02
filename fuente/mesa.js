@@ -270,7 +270,7 @@ export function montarMesa(c) {
   function disparar(m) {
     motor(); clearTimeout(sep.t);
     if (tocaSep === m.id) { tocaSep = 0; rampa(sep.g, 0, 0.25); sep.t = setTimeout(() => sep.a.pause(), 270); pintarPads(); return; }
-    tocaSep = m.id; sep.g.gain.cancelScheduledValues(0); sep.g.gain.value = 1; sep.src = guardados.get(m.id) || fuente(m); sep.a.src = sep.src;
+    c.anota('separador', { t: m.t }); tocaSep = m.id; sep.g.gain.cancelScheduledValues(0); sep.g.gain.value = 1; sep.src = guardados.get(m.id) || fuente(m); sep.a.src = sep.src;
     const p = sep.a.play(); if (p) p.catch(() => {}); pintarPads(); setTimeout(precargar, 400);
   }
   let precarga = false;

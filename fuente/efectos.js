@@ -91,11 +91,11 @@ export function armarVoz(ctx, id, n, grave) {
    EL CONTROL
    ====================================================================== */
 /** Lo que presta la mesa para los sonidos llega en «mesa»: agachar, frenar y calla. */
-export function montarEfectos({ $, O, recordar, motor, pintar, yo, movil, mesa }) {
+export function montarEfectos({ anota, $, O, recordar, motor, pintar, yo, movil, mesa }) {
   let ctx = null, G, entra, aire, paso, oreja, prueba = false, abreT = 0, sinGrave = false;
   // Dos caminos para la voz: «A», el que oyen los oyentes, y «P», el de «Probar antes», que solo llega a los audífonos.
   const A = { id: O.voz === 'locutor' ? 'locutor' : 'natural', rama: null, grave: null }, P = { id: 'natural', rama: null, grave: null }, v = () => (prueba ? P : A);
-  const son = montarSonidos({ $, O, recordar, motor, movil, pintar, agachar: (si) => mesa().agachar(si), frenar: () => mesa().frenar(), calla: () => mesa().hacerSitio() });
+  const son = montarSonidos({ $, O, recordar, motor, movil, pintar, agachar: (si) => mesa().agachar(si), frenar: () => mesa().frenar(), calla: () => mesa().hacerSitio(), anota });
   const cada = (q, fn) => $('p-voz').querySelectorAll(q).forEach(fn), nivel = (id) => { const n = (O.fuerza || {})[id]; return n == null ? 1 : n; };
   const rampa = (g, v, s) => { const t = ctx.currentTime, x = g.gain, a = x.value; x.cancelScheduledValues(t); x.setValueAtTime(a, t); x.linearRampToValueAtTime(v, t + s); };
 
