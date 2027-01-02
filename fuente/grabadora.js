@@ -11,7 +11,7 @@
 import { paso, formatoDe, compresor, medidor, dbDe, volumenDe, sinSilencios, rehacer, enM4A, enOGG } from './archivo.js';
 
 const TROZO = 3, CORTA = 90, TOPE = 3 * 3600;             // segundos: lo que se escribe de una vez, hasta dónde se propone «Jingle» y el máximo
-const META = { jingle: -15, programa: -16 };              // volumen final, en LUFS
+const META = -14;                                          // volumen final, en LUFS: el de los separadores que ya suenan en la radio
 const OYENTE = `const N=2048,P=1/480;class G extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(N*2);this.i=0;this.g=0;this.a=0;this.f=0;this.port.onmessage=(e)=>{this.a=e.data?1:0;this.f=1}}
 sacar(){const n=this.i;if(!n)return;const d=new Float32Array(n*2);d.set(this.b.subarray(0,n));d.set(this.b.subarray(N,N+n),n);this.i=0;this.port.postMessage(d,[d.buffer])}
 process(e){const L=e[0][0];if(!L)return true;const R=e[0][1]||L;for(let k=0;k<L.length;k++){if(this.g<this.a)this.g=Math.min(1,this.g+P);else if(this.g>this.a)this.g=Math.max(0,this.g-P);if(!this.a&&!this.g)continue;this.b[this.i]=L[k]*this.g;this.b[N+this.i]=R[k]*this.g;if(++this.i===N)this.sacar()}
@@ -197,7 +197,7 @@ export function montarGrabadora(c) {
     if (p.corte) [a, b] = p.corte; else ajustar(); $('f-nombre').value = p.titulo || propone(p); $('ficha').hidden = false; c.tapar(true); c.atras.abrir(cerrarFicha); $('f-cuerpo').scrollTop = 0; fichar(); requestAnimationFrame(dibujar); $('f-x').focus({ preventScroll: true });
   }
   const ajustar = () => { [a, b] = z.p.silencio ? sinSilencios(z.pico, z.seg) : [0, z.pico.length]; };
-  const gana = () => { if (!z.p.pareja) return 0; const v = volumenDe(z.fuerza, z.seg, a, b); return v < -60 ? 0 : Math.max(-12, Math.min(18, META[z.p.tipo] - v)); };
+  const gana = () => { if (!z.p.pareja) return 0; const v = volumenDe(z.fuerza, z.seg, a, b); return v < -60 ? 0 : Math.max(-12, Math.min(18, META - v)); };
   function cerrarFicha() { if ($('ficha').hidden) return; parar(); if (z) { z.p.titulo = $('f-nombre').value.trim(); if (!trabajos.has(z.p.id)) disco.pieza(z.p).catch(() => {}); } z = null; entero = null; $('ficha').hidden = true; c.tapar(false); c.atras.cerrar(cerrarFicha); }
 
   function fichar() {
