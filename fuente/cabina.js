@@ -19,6 +19,7 @@ import { montarGrabadora, PARTE_PARA, PARTE_PAUSA, BOTON_PAUSA, PARTE_FICHA } fr
 import { montarProgramas, BOTON_MIS, PARTE_MIS } from './programas.js';
 import { montarInvitados, PARTE_INVITADOS, BOTON_INVITAR, BARRA_INVITADOS, PARTE_INVITA } from './invitados.js';
 import { montarBitacora } from './bitacora.js';
+import { montarEmisora, PARTE_RADIO, HOJAS_RADIO } from './emisora.js';
 
 const MIME = 'audio/webm;codecs=opus';
 const ESPERAS = [1000, 2000, 4000, 8000, 15000];   // reconexión: la última se repite
@@ -151,11 +152,11 @@ ${PARTE_MENSAJES()}
         <p class="cb-nota"><button type="button" class="cb-enlace" data-hoja="programas">Transmitir con otro programa</button> · <a class="cb-enlace" href="?original=1">Mesa original de AzuraCast</a></p>
       </section>
     </div>
-    <div class="cb-espacio">
+    <div class="cb-espacio">${PARTE_RADIO(I)}
 ${PARTE_REPORTES()}
     </div>
   </div>
-${PARTE_BIBLIOTECA(I)}${PARTE_MIS(I)}${PARTE_FICHA(I)}${PARTE_INVITA(I)}
+${PARTE_BIBLIOTECA(I)}${PARTE_MIS(I)}${PARTE_FICHA(I)}${PARTE_INVITA(I)}${HOJAS_RADIO(I)}
   <div class="cb-hoja" id="cb-hoja" hidden role="dialog" aria-modal="true" aria-labelledby="cb-hoja-t"><div class="cb-papel"><h2 id="cb-hoja-t"></h2><div id="cb-hoja-c"></div><div class="cb-botones" id="cb-hoja-b"></div></div></div>
 </div>`;
 
@@ -704,7 +705,7 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   window.addEventListener('popstate', () => { if (mesa.atras() || atras.atras()) return; if (fase === 'aire' || fase === 'volviendo') { try { history.pushState({ afCabina: 1 }, ''); } catch (e) {} pedirTerminar(); } });
 
   /* ---------------- la música y los separadores (mesa.js) ---------------- */
-  const atras = montarAtras(), tapar = (si) => document.documentElement.classList.toggle('cb-tapado', si || !$('hoja').hidden || mesa.abierta() || grabadora.abierta() || programas.abierta() || invitados.abierta());
+  const atras = montarAtras(), tapar = (si) => document.documentElement.classList.toggle('cb-tapado', si || !$('hoja').hidden || mesa.abierta() || grabadora.abierta() || programas.abierta() || invitados.abierta() || emisora.abierta());
   const anota = (que, datos) => bitacora.anota(que, datos);
   const mesa = montarMesa({ anota, $, I, CFG, O, recordar, motor, limpiarTitulo, movil, tapar, ver: (v) => ver(v), alAire: () => fase !== 'lista', hablaLuego: () => alFin && presente(),
     sinFonos: () => fase !== 'lista' && !!flujo && !mudo && !audifonos.oye(), sinMusica: () => acaboMusica(), empieza: () => efectos.son.pararFondo() });
@@ -719,14 +720,14 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
     yo: () => ({ aire: fase === 'aire' || fase === 'volviendo', mudo, voz: (!!flujo && !mudo && ctx.state === 'running' && Date.now() - conSenal < (document.hidden ? 400 : 700)) || invitados.acompanan(), suena: !!mesa.cancion() || !!mesa.separador() || efectos.son.suenan() > 0, cancion: mesa.cancion() }) });
 
   const WEB = window.AF_WEB || CFG.webOrigin;
-  const marcos = montarMarcos({ $, web: WEB, ver: (v) => ver(v), seVe: (k) => (window.innerWidth < 900 || enOtro() ? cb.dataset.vista : k === 'guion' ? cb.dataset.centro : cb.dataset.derecha) === k, sinLeer, pantalla: (si) => { cb.dataset.pantalla = String(si); medirHueco(); }, trae: () => Promise.reject({ motivo: 'no' }),
+  const marcos = montarMarcos({ $, web: WEB, ver: (v) => ver(v), seVe: (k) => (window.innerWidth < 900 || enOtro() ? cb.dataset.vista : k === 'guion' ? cb.dataset.centro : cb.dataset.derecha) === k, sinLeer, pantalla: (si) => { cb.dataset.pantalla = String(si); medirHueco(); }, trae: (que, datos) => emisora.trae(que, datos),
     yo: () => { const m = mesa.cancion(), q = mesa.queda(); return { alAire: fase === 'aire' || fase === 'volviendo', desde: desde || null, microfono: !flujo ? 'apagado' : mudo ? 'cerrado' : 'abierto', cancion: m ? m.t : null, quedan: m && q ? Math.round(q) : null }; } });
   function sinLeer(n) { nuevos = n; cb.querySelectorAll('.cb-cuantos').forEach((e) => { e.hidden = !n; poner(e, n > 99 ? '99+' : String(n)); }); $('ver-mens').setAttribute('aria-label', n ? 'Mensajes, ' + n + ' sin leer' : 'Mensajes'); titulo(); }
   let nuevos = 0;
 
   /* ---------------- grabar y lo guardado (grabadora.js y programas.js) ---------------- */
   const presta = { $, I, CFG, O, recordar, motor, movil, limpiarTitulo, hoja, cerrarHoja, tapar, atras, faltar: (t) => faltar(t), contarle: (t, bien) => contarle(t, !!bien), pintar: () => pintar(), mesa: () => mesa, efectos: () => efectos, audifonos, casa: () => oido };
-  const programas = montarProgramas(Object.assign({ grabadora: () => grabadora, zona: () => (np && np.station && np.station.timezone) || 'America/Chicago', aire: () => fase !== 'lista' && fase !== 'graba', grabar: () => { ver('mic'); grabadora.elegir('grabar'); window.scrollTo(0, 0); } }, presta));
+  const programas = montarProgramas(Object.assign({ hizo: (...a) => bitacora.hizo(...a), grabadora: () => grabadora, zona: () => (np && np.station && np.station.timezone) || 'America/Chicago', aire: () => fase !== 'lista' && fase !== 'graba', grabar: () => { ver('mic'); grabadora.elegir('grabar'); window.scrollTo(0, 0); } }, presta));
   let casiGraba = false; const grabadora = montarGrabadora(Object.assign({ pronto: (si) => { casiGraba = si; invitados.cambio(); }, guardada: (x) => bitacora.guardada(x), programas: () => programas, abrirMic: (q) => abrirMic(q), voz: (si) => cerrarVoz(si), habla: () => { callado = false; }, despierta: () => despierta(), esperarVoz: (fn) => esperarVoz(fn, 'Grabar así'), nodo: () => limite, chorro: () => salida.stream,
     yo: () => ({ aire: fase === 'aire' || fase === 'volviendo', mudo, callado, flujo, oida, conSenal }), fase: (f) => { if (f === 'lista' && invitados.privado()) invitados.secreto(false); fase = f; ultimoDicho = 0; if (f === 'graba') ver('mic'); invitados.cambio(); }, suelta: () => { callado = false; comoEstaba(); if (candado) { candado.release().catch(() => {}); candado = null; } } }, presta));
 
@@ -740,6 +741,10 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   const bitacora = montarBitacora({ movil, correo: (...a) => marcos.correo(...a), empieza: () => invitados.empieza(), cuentas: () => invitados.cuentas(),
     mira: () => ({ fase, desde, cedida, flujo: !!flujo, mudo, pausa: fase === 'graba' && grabadora.enPausa(), fuera: !!fuera, cancion: mesa.cancion(), fondo: efectos.son.fondo(), efecto: efectos.activa() === 'natural' ? '' : efectos.nombre(), titulo: anunciado && fase !== 'graba' ? anunciado.title : O.titulo, habla: O.habla,
       habla1: !!flujo && !mudo && Date.now() - hablando < 900, suena: !!mesa.cancion() || !!efectos.son.fondo(), ellos: hablanEllos, oyentes: np && np.listeners ? np.listeners.current || 0 : null }) });
+
+  /* ---------------- administrar la radio (emisora.js) ---------------- */
+  const emisora = montarEmisora(Object.assign({ pide: programas.pide, enviar: programas.enviar, buscar: programas.buscar, entrar: programas.entrar, misProgramas: (k) => programas.abrir(k), oirPrograma: programas.oirlo, aReportes: () => ver('reportes'), hizo: (...a) => bitacora.hizo(...a),
+    zona: () => (np && np.station && np.station.timezone) || 'America/Chicago', np: () => np, yo: () => ({ fase }), seVe: () => cb.dataset.vista === 'radio' }, presta));
 
   /* ======================================================================
      LA PANTALLA
@@ -756,7 +761,7 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
     if (cb.dataset.vista !== v) { cb.dataset.vista = v; cb.querySelectorAll('[data-ver]').forEach((x) => { if (x.dataset.ver === b) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); }); if (window.innerWidth < 900) window.scrollTo(0, 0); }
     cb.querySelectorAll('.cb-lados button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.lado === ladoSon)));
     cb.querySelectorAll('[data-espacio]').forEach((x) => { const si = x.dataset.espacio === (enOtro() ? v : 'mic'); if (si) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
-    if (v === 'separadores') mesa.precargar(); if (v === 'efectos') { motor(); efectos.son.preparar(); } enMarcos();
+    if (v === 'separadores') mesa.precargar(); if (v === 'efectos') { motor(); efectos.son.preparar(); } if (v === 'radio') emisora.abrir(); enMarcos();
   }
   /** En la pantalla grande, el centro es la música o el guion, y la derecha los sonidos o los mensajes. */
   function columna(cual, v) { cb.dataset[cual] = v; cb.querySelectorAll('[data-' + cual + ']').forEach((x) => { if (x !== cb) x.setAttribute('aria-pressed', String(x.dataset[cual] === v)); }); enMarcos(); }
@@ -891,7 +896,7 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   cb.addEventListener('click', (e) => { const h = e.target.closest('[data-hoja]'); if (h) { const [t, c] = HOJAS(CFG)[h.dataset.hoja]; hoja(t, c); } else if (e.target.id === 'cb-hoja' && fase !== 'conectando') cerrarHoja(); });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !$('hoja').hidden && fase !== 'conectando') { cerrarHoja(); return; }
-    if ($('hoja').hidden && (grabadora.tecla(e) || programas.tecla(e) || invitados.tecla(e))) return; if (grabadora.abierta() || programas.abierta() || invitados.abierta()) return;
+    if ($('hoja').hidden && (grabadora.tecla(e) || programas.tecla(e) || invitados.tecla(e) || emisora.tecla(e))) return; if (grabadora.abierta() || programas.abierta() || invitados.abierta() || emisora.abierta()) return;
     const escribe = /^(input|select|textarea)$/i.test(document.activeElement.tagName) && document.activeElement.type !== 'range';
     const suelta = !e.ctrlKey && !e.metaKey && !e.altKey && !escribe && $('hoja').hidden;
     if ((e.key === 'm' || e.key === 'M') && suelta && !e.repeat && flujo && fase !== 'lista') { silenciar(); return; }
@@ -915,5 +920,5 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
   if (location.pathname.indexOf('/dj') > 0 && location.hostname !== CFG.officialHost && /sslip\.io$/.test(location.hostname)) decir('Estás en la dirección antigua. Mejor abre la cabina en ' + CFG.officialHost + '.', 'ojo');
   columna('centro', 'musica'); columna('derecha', 'sonidos'); pintar(); mirarEmisora(); setTimeout(() => { marcos.abrir('mensajes'); invitados.mira(); }, 1200);   // abierto desde el principio, para saber si alguien escribió o si un invitado espera
   // Para revisar desde la consola.
-  window.__afCabina = { fase: () => fase, mudo: () => mudo, confirmada: () => confirmada, nivel: () => pico, sale: () => sube, mesa: () => mesa._(), efectos: () => efectos._(), parar: () => efectos.son.pararTodo(0.1), audifonos: () => audifonos._(), ausencia: () => ausencia._(), marcos: () => marcos._(), grabadora: () => grabadora._(), programas: () => programas._(), invitados: () => invitados._(), diario: () => bitacora._(), opciones: () => Object.assign({}, O) };
+  window.__afCabina = { fase: () => fase, mudo: () => mudo, confirmada: () => confirmada, nivel: () => pico, sale: () => sube, mesa: () => mesa._(), efectos: () => efectos._(), parar: () => efectos.son.pararTodo(0.1), audifonos: () => audifonos._(), ausencia: () => ausencia._(), marcos: () => marcos._(), grabadora: () => grabadora._(), programas: () => programas._(), invitados: () => invitados._(), diario: () => bitacora._(), radio: () => emisora._(), opciones: () => Object.assign({}, O) };
 }
