@@ -4,7 +4,7 @@ import { createRequire } from "node:module"; import { createHash } from "node:cr
 import { readFileSync, writeFileSync } from "node:fs"; import { fileURLToPath } from "node:url"; import path from "node:path";
 const aqui = path.dirname(fileURLToPath(import.meta.url)), req = createRequire(import.meta.url);
 const es = req(process.env.ESBUILD || path.join(aqui, "../mi-web-proyecto-deps/node_modules/esbuild"));
-const VERSION = "37";
+const VERSION = "38";
 const marca = (q) => `/* AVIVANDO EL FUEGO · Radio · v${VERSION} · ${q}. Se arma con armar.mjs desde fuente/ (repositorio avivando-el-fuego-radio-theme): no editar aquí. */\n`;
 // Las piezas que corren en el hilo del sonido van como texto, ya apretadas: el navegador las carga aparte.
 const sonido = { name: "sonido", setup: (b) => b.onLoad({ filter: /\.worklet\.js$/ }, (a) => ({ contents: es.transformSync(readFileSync(a.path, "utf8"), { minify: true, charset: "utf8", legalComments: "none" }).code, loader: "text" })) };

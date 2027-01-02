@@ -23,7 +23,7 @@ export function montarOtra({ $, O, movil, motor, piezas, avisar, pintar, anota }
     s.getTracks().forEach((t) => t.addEventListener('ended', () => { if (f === s) { quitar(); avisar('Se quitó el sonido de la otra página.'); } }));   // cerró esa pestaña o dejó de compartirla
     anota('otra', {}); rotulo(); pintar();
   }
-  function quitar() { if (!f) return; const s = f, n = nodo, x = g; f = nodo = g = oye = null; try { x.gain.setTargetAtTime(0, x.context.currentTime, 0.03); } catch (e) {} setTimeout(() => { try { n.disconnect(); x.disconnect(); } catch (e) {} s.getTracks().forEach((t) => t.stop()); }, 160); rotulo(); pintar(); }
+  function quitar() { if (!f) return; anota('otra-fin', {}); const s = f, n = nodo, x = g; f = nodo = g = oye = null; try { x.gain.setTargetAtTime(0, x.context.currentTime, 0.03); } catch (e) {} setTimeout(() => { try { n.disconnect(); x.disconnect(); } catch (e) {} s.getTracks().forEach((t) => t.stop()); }, 160); rotulo(); pintar(); }
   /** Un video que se acaba o se pausa deja la pestaña conectada y callada: eso no es estar sonando, y la radio necesita otra cosa. */
   function mirar() { if (!oye) return; oye.getFloatTimeDomainData(datos); if (datos.some((x) => x > 0.0015 || x < -0.0015)) sono = Date.now(); }
   /** Baja cuando él habla, igual que la música. */
