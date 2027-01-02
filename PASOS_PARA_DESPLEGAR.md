@@ -1,4 +1,4 @@
-# Avivando el Fuego · Tema de la radio (AzuraCast) · v38
+# Avivando el Fuego · Tema de la radio (AzuraCast) · v39
 
 Radio: https://radio.ministerioavivandoelfuego.com/public/avivando_el_fuego
 Cabina para transmitir: https://radio.ministerioavivandoelfuego.com/public/avivando_el_fuego/dj
@@ -8,9 +8,9 @@ Cabina para transmitir: https://radio.ministerioavivandoelfuego.com/public/aviva
 - **fuente/** — lo que se edita: `tema.js` (la radio), `cabina.js` (la cabina para salir en vivo; con ella
   van `mesa.js`, la música y los separadores; `audifonos.js`, oírse; `efectos.js`, los efectos de voz; `catalogo.js` y `sonidos.js`, los sonidos; `ausencia.js`, que la radio no se
   calle si se sale de la página; `grabadora.js` y `programas.js`, grabar y «Mis programas»; `invitados.js`, `juntos.js`, `relevo.js` y `relevo.worklet.js`, el programa entre varios;
-  `emisora.js`, «La radio»; `bitacora.js`, lo que va a los reportes; y `marcos.js`, el guion, los mensajes y los reportes), `escribenos.js` (el chat del oyente), `escucha.js` (avisa quién oye),
+  `emisora.js`, «La radio»; `oir.js`, lo que se escucha desde la Cabina; `bitacora.js`, lo que va a los reportes; y `marcos.js`, el guion, los mensajes y los reportes), `escribenos.js` (el chat del oyente), `escucha.js` (avisa quién oye),
   `letras.js` (las letras gruesas, dibujadas; se generan con `dev/contornos.py`) y los estilos
-  `tema.css`, `v21.css`, `v22.css`, `escribenos.css`, `cabina.css`, `grabar.css`, `juntos.css` y `emisora.css`.
+  `tema.css`, `v21.css`, `v22.css`, `escribenos.css`, `cabina.css`, `grabar.css`, `juntos.css`, `emisora.css` y `oir.css`.
 - **sonidos/** — los 60 sonidos y fondos, y `LICENCIAS.md`, de dónde sale cada uno. Se sirven desde la web del ministerio.
 - **armar.mjs** — junta `fuente/` en los dos archivos que se pegan en AzuraCast. Usa el esbuild de
   `../mi-web-proyecto-deps` (o el de la variable `ESBUILD`): `node armar.mjs`
@@ -117,6 +117,13 @@ El orden del sonido: micrófono → voz pareja → efecto (`efectos.js`) → **s
 - **Como aplicación** (`aplicacion.js`): AzuraCast le pone a la página de la radio la ficha que pide el navegador para instalarla, y a la Cabina no; por eso no se dejaba. Ahora se le pone la suya, con identidad propia (`…/dj`), y el botón está en «Más opciones». Los íconos los sirve la web del ministerio (`/icons/cabina/`); si no responde, sirve el de la radio.
 - Pruebas: `aplicacion.mjs`, `instalable.mjs` y `fuera-de-verdad.mjs`. En un iPhone de verdad falta confirmarlo con Luis.
 
+## Lo que se escucha desde la Cabina no se corta (v39)
+
+- Una grabación, una canción antes de ponerla o la radio suenan en **un `<audio>` normal, fuera de la mezcla** (`oir.js`), una cosa a la vez. Antes salían por el AudioContext, y fuera del aire nada sostenía la página: al apagar la pantalla el teléfono lo paraba. Ahora siguen, se manejan desde la pantalla bloqueada y un programa largo vuelve a donde iba.
+- Lo que sí tiene que pasar por la mezcla (la fila de canciones, el fondo, lo recién grabado) lo sostiene `ausencia.deAqui()` mientras suena, aunque no se esté al aire.
+- **«Escuchar la radio»** usa el mismo motor que la página (el de `tema.js`, que en Edge toca por HLS). En vivo se oye entre 20 segundos y un minuto detrás. Nunca entra al programa: si él abre su micrófono sin audífonos, se avisa.
+- Medido en el iPhone simulado (Safari, iOS 26) con la pantalla bloqueada: en la v38 el sonido avanzó 4 segundos de 79; en la v39, 64 de 66 con un programa, 67 de 69 con la fila y 57 de 64 con la radio. En un iPhone de verdad falta confirmarlo con Luis. Pruebas: `oir` y, en GitHub, la rama `prueba/iphone-escucha`.
+
 ## Guion, mensajes y «Escríbenos» (v33)
 
 - **Guion** y **Mensajes** son páginas de la web (`/cabina/guion` y `/cabina/mensajes`) en marcos que se crean una vez y después solo se esconden. Se hablan por `postMessage` (`marcos.js`): la Cabina cuenta si está al aire, qué suena y cuándo habla; la web, cuántos mensajes hay sin leer.
@@ -139,6 +146,9 @@ El orden del sonido: micrófono → voz pareja → efecto (`efectos.js`) → **s
 - Nunca reinicia nada, y nunca pone la descripción «Programado desde la Cabina»: esa es de los programas.
 - Antes de apagar una lista, cambiarle el horario o borrarla, calcula si algún rato del día se queda sin música y lo pregunta.
 - Con alguien en vivo, saltar o poner una canción no se oye hasta que termine: lo dice.
+- **El almacén** (v39): «Añadir música» está en «La radio» y donde se eligen las canciones del programa; lo que pone «De este equipo» se puede guardar en la radio. Va a la carpeta de las demás canciones de esa lista o, si no tiene, a `11_Musica_subida`. Al aire se pregunta antes, porque subir le quita internet a la voz.
+- **Eliminar** (`DELETE file/{id}`) borra la canción del disco de la radio y no hay papelera. Son dos preguntas: la primera dice en qué listas suena, qué lista se queda vacía y deja guardar una copia; la segunda no enciende el botón hasta marcar que se entiende. No deja quedarse sin ninguna canción que suene. Lo que graba la Cabina (`10_Programas`) no sale aquí: se borra en «Mis programas».
+- Pruebas: `emisora`, `almacen` y `vistas` (cada tamaño de pantalla).
 
 ## Reportes y quién oye (v36)
 

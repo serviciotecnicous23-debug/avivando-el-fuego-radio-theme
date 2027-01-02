@@ -86,5 +86,5 @@ export function montarAusencia(c) {
   /** Ya se oye su voz otra vez: el fondo que entró solo se va despacio. */
   function habla() { if (sueltaFondo) { sueltaFondo = false; c.son().pararFondo(5); } }
 
-  return { preparar, sostener, soltar, deAqui, sostiene: () => va, rotular, sale, vuelve, habla, _: () => ({ puesto, suena: !!velo && !velo.paused, r, sueltaFondo, dicho, aqui: va }) };
+  return { preparar, sostener, soltar, sosteniendo: () => puesto, deAqui, sostiene: () => va, rotular, sale, vuelve, habla, _: () => ({ puesto, suena: !!velo && !velo.paused, r, sueltaFondo, dicho, aqui: va }) };
 }

@@ -96,5 +96,5 @@ export function montarOir(c) {
 
   return { tocar, alternar, parar, ir, oirRadio, volumen, comoVa, suena, pintar, activo: () => !!q, es: (k) => !!q && q.k === k, radio: () => !!q && !!q.radio, hayRadio: () => !!radio,
     va: () => (q && !q.radio ? { k: q.k, pausa: a.paused, en: a.currentTime, dura: isFinite(a.duration) && a.duration ? a.duration : q.s || 0 } : null),
-    _: () => ({ k: q ? q.k : '', suena: suena(), estado: radio ? radio.estado() : '', en: q && !q.radio ? a.currentTime : 0, dicho, mio, volumen: q && !q.radio ? a.volume : radio && q ? radio.audio().volume : null }) };
+    _: () => ({ k: q ? q.k : '', suena: suena(), estado: radio ? radio.estado() : '', en: q ? (q.radio ? radio.audio() : a).currentTime : 0, dicho, mio, volumen: q && !q.radio ? a.volume : radio && q ? radio.audio().volume : null }) };
 }
