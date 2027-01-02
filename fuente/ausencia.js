@@ -52,7 +52,7 @@ export function montarAusencia(c) {
   function tic() {
     const ahora = Date.now(), y = c.yo(); if (!r || !y.aire) { parar(); return; } c.mirar(); rotular();
     const pasa = Math.min(ahora - antes, 2000); antes = ahora; if (!y.mudo && !y.voz) r.sinVoz += pasa; if (r.cedida || y.parado) return;   // parado: otra aplicación le quitó el sonido al teléfono, y nada de lo que se ponga saldría
-    if (r.fondoEn && y.habla > r.fondoEn) { r.fondoEn = 0; r.fondo = ''; c.son().pararFondo(5); }                  // volvió su voz: el fondo que entró solo se va despacio
+    if (r.fondoEn && y.habla > r.fondoEn) { r.fondoEn = 0; r.fondo = ''; c.son().pararFondo(5); }                  // volvió su voz, o la de un invitado: el fondo que entró solo se va despacio
     if (y.suena || y.voz) { callada = 0; if (r.fondoEn && !y.voz && !y.abierto && c.son().fondo() && ahora - r.fondoEn > (window.AF_RATO || RATO)) { r.cedida = true; c.ceder(); c.son().pararFondo(0.1); } return; }
     r.nada += pasa; callada = callada || ahora; if (ahora - callada > (c.movil ? 100 : 1500) && ahora > ocupado) acompanar(ahora, y.abierto || y.otra);
   }

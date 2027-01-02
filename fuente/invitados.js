@@ -158,6 +158,7 @@ export function montarInvitados(c) {
   return {
     mira, medir: juntos.medir, cambio: () => { juntos.cambio(); pide(); }, empieza: () => { negados.clear(); juntos.empieza(); }, cuentas: juntos.cuentas, privado: juntos.privado, secreto: privado, tecla, dentro: juntos.dentro, esperan,
     /** Alguno está al aire y habló hace poco: la radio no está en silencio aunque Luis no esté. */
+    cuando: () => (juntos.privado() ? 0 : Math.max(0, ...juntos.dentro().filter((g) => g.aire).map((g) => g.habla || 0))),   // la última vez que se oyó a uno de los que salen al aire
     acompanan: () => !juntos.privado() && juntos.dentro().some((g) => g.aire && Date.now() - g.habla < 6000), nombres: () => lista(juntos.dentro().filter((g) => g.aire).map((g) => g.nombre)),
     abierta: () => !$('invita').hidden || !$('uno').hidden, abrir: abrirInvita, juntos, _: () => Object.assign(juntos._(), { invitacion: !!juntos.invitacion(), esperan: esperan().length })
   };

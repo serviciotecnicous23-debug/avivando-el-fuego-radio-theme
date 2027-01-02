@@ -776,7 +776,7 @@ export function montarCabina({ CFG, letras, donde, limpiarTitulo, movil }) {
 
   const ausencia = montarAusencia({ movil: deMano, foto: CFG.logo, mirar: () => { if (Date.now() - medido > 150) escucho(); else { mirarCrudo(Date.now()); hablanEllos = invitados.medir(); } },   // escondida, el reloj de la página va a saltos: el ayudante mide por ella
     mesa: () => mesa, pausar: () => grabadora.alternar(), son: () => efectos.son, sinPrueba: () => efectos.dejarPrueba(), ceder, retomar,
-    yo: () => ({ aire: fase === 'aire' || fase === 'volviendo', graba: fase === 'graba', pausa: fase === 'graba' && grabadora.enPausa(), mudo, abierto: !deMano && !mudo && (!!flujo || Date.now() - perdidoEn < 10000), parado: !!ctx && ctx.state !== 'running', voz: hayVoz() || invitados.acompanan(), habla: Math.max(flujo && !mudo ? hablando : 0, otra.cuando()), otra: otra.puesta(), suena: !!mesa.cancion() || !!mesa.separador() || efectos.son.suenan() > 0 || otra.suena(), cancion: mesa.cancion() }) });
+    yo: () => ({ aire: fase === 'aire' || fase === 'volviendo', graba: fase === 'graba', pausa: fase === 'graba' && grabadora.enPausa(), mudo, abierto: !deMano && !mudo && (!!flujo || Date.now() - perdidoEn < 10000), parado: !!ctx && ctx.state !== 'running', voz: hayVoz() || invitados.acompanan(), habla: Math.max(flujo && !mudo ? hablando : 0, otra.cuando(), invitados.cuando()), otra: otra.puesta(), suena: !!mesa.cancion() || !!mesa.separador() || efectos.son.suenan() > 0 || otra.suena(), cancion: mesa.cancion() }) });
 
   const otra = montarOtra({ $, O, movil, motor, piezas: () => piezas, avisar: (t) => decirAviso(t, true), pintar: () => pintar(), anota });
   const WEB = window.AF_WEB || CFG.webOrigin;
