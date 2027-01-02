@@ -47,7 +47,8 @@ export function montarAusencia(c) {
   /* Escondida, una página cuenta el tiempo a saltos de un segundo o más; un ayudante aparte no. */
   function latir() { try { const u = URL.createObjectURL(new Blob(['setInterval(function(){postMessage(0)},200)'], { type: 'text/javascript' })), w = new Worker(u); w.onmessage = tic; late = () => { w.terminate(); URL.revokeObjectURL(u); }; } catch (e) { const t = setInterval(tic, 200); late = () => clearInterval(t); } }
   const parar = () => { if (late) { late(); late = null; } };
-  function sale() { r = { en: Date.now(), nada: 0, sinVoz: 0, canciones: [], fondo: '', fondoEn: 0, cedida: false }; callada = 0; antes = Date.now(); sueltaFondo = false; if (!late) latir(); }
+  /** Si todavía suena el fondo que entró solo la vez pasada, sigue siendo ese: se va cuando él hable. */
+  function sale() { const q = sueltaFondo && c.son().fondo(); r = { en: Date.now(), nada: 0, sinVoz: 0, canciones: [], fondo: q ? q.n : '', fondoEn: q ? Date.now() : 0, cedida: false }; callada = 0; antes = Date.now(); sueltaFondo = false; if (!late) latir(); }
   function tic() {
     const ahora = Date.now(), y = c.yo(); if (!r || !y.aire) { parar(); return; } c.mirar(); rotular();
     const pasa = Math.min(ahora - antes, 2000); antes = ahora; if (!y.mudo && !y.voz) r.sinVoz += pasa; if (r.cedida || y.parado) return;   // parado: otra aplicación le quitó el sonido al teléfono, y nada de lo que se ponga saldría
@@ -59,7 +60,7 @@ export function montarAusencia(c) {
   function acompanar(ahora, abierto) {
     ocupado = ahora + 4000; c.sinPrueba(); const m = !abierto && r.canciones.length < 40 && c.mesa().seguirla();
     if (m) { if (r.canciones[r.canciones.length - 1] !== m.t) r.canciones.push(m.t); ocupado = ahora + 1500; return; }
-    const de = r; c.son().acompana().then((f) => { if (r !== de || !f) return; r.fondo = f.n; r.fondoEn = r.fondoEn || Date.now(); }, () => { if (r === de && !r.cedida && c.yo().aire) { r.cedida = true; c.ceder(); } });
+    const de = r; c.son().acompana().then((f) => { if (r !== de || !f) return; r.fondo = f.n; r.fondoEn = r.fondoEn || Date.now(); }, () => { if (r === de && !r.cedida && c.yo().aire && !c.yo().abierto) { r.cedida = true; c.ceder(); } });   // sin fondo que poner: se cede, salvo que su micrófono siga abierto
   }
   /** Volvió: dice qué pasó y, si se había cedido el aire, entra otra vez. */
   function vuelve() { parar(); const q = r; r = null; if (!q) return null; if (q.cedida) { const entra = () => { sueltaFondo = !!c.son().fondo(); c.retomar(); }; c.son().acompana().then(entra, entra); } else sueltaFondo = !!q.fondo && !!c.son().fondo(); return q; }

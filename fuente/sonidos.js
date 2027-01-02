@@ -155,6 +155,6 @@ export function montarSonidos(c) {
   $('e-fon').value = O.volFon == null ? 80 : O.volFon; $('e-fon').oninput = (e) => { O.volFon = Number(e.target.value); recordar(); if (ctx) ganFon.gain.setTargetAtTime(volF(), ctx.currentTime, 0.03); };
   grupo = ['favoritos', ...GRUPOS.map((g) => g[0])].includes(O.grupoSon) ? O.grupoSon : 'favoritos'; pintarPads();
 
-  return { conectar, preparar, tocar, parar, pararTodo, pararFondo, nivelar, fondo, acompana, alistarFondo: () => traer(suyo()).catch(() => {}), suenan: () => vivos.size, largo: () => [...vivos.values()].some((v) => !v.dura || v.dura > 2.5),
+  return { conectar, preparar, tocar, parar, pararTodo, pararFondo, nivelar, fondo, acompana, alistarFondo: () => traer(suyo()).catch(() => {}), suenan: () => (prueba ? 0 : vivos.size), largo: () => [...vivos.values()].some((v) => !v.dura || v.dura > 2.5),
     probar: (si) => { prueba = si; pararTodo(0.05); }, favorito: (k) => { const id = favs()[k]; if (id) tocar(id); }, _: () => ({ vivos: [...vivos.keys()], hechos: hechos.size, pide: [...pide], fallo: [...fallo], grupo, favs: favs(), mios: mios.map((m) => ({ id: m.id, n: m.n, gana: m.gana, fondo: m.fondo })), fondo: (fondo() || {}).id || '', volumen: ganSon ? ganSon.gain.value : 0, baja: baja ? baja.gain.value : 1 }) };
 }
