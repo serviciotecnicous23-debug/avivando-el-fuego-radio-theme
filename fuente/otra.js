@@ -16,7 +16,7 @@ export function montarOtra({ $, O, movil, motor, piezas, avisar, pintar, anota }
     if (pidiendo) return; pidiendo = true; motor(); let s = null;
     try {   // el navegador obliga a pedir también la imagen: se pide diminuta, no se usa ni se guarda
       s = await navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: 'browser', width: 32, height: 32, frameRate: 1 }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false }, systemAudio: 'exclude', monitorTypeSurfaces: 'exclude', selfBrowserSurface: 'exclude', surfaceSwitching: 'exclude' });
-    } catch (e) {} finally { pidiendo = false; }
+    } catch (e) { if (!/NotAllowed|Abort/.test(e.name)) avisar('El navegador no dejó pasar el sonido de otra página.'); } finally { pidiendo = false; }   // si él mismo canceló, no hay nada que decir
     if (!s) return; const a = s.getAudioTracks()[0];
     if (!a) { s.getTracks().forEach((t) => t.stop()); avisar('Esa página se compartió sin su sonido. Elige una pestaña y deja encendido «Compartir también el audio de la pestaña».'); return; }
     quitar(); const { ctx, maestro, G } = piezas(); f = s; g = G(0); nivel = 1; nodo = ctx.createMediaStreamSource(new MediaStream([a])); nodo.connect(g); g.connect(maestro); g.gain.setTargetAtTime(1, ctx.currentTime, 0.08);
