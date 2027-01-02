@@ -23,7 +23,7 @@ function casiNada() {
   for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.round(66 * Math.sin(2 * Math.PI * 20 * i / 8000)), true); return new Blob([v.buffer], { type: 'audio/wav' });
 }
 
-/** «habla»: cuándo se oyó su voz por última vez. c: movil, foto, yo() → { aire, graba, voz, habla, abierto, otra, parado, suena, mudo, cancion }, mirar(), mesa(), son(), sinPrueba(), ceder(), retomar() */
+/** «habla»: cuándo se oyó su voz por última vez. c: movil, foto, pausar(), yo() → { aire, graba, pausa, voz, habla, abierto, otra, parado, suena, mudo, cancion }, mirar(), mesa(), son(), sinPrueba(), ceder(), retomar() */
 export function montarAusencia(c) {
   let velo = null, puesto = false, late = null, callada = 0, ocupado = 0, antes = 0, r = null, dicho = '', sueltaFondo = false;
 
@@ -34,12 +34,12 @@ export function montarAusencia(c) {
     puesto = true; velo.play().catch(() => {}); rotular();
   }
   function soltar() { puesto = false; if (velo) velo.pause(); parar(); r = null; sueltaFondo = false; dicho = ''; const s = navigator.mediaSession; if (s) try { s.metadata = null; s.playbackState = 'none'; ['play', 'pause', 'nexttrack'].forEach((k) => s.setActionHandler(k, null)); } catch (e) {} }
-  /** Lo que se ve en la pantalla bloqueada. Sus botones mueven la música y nunca cortan la transmisión. */
+  /** Lo que se ve en la pantalla bloqueada. Al aire sus botones mueven la música y nunca cortan la transmisión; al grabar, ponen la pausa. */
   function rotular() {
-    const s = navigator.mediaSession; if (!s || !puesto) return; const y = c.yo(), q = y.cancion ? 'Suena «' + y.cancion.t + '»' : y.mudo ? 'Micrófono cerrado' : 'Tu micrófono está abierto'; if (q === dicho) return; dicho = q;
+    const s = navigator.mediaSession; if (!s || !puesto) return; const y = c.yo(), t = y.pausa ? 'Grabación en pausa' : y.graba ? 'Estás grabando' : 'Estás al aire', q = y.pausa ? 'Toca para seguir' : y.cancion ? 'Suena «' + y.cancion.t + '»' : y.mudo ? 'Micrófono cerrado' : 'Tu micrófono está abierto'; if (t + q === dicho) return; dicho = t + q;
     try {
-      s.metadata = new MediaMetadata({ title: y.graba ? 'Estás grabando' : 'Estás al aire', artist: q, album: 'Avivando el Fuego Radio', artwork: [{ src: y.cancion && y.cancion.art || c.foto }] }); s.playbackState = 'playing';
-      s.setActionHandler('play', () => c.mesa().alternar()); s.setActionHandler('pause', () => { c.mesa().alternar(); velo.play().catch(() => {}); }); s.setActionHandler('nexttrack', () => c.mesa().otra());
+      s.metadata = new MediaMetadata({ title: t, artist: q, album: 'Avivando el Fuego Radio', artwork: [{ src: y.cancion && y.cancion.art || c.foto }] }); s.playbackState = 'playing';
+      const tecla = () => { if (c.yo().graba) c.pausar(); else c.mesa().alternar(); velo.play().catch(() => {}); }; s.setActionHandler('play', tecla); s.setActionHandler('pause', tecla); s.setActionHandler('nexttrack', () => c.mesa().otra());
     } catch (e) {}
   }
 

@@ -154,7 +154,7 @@ export function montarGrabadora(c) {
     g.p.estado = 'lista'; g.p.tipo = s <= CORTA ? 'jingle' : 'programa'; await disco.pieza(g.p).catch(() => {}); await refrescar(); abrir(g.p);
   }
   /** Salió de la página: en Android se pierde el micrófono, así que se pone en pausa. En la computadora y en el iPhone sigue, mientras no se lo quiten. */
-  function sale() { if (!va || va.pausa || !c.movil || c.sigueFuera()) return; va.sola = true; pausar(); }
+  function sale() { if (!va || va.pausa || c.sigueFuera()) return; va.sola = true; pausar(); }
   function vuelve() { if (!va || !va.sola) return; va.sola = false; c.contarle(va.corto ? 'Otra aplicación usó el sonido y la grabación quedó en pausa. Lo que dijiste después no se grabó: toca «Seguir grabando».' : 'La grabación se puso en pausa al salir. No se perdió nada: toca «Seguir grabando».', true); va.corto = false; }
   /** El micrófono se cortó mientras hablaba (una llamada, un cable suelto): se para ahí, sin grabar un vacío. */
   function corte() { if (!va || va.pausa) return; va.sola = va.corto = document.hidden; pausar(); c.contarle('El micrófono se cortó y la grabación quedó en pausa. Lo grabado está a salvo: revísalo y toca «Seguir grabando».'); }
