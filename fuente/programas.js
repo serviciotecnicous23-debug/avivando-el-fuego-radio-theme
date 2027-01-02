@@ -227,15 +227,14 @@ export function montarProgramas(c) {
   $('ponle-no').onclick = cerrarHora; $('ponle-si').onclick = ponerHora; $('ponle').addEventListener('click', (e) => { if (e.target.id === 'cb-ponle') cerrarHora(); });
 
   /* ======================================================================
-     OÍR: solo llega a sus audífonos, nunca al aire ni a lo que graba
+     OÍR: lo lleva oir.js, aparte de la mezcla. Sigue con la pantalla apagada y al cerrar esta ventana, y recuerda por dónde iba
      ====================================================================== */
-  let oye = null;
-  function parar() { const o = oye; if (!o) return; oye = null; clearInterval(o.t); o.a.pause(); try { o.g.disconnect(); } catch (e) {} o.a.removeAttribute('src'); pintar(); }
-  function tocar(o) {
-    if (oye && oye.k === o.k) { if (oye.a.paused) oye.a.play().catch(() => {}); else oye.a.pause(); pintar(); return; } parar(); const ctx = c.motor(), a = new Audio(), g = ctx.createGain(); ctx.createMediaElementSource(a).connect(g); g.connect(c.casa()); a.src = o.toca; const q = oye = { k: o.k, a, g, t: 0, s: o.s };
-    a.onended = parar; a.onplay = a.onpause = () => { if (oye === q) pintar(); }; a.onerror = () => { if (oye !== q) return; parar(); pide('playlists').then(() => dice('No se pudo oír «' + o.t + '». Intenta otra vez.', true), (e) => { if (e.cerrada) { estado = 'cerrada'; pintar(); } }); }; q.t = setInterval(avanza, 250); a.play().catch(() => {}); pintar();
-  }
-  let mueve = false; const avanza = () => { if (!oye) return; const li = $('mis-l').querySelector('.cb-mi-oye'); if (!li) return; const d = isFinite(oye.a.duration) && oye.a.duration ? oye.a.duration : oye.s || 1; if (!mueve) li.querySelector('input').value = Math.round(oye.a.currentTime / d * 1000); poner(li.querySelector('small'), corto(oye.a.currentTime) + ' de ' + corto(d)); };
+  const parar = () => c.oir().parar(), suya = (o) => { const v = c.oir().va(); return v && v.k === o.k ? v : null; };
+  const tocar = (o) => c.oir().tocar({ k: o.k, t: o.t, a: o.a && !DIRECTO.test(o.a) ? o.a : o.tipo === 'vivo' ? 'En vivo' : '', u: o.toca, s: o.s, sigue: true,
+    falla: () => pide('playlists').then(() => dice('No se pudo oír «' + o.t + '». Intenta otra vez.', true), (e) => { if (e.cerrada) { estado = 'cerrada'; pintar(); if ($('mis').hidden) entrar(); } else dice('No se pudo oír «' + o.t + '». Revisa el internet.', true); }) });
+  /** Cambió lo que está oyendo: la lista se vuelve a pintar solo si empezó, se pausó o es otro. */
+  let visto = ''; function oido() { const v = c.oir().va(), t = v ? v.k + '|' + v.pausa : ''; if (t === visto) return; visto = t; if (!$('mis').hidden) pintar(); }
+  let mueve = false; const avanza = () => { if ($('mis').hidden) return; const v = c.oir().va(), li = v && $('mis-l').querySelector('.cb-mi-oye'); if (!li) return; const d = v.dura || 1; if (!mueve) li.querySelector('input').value = Math.round(v.en / d * 1000); poner(li.querySelector('small'), corto(v.en) + ' de ' + corto(d)); }; setInterval(avanza, 250);
 
   /* ======================================================================
      LA VENTANA
@@ -243,16 +242,16 @@ export function montarProgramas(c) {
   function dice(t, mal) { aviso = { t, mal }; clearTimeout(pasaT); pasaT = setTimeout(() => { aviso = null; pintar(); }, 9000); pintar(); if ($('mis').hidden) c.contarle(t, !mal); }
   function entrar() { c.hoja('Entra al panel de la radio', '<p>Tu sesión del panel está cerrada en este navegador. Ábrela, entra como siempre y vuelve aquí: lo que tienes se queda como está.</p>', [['Ahora no', c.cerrarHoja], ['Abrir el panel', () => { window.open('/login', '_blank', 'noopener'); c.cerrarHoja(); }, 'fuerte']]); }
   function abrir(k) { if (k) { abre = k; filtro = ''; } if ($('mis').hidden) { $('mis').hidden = false; c.tapar(true); c.atras.abrir(cerrar); $('mis-x').focus({ preventScroll: true }); } tope = 40; c.grabadora().refrescar(); cargar(estado === 'lista' && !k); if (k && estado !== 'lista') $('mis-l').scrollTop = 0; }
-  function cerrar() { if ($('mis').hidden) return; parar(); $('mis').hidden = true; c.tapar(false); c.atras.cerrar(cerrar); }
+  function cerrar() { if ($('mis').hidden) return; $('mis').hidden = true; c.tapar(false); c.atras.cerrar(cerrar); }
   const boton = (t, fn, clase) => { const b = hacer('button', clase || 'cb-suave', t); b.onclick = fn; return b; };
   const sub = (o) => [o.sinNombre ? '' : o.tipo === 'vivo' ? 'En vivo' : o.tipo === 'jingle' ? 'Jingle' : 'Grabado', (o.dia === hoy() ? 'hoy, ' : o.sinNombre ? DIAS[semana(o.dia) - 1] + ', ' : DIAS[semana(o.dia) - 1] + ' ' + fecha(o.dia, hoy()) + ', ') + hora12(Math.floor(o.min / 60), o.min % 60), o.s ? largo(o.s) : ''].filter(Boolean).join(' · ');
 
   function renglon(o) {
-    const li = hacer('li'), alto = hacer('div', 'cb-mi'), va = oye && oye.k === o.k, x = hacer('button', 'cb-mi-t'); li.dataset.k = o.k; li.dataset.tipo = o.tipo; x.append(hacer('b', '', o.t), hacer('small', '', sub(o)));
+    const li = hacer('li'), alto = hacer('div', 'cb-mi'), va = suya(o), x = hacer('button', 'cb-mi-t'); li.dataset.k = o.k; li.dataset.tipo = o.tipo; x.append(hacer('b', '', o.t), hacer('small', '', sub(o)));
     if (o.espera) { li.classList.add('cb-espera'); x.append(hacer('small', '', o.espera)); x.disabled = true; alto.append(x); li.append(alto); return li; }
-    const p = hacer('button', 'cb-redondo cb-oir'), m = hacer('button', 'cb-redondo cb-mi-m'), si = abre === o.k, abrirlo = () => { abre = si ? '' : o.k; pintar(); }; p.innerHTML = va && !oye.a.paused ? I.pausa : I.play; p.setAttribute('aria-label', (va && !oye.a.paused ? 'Pausar «' : 'Oír «') + o.t + '»'); p.onclick = () => tocar(o);
+    const p = hacer('button', 'cb-redondo cb-oir'), m = hacer('button', 'cb-redondo cb-mi-m'), si = abre === o.k, abrirlo = () => { abre = si ? '' : o.k; pintar(); }; p.innerHTML = va && !va.pausa ? I.pausa : I.play; p.setAttribute('aria-label', (va && !va.pausa ? 'Pausar «' : 'Oír «') + o.t + '»'); p.onclick = () => tocar(o);
     x.setAttribute('aria-expanded', String(si)); x.onclick = abrirlo; m.innerHTML = I.puntos; m.setAttribute('aria-label', 'Más opciones de «' + o.t + '»'); m.setAttribute('aria-expanded', String(si)); m.onclick = abrirlo; alto.append(p, x, m); li.append(alto);
-    if (va) { const q = hacer('div', 'cb-mi-oye'), r = hacer('input'); r.type = 'range'; r.min = 0; r.max = 1000; r.value = 0; r.setAttribute('aria-label', 'Por dónde va'); r.oninput = () => { mueve = true; }; r.onchange = () => { mueve = false; const d = oye && isFinite(oye.a.duration) ? oye.a.duration : o.s; if (oye) oye.a.currentTime = r.value / 1000 * d; }; q.append(r, hacer('small', '', '0:00')); li.append(q); }
+    if (va) { const q = hacer('div', 'cb-mi-oye'), r = hacer('input'); r.type = 'range'; r.min = 0; r.max = 1000; r.value = 0; r.setAttribute('aria-label', 'Por dónde va'); r.oninput = () => { mueve = true; }; r.onchange = () => { mueve = false; const v = suya(o); if (v) c.oir().ir(r.value / 1000 * v.dura); }; q.append(r, hacer('small', '', '0:00')); li.append(q); }
     const f = hacer('div', 'cb-mi-f');
     if (o.tipo === 'jingle') {
       const l = separadores(), en = !!l && (o.listas.includes(l.id) || (o.deCarpeta || []).includes(l.id)), b = boton('Suena entre canciones', () => hacerlo(b, async () => { await entreCanciones(o, !en); c.hizo('lista', '«' + o.t + '» ' + (en ? 'ya no suena' : 'suena') + ' entre canciones', { t: o.t }); return en ? '«' + o.t + '» ya no suena entre canciones.' : '«' + o.t + '» va a sonar entre canciones.'; })), mano = c.mesa().tieneSep(o.id), s = boton('En mis separadores', () => { if (mano) c.mesa().quitarSep(o.id); else if (!c.mesa().ponerSep({ id: o.id, t: o.t, a: 'Tuyo', s: Math.round(o.s), k: '' })) { dice('Ya tienes 12 separadores a mano. Quita uno para poner este.', true); return; } pintar(); });
@@ -275,7 +274,7 @@ export function montarProgramas(c) {
   }
   function borrar(o) {
     const l = horario(o), p = hacer('p', '', 'Se borra de la radio y no se puede recuperar.' + (l.length ? punto(' También deja de salir: ' + juntos(l.map((g) => g.t.toLowerCase()))) : ''));
-    c.hoja('¿Borrar «' + o.t + '»?', p.outerHTML, [['Sí, borrar', () => { c.cerrarHoja(); if (oye && oye.k === o.k) parar(); hacerlo({}, async () => { for (const q of horas(o)) await pide('playlist/' + q.id, { method: 'DELETE' }); if (o.id) await pide('file/' + o.id, { method: 'DELETE' }); if (o.b) await pide('streamer/' + o.dj + '/broadcast/' + o.b, { method: 'DELETE' }); if (o.id) c.mesa().olvidar(o.id); c.hizo('borro', 'Borró «' + o.t + '» de la radio', { t: o.t }); abre = ''; return '«' + o.t + '» se borró.'; }); }], ['No borrar', c.cerrarHoja, 'fuerte']]);
+    c.hoja('¿Borrar «' + o.t + '»?', p.outerHTML, [['Sí, borrar', () => { c.cerrarHoja(); if (suya(o)) parar(); hacerlo({}, async () => { for (const q of horas(o)) await pide('playlist/' + q.id, { method: 'DELETE' }); if (o.id) await pide('file/' + o.id, { method: 'DELETE' }); if (o.b) await pide('streamer/' + o.dj + '/broadcast/' + o.b, { method: 'DELETE' }); if (o.id) c.mesa().olvidar(o.id); c.hizo('borro', 'Borró «' + o.t + '» de la radio', { t: o.t }); abre = ''; return '«' + o.t + '» se borró.'; }); }], ['No borrar', c.cerrarHoja, 'fuerte']]);
   }
   function pintar() {
     const loc = c.grabadora() ? c.grabadora().piezas() : []; const a = $('a-mis-t'), sube = loc.find((p) => p.trabajo && !p.trabajo.mal); poner(a, sube ? sube.trabajo.t : loc.length ? (loc.length === 1 ? 'Tienes una grabación sin guardar' : 'Tienes ' + loc.length + ' grabaciones sin guardar') : 'Los que ya salieron y los que grabas'); $('a-mis').dataset.falta = $('para-mis').dataset.falta = sube ? 'sube' : String(!!loc.length);
@@ -289,13 +288,13 @@ export function montarProgramas(c) {
   }
   $('a-mis').onclick = $('para-mis').onclick = () => abrir(); $('mis-x').onclick = cerrar; $('mis').addEventListener('click', (e) => { if (e.target.id === 'cb-mis') cerrar(); }); $('mis-graba').onclick = () => { cerrar(); c.grabar(); };
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('mis').hidden && estado === 'cerrada') cargar(); });
-  setInterval(() => { if (!$('mis').hidden && !document.hidden && estado === 'lista' && items.some((o) => o.espera) && $('ponle').hidden && !oye) cargar(true); }, 20000);
+  setInterval(() => { if (!$('mis').hidden && !document.hidden && estado === 'lista' && items.some((o) => o.espera) && $('ponle').hidden && !c.oir().va()) cargar(true); }, 20000);
 
   /** Recién guardada: si tenía la ficha abierta, se le enseña en la lista; si estaba en otra cosa, se le cuenta. */
   setTimeout(() => { if ((O.emisiones || []).some((e) => e.t && !e.ok && Date.now() - e.en > 900000 && Date.now() - e.en < 3 * 864e5) && estado === 'nada') cargar(true); }, 8000);   // lo último que salió en vivo, si aún no lleva su nombre
   function guardado(m, p, ver, falta) { const t = '«' + p.titulo + '» quedó guardado en la radio.' + (falta || ''); if (ver) { abrir('m' + m.id); cargar().then(() => dice(t, !!falta)); } else { c.contarle(t, !falta); if (!$('mis').hidden) cargar(true); } }
   /** Desde un reporte: abre la lista en ese programa y lo pone a sonar. */
-  async function oirlo(id) { abrir(); if (estado !== 'lista') { if (estado === 'cargando') await pend; else await cargar(); } const o = items.find((x) => x.id === id); if (!o) throw Object.assign(new Error('no'), { motivo: 'no' }); abre = o.k; tocar(o); const li = [...$('mis-l').children].find((x) => x.dataset.k === o.k); if (li) li.scrollIntoView({ block: 'center' }); return true; }
-  return { abrir, cerrar, pide, enviar, buscar, oirlo, abierta: () => !$('mis').hidden || !$('ponle').hidden, subir, entreCanciones, guardado, entrar, pintar, tecla: (e) => { if (e.key !== 'Escape') return false; if (!$('ponle').hidden) { cerrarHora(); return true; } if (!$('mis').hidden) { cerrar(); return true; } return false; },
-    _: () => ({ estado, items: items.map((o) => ({ k: o.k, tipo: o.tipo, t: o.t, id: o.id || null, s: Math.round(o.s), horas: horas(o).length })), filtro, oye: oye ? oye.k : '' }) };
+  async function oirlo(id) { abrir(); if (estado !== 'lista') { if (estado === 'cargando') await pend; else await cargar(); } const o = items.find((x) => x.id === id); if (!o) throw Object.assign(new Error('no'), { motivo: 'no' }); abre = o.k; if (!suya(o) || suya(o).pausa) tocar(o); else pintar(); const li = [...$('mis-l').children].find((x) => x.dataset.k === o.k); if (li) li.scrollIntoView({ block: 'center' }); return true; }
+  return { abrir, cerrar, pide, enviar, buscar, oirlo, abierta: () => !$('mis').hidden || !$('ponle').hidden, subir, entreCanciones, guardado, entrar, pintar, oido, tecla: (e) => { if (e.key !== 'Escape') return false; if (!$('ponle').hidden) { cerrarHora(); return true; } if (!$('mis').hidden) { cerrar(); return true; } return false; },
+    _: () => ({ estado, items: items.map((o) => ({ k: o.k, tipo: o.tipo, t: o.t, id: o.id || null, s: Math.round(o.s), horas: horas(o).length })), filtro, oye: (c.oir().va() || { k: '' }).k }) };
 }

@@ -262,7 +262,7 @@ export function montarGrabadora(c) {
 
   refrescar(); pintar();
   const alternar = () => (va && va.pausa ? seguir() : pausar());
-  return { empezar, terminar, alternar, sale, vuelve, corte, refrescar, dura, abrir: (id) => { const p = piezas.find((x) => x.id === id); if (p) abrir(p); }, borrar: preguntaBorrar, para: () => para, elegir, graba: () => !!va, enPausa: () => !!va && va.pausa, abierta: () => !$('ficha').hidden, subiendo: () => [...trabajos.values()].some((t) => !t.mal), tecla: (e) => { if (e.key !== 'Escape' || $('ficha').hidden) return false; cerrarFicha(); return true; },
+  return { empezar, terminar, alternar, sale, vuelve, corte, refrescar, dura, abrir: (id) => { const p = piezas.find((x) => x.id === id); if (p) abrir(p); }, borrar: preguntaBorrar, para: () => para, elegir, graba: () => !!va, enPausa: () => !!va && va.pausa, abierta: () => !$('ficha').hidden, oyendo: () => (oye && z ? { t: $('f-nombre').value.trim() || 'Tu grabación', alterna: oirFicha } : null), subiendo: () => [...trabajos.values()].some((t) => !t.mal), tecla: (e) => { if (e.key !== 'Escape' || $('ficha').hidden) return false; cerrarFicha(); return true; },
     piezas: () => piezas.map((p) => ({ id: p.id, t: p.titulo || propone(p), creada: p.creada, s: (p.corte ? p.corte[1] - p.corte[0] : cuantos(p.tramos)) * paso(p.f, p.hz), cortada: !!p.cortada, trabajo: trabajos.get(p.id) || null })), pintar,
     _: () => ({ para, va: va && { f: va.p.f, hz: va.p.hz, n: va.tam.length, pausa: va.pausa, lista: va.lista, tramos: va.p.tramos, mal: va.mal }, z: z && { a, b, n: z.pico.length, gana: gana(), volumen: volumenDe(z.fuerza, z.seg, a, b) }, piezas: piezas.length, sinDisco: disco.sinDisco() }) };
 }

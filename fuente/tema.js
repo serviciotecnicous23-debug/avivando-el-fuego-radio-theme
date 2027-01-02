@@ -615,8 +615,7 @@ import { montarEscucha } from './escucha.js';
       quiere = true; intento = 0; indice = 0;
       crearAudio();
       conectar();     // dentro del toque del oyente: desde ahora este <audio> puede volver a sonar solo
-      Sesion.manejar();
-      Sesion.actualizar();
+      if (!prestada) { Sesion.manejar(); Sesion.actualizar(); }
     }
     function pause() {
       quiere = false;
@@ -644,7 +643,7 @@ import { montarEscucha } from './escucha.js';
 
     /** El volumen y el silencio son los de los controles de AzuraCast. */
     function aplicarVolumen() {
-      if (!audio) return;
+      if (!audio || prestada) return;
       var r = document.querySelector('.radio-control-volume-slider input[type="range"]');
       if (r) { var v = Number(r.value) / (Number(r.max) || 100); if (isFinite(v)) audio.volume = Math.max(0, Math.min(1, v)); }
       var m = document.querySelector('.radio-control-volume button');
@@ -710,6 +709,10 @@ import { montarEscucha } from './escucha.js';
         if (t.closest('.radio-control-volume button')) setTimeout(aplicarVolumen, 0);
       }, true);
       document.addEventListener('input', function (e) { if (e.target && e.target.closest && e.target.closest('.radio-control-volume-slider')) aplicarVolumen(); }, true);
+      seguir();
+      avisos.push(function () { pintar(); Sesion.actualizar(); });
+    }
+    function seguir() {
       // Volvió internet: se conecta ya, sin esperar el resto de la espera.
       window.addEventListener('online', function () { if (quiere && estado !== 'playing') { intento = Math.max(intento, 1); conectar(); } });
       window.addEventListener('offline', function () { if (quiere && estado !== 'playing') { clearTimeout(reintentoT); reintentoT = 0; poner('offline'); } });
@@ -722,11 +725,16 @@ import { montarEscucha } from './escucha.js';
       document.addEventListener('visibilitychange', alVolver);
       window.addEventListener('pageshow', alVolver);
       window.addEventListener('focus', alVolver);
-      avisos.push(function () { pintar(); Sesion.actualizar(); });
+    }
+    /** v39 · La Cabina oye la radio con este mismo motor. El botón, el volumen y la pantalla bloqueada los lleva ella (oir.js). */
+    var prestada = false;
+    function prestar(alCambiar) {
+      prestada = true; seguir(); avisos.push(alCambiar);
+      return { play: play, pause: pause, audio: crearAudio, sonando: function () { return quiere && estado !== 'tap'; }, estado: function () { return estado; } };
     }
 
     return {
-      instalar: instalar, play: play, pause: pause, toggle: toggle, pintar: pintar, ponerCalidad: ponerCalidad,
+      instalar: instalar, prestar: prestar, play: play, pause: pause, toggle: toggle, pintar: pintar, ponerCalidad: ponerCalidad,
       estado: function () { return estado; },
       sonando: function () { return quiere && estado !== 'tap'; },
       calidad: function () { return calidad; },
@@ -869,7 +877,7 @@ import { montarEscucha } from './escucha.js';
     if (ACCOUNT_PAGE || DJ_ORIGINAL || document.getElementById('af-hero')) return;
     var target = document.querySelector('main') || document.querySelector('.public-page') || document.body;
     if (WIDGET) { setupMediaSession(); setInterval(function () { Radio.pintar(); Sesion.actualizar(); }, 1500); return; }
-    if (CABINA) { montarCabina({ CFG: CFG, letras: letrasSVG('chico'), donde: target, limpiarTitulo: limpiarTitulo, movil: isMobile }); return; }
+    if (CABINA) { montarCabina({ CFG: CFG, letras: letrasSVG('chico'), donde: target, limpiarTitulo: limpiarTitulo, movil: isMobile, radio: Radio.prestar }); return; }
     target.insertAdjacentElement('afterbegin', el(HERO_HTML)); document.body.appendChild(el(MODAL_PROG));
     if (SEGUNDA) document.getElementById('af-hero').appendChild(el('<a id="af-volver" href="/public/' + CFG.shortcode + '">Volver a la radio</a>'));
     document.body.appendChild(el(MODAL_NP)); document.body.appendChild(el(MODAL_INSTALL)); document.body.appendChild(el(MODAL_TIMER)); document.body.appendChild(el(TOAST_HTML));

@@ -23,6 +23,8 @@ export const PARTE_RADIO = (I) => `
         <h2>Suena en la radio<span id="cb-emi-n" hidden></span></h2>
         <p class="cb-emi-s"><b id="cb-emi-t"></b><small id="cb-emi-a"></small></p>
         <i class="cb-progreso" aria-hidden="true"><b id="cb-emi-pr"></b></i><p class="cb-emi-r"><small id="cb-emi-r1"></small><small id="cb-emi-r2"></small></p>
+        <button type="button" class="cb-emi-oye" id="cb-emi-oye" aria-pressed="false"><i>${I.play}</i><span><b>Escuchar la radio</b><small></small></span></button>
+        <label class="cb-volumen" id="cb-emi-vol" hidden>${I.bocina}<input type="range" min="0" max="100" step="2" aria-label="Volumen de la radio, solo para ti"></label>
         <p class="cb-nota" id="cb-emi-vivo" hidden></p>
         <div class="cb-dos"><button type="button" class="cb-suave" id="cb-emi-salta">${IC.salta}Saltar esta</button><button type="button" class="cb-fuerte" id="cb-emi-pon">${I.lupa}Poner otra</button></div>
       </div>
@@ -52,7 +54,7 @@ const llana = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g
 const cuantas = (n) => (n === 1 ? '1 canción' : n + ' canciones');
 const revuelve = (l) => { l = l.slice(); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
 
-/** c: lo que presta la Cabina (presta), y además pide, enviar, entrar, zona(), np(), hizo(que, frase, datos), yo() → { fase }, misProgramas(), seVe() */
+/** c: lo que presta la Cabina (presta), y además pide, enviar, entrar, zona(), np(), hizo(que, frase, datos), yo() → { fase }, misProgramas(), seVe(), oir() → lo que se escucha aquí (oir.js), escuchar() → pone o quita la radio */
 export function montarEmisora(c) {
   const { $, I, hoja, cerrarHoja, tapar, atras, pide, limpiarTitulo } = c, poner = (e, t) => { if (e.textContent !== t) e.textContent = t; };
   const hacer = (e, clase, texto) => { const x = document.createElement(e); if (clase) x.className = clase; if (texto != null) x.textContent = texto; if (e === 'button') x.type = 'button'; return x; };
@@ -191,7 +193,7 @@ export function montarEmisora(c) {
     canciones(!l).then(pintarBusca, (x) => { if (x.cerrada) { cerrarBusca(); c.entrar(); } else alPie('No se pudieron traer las canciones. Revisa el internet.', true); });
   }
   function cerrarBusca() { if ($('eb').hidden) return; $('eb').hidden = true; buscando = false; pararOir(); tapar(false); atras.cerrar(cerrarBusca); }
-  function renglon(m, ...b) { const li = hacer('li'), o = hacer('button', 'cb-redondo cb-oir'), va = oye && oye.id === m.id, t = hacer('span', 'cb-emi-c'); o.innerHTML = va ? I.pausa : I.play; if (va) o.classList.add('on'); o.setAttribute('aria-label', (va ? 'Parar «' : 'Oír solo tú «') + m.t + '»'); o.onclick = () => oir(m); t.append(hacer('b', '', m.t), hacer('small', '', [m.a, corto(m.s)].filter(Boolean).join(' · '))); li.append(o, t, ...b); return li; }
+  function renglon(m, ...b) { const li = hacer('li'), o = hacer('button', 'cb-redondo cb-oir'), va = oyendo(m), t = hacer('span', 'cb-emi-c'); o.innerHTML = va ? I.pausa : I.play; if (va) o.classList.add('on'); o.setAttribute('aria-label', (va ? 'Parar «' : 'Oír solo tú «') + m.t + '»'); o.onclick = () => oir(m); t.append(hacer('b', '', m.t), hacer('small', '', [m.a, corto(m.s)].filter(Boolean).join(' · '))); li.append(o, t, ...b); return li; }
   function pintarBusca() {
     if (!buscando) return; const u = $('eb-l'), g = $('eb-g'), y = u.scrollTop; g.textContent = u.textContent = ''; if (!todas) { u.append(hacer('li', 'cb-vacio', 'Trayendo las canciones de la radio…')); return; } const d = listas.find((l) => l.id === paraLista), cu = (id) => todas.filter((x) => x.l.includes(id)).length;
     [['', 'Todas', todas.length]].concat(deMusica().filter((l) => l.id !== paraLista).map((l) => [l.id, l.name, cu(l.id)]).filter((x) => x[2])).forEach(([id, n, q]) => { const b = boton(n + ' ' + q, () => { lista = id; topeB = 80; u.scrollTop = 0; pintarBusca(); }, ''); b.setAttribute('aria-pressed', String(lista === id)); g.append(b); });
@@ -207,9 +209,10 @@ export function montarEmisora(c) {
   $('eb-q').oninput = () => { topeB = 80; $('eb-l').scrollTop = 0; pintarBusca(); }; $('eb-x').onclick = cerrarBusca;
   $('eb-ok').onclick = () => { const l = listas.find((x) => x.id === paraLista), m = [...marcadas].map((id) => todas.find((x) => x.id === id)).filter(Boolean); cerrarBusca(); if (l && m.length) haz(async () => { await meter(l, m, true); c.hizo('lista', 'Agregó ' + cuantas(m.length) + ' a la lista «' + l.name + '»', { lista: l.name, n: m.length }); return m.length === 1 ? '«' + m[0].t + '» ya está en la lista.' : 'Se agregaron ' + cuantas(m.length) + '.'; }); };
 
-  /* ---------------- oír: solo él, nunca al aire ---------------- */
-  let oye = null; function pararOir() { const o = oye; if (!o) return; oye = null; o.a.pause(); try { o.g.disconnect(); } catch (x) {} o.a.removeAttribute('src'); pintarBusca(); pintarLista(); }
-  function oir(m) { const ya = oye && oye.id === m.id; pararOir(); if (ya) return; const ctx = c.motor(), a = new Audio(), g = ctx.createGain(); ctx.createMediaElementSource(a).connect(g); g.connect(c.casa()); a.src = '/api/station/' + c.CFG.shortcode + '/file/' + m.id + '/play'; a.onended = a.onerror = () => { if (oye && oye.a === a) pararOir(); }; oye = { id: m.id, a, g }; a.play().catch(() => {}); pintarBusca(); pintarLista(); }
+  /* ---------------- oír: solo él, nunca al aire (oir.js) ---------------- */
+  const oyendo = (m) => c.oir().es('c' + m.id) && c.oir().suena();
+  function pararOir() { const o = c.oir(), k = o.va(); if (k && k.k[0] === 'c') o.parar(); }
+  function oir(m) { const o = c.oir(); if (oyendo(m)) { o.parar(); return; } o.tocar({ k: 'c' + m.id, t: m.t, a: m.a, u: '/api/station/' + c.CFG.shortcode + '/file/' + m.id + '/play', s: m.s }); }
 
   /* ======================================================================
      SUBIR MÚSICA
@@ -245,8 +248,16 @@ export function montarEmisora(c) {
   function va() {
     const a = suenaAhora(), v = vivo(), ahora = Date.now() / 1000; poner($('emi-t'), v === 'yo' ? 'Tú, en vivo' : a ? a.t : 'Mirando qué suena…'); poner($('emi-a'), v === 'yo' ? 'La programación espera a que termines' : a ? [a.a, v ? 'en vivo' : a.de ? 'de «' + a.de + '»' : ''].filter(Boolean).join(' · ') : '');
     const s = a && !v ? a.s : 0, p = s ? Math.max(0, Math.min(s, ahora - a.en)) : 0, b = $('emi-pr'); b.parentNode.hidden = !s; b.style.transform = `scaleX(${s ? p / s : 0})`; poner($('emi-r1'), s ? corto(p) : ''); poner($('emi-r2'), s ? corto(s) : ''); $('emi-r1').parentNode.hidden = !s;
-    const n = $('emi-vivo'); n.hidden = !v; if (v) poner(n, v === 'yo' ? 'Lo que pongas aquí suena cuando termines. Para poner música en tu programa, usa «Música».' : 'Está transmitiendo ' + v + '. Lo que pongas aquí suena cuando termine.'); $('emi-salta').hidden = !!v; const o = c.np() && c.np().listeners ? c.np().listeners.current || 0 : 0; $('emi-n').hidden = !o; poner($('emi-n'), o === 1 ? '1 oyente' : o + ' oyentes'); $('emi-salta').disabled = $('emi-pon').disabled = ocupado || e !== 'lista';
+    const n = $('emi-vivo'); n.hidden = !v; if (v) poner(n, v === 'yo' ? 'Lo que pongas aquí suena cuando termines. Para poner música en tu programa, usa «Música».' : 'Está transmitiendo ' + v + '. Lo que pongas aquí suena cuando termine.'); $('emi-salta').hidden = !!v; const o = c.np() && c.np().listeners ? c.np().listeners.current || 0 : 0; $('emi-n').hidden = !o; poner($('emi-n'), o === 1 ? '1 oyente' : o + ' oyentes'); $('emi-salta').disabled = $('emi-pon').disabled = ocupado || e !== 'lista'; pintarOye();
   }
+  /** El botón de escuchar. Lo que cambie aquí tarda unos segundos en oírse: se dice, para que no crea que no pasó nada. */
+  function pintarOye() {
+    const o = c.oir(), b = $('emi-oye'), si = o.radio() && o.suena(), mio = vivo() === 'yo', f = String(si); b.hidden = !o.hayRadio() || c.yo().fase === 'graba' || c.yo().fase === 'conectando';
+    if (b.dataset.va !== f) { b.dataset.va = f; b.setAttribute('aria-pressed', f); b.firstChild.innerHTML = si ? I.pausa : I.play; } poner(b.querySelector('b'), si ? 'Dejar de escuchar' : mio ? 'Oír cómo sale' : 'Escuchar la radio');
+    poner(b.querySelector('small'), si ? o.comoVa() || (mio ? 'Así te oyen, entre 20 segundos y un minuto detrás' : 'Lo que cambies aquí lo oyes unos segundos después') : mio ? 'Tu programa, como lo oyen todos' : 'Como la oyen todos ahora mismo'); $('emi-vol').hidden = !si || c.sinVolumen;
+  }
+  let visto = ''; function oido() { pintarOye(); const k = c.oir().va(), t = k ? k.k + k.pausa : ''; if (t !== visto) { visto = t; pintarBusca(); pintarLista(); } }
+  $('emi-oye').onclick = () => c.escuchar(); { const r = $('emi-vol').querySelector('input'); r.value = c.O.volRadio == null ? 100 : c.O.volRadio; r.oninput = () => c.oir().volumen(Number(r.value)); }
   function pintar() {
     const d = $('emi-dice'), z = $('p-radio'); z.dataset.e = e === 'cargando' && listas.length ? 'lista' : e; d.textContent = '';
     if (e === 'cerrada') { d.append(hacer('p', 'cb-aviso', 'Para administrar la radio, entra una vez al panel en este navegador y vuelve aquí.')); const a = hacer('a', 'cb-fuerte', 'Entrar al panel'); a.href = '/login'; a.target = '_blank'; a.rel = 'noopener'; d.append(a, boton('Ya entré', () => { e = 'nada'; traer(true); })); }
@@ -287,7 +298,7 @@ export function montarEmisora(c) {
   }
 
   return {
-    abrir: () => { dia = 0; if (e !== 'lista' || Date.now() - traida > 4000) traer(true); else pintar(); }, trae, abierta, tecla: (x) => { if (x.key !== 'Escape') return false; if (!$('eb').hidden) { cerrarBusca(); return true; } if (!$('el').hidden) { cerrarLista(); return true; } return false; },
+    oido, abrir: () => { dia = 0; if (e !== 'lista' || Date.now() - traida > 4000) traer(true); else pintar(); }, trae, abierta, tecla: (x) => { if (x.key !== 'Escape') return false; if (!$('eb').hidden) { cerrarBusca(); return true; } if (!$('el').hidden) { cerrarLista(); return true; } return false; },
     _: () => ({ e, cola, listas: listas.map((l) => ({ id: l.id, n: l.name, si: l.is_enabled, h: (l.schedule_items || []).length, c: l.num_songs, o: l.backend_options })), todas: todas ? todas.length : 0, aviso, ocupado, una })
   };
 }

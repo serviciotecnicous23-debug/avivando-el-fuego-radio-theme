@@ -13,6 +13,8 @@
    · Si pasa un buen rato con el fondo solo, se cede el aire a la programación. Cuando él regresa se vuelve a entrar con ese
      fondo y el micrófono cerrado: ni silencio, ni que lo oigan sin que él lo sepa.
    · Si aun así el teléfono duerme la página, la emisora deja de recibir y a los pocos segundos pone su programación.
+   Fuera del aire (v39), lo que suena por la mezcla también sigue con la pantalla apagada: una canción de la fila, un fondo o la
+   grabación que está revisando. Los programas guardados y la radio no lo necesitan: suenan aparte (oir.js).
    ========================================================================== */
 const RATO = 3 * 60000;   // lo que aguanta el fondo solo antes de ceder el aire
 /** Diez segundos de un tono tan grave y tan bajito que nadie lo oye (20 vibraciones por segundo). Con menos de cinco segundos, el teléfono
@@ -28,12 +30,29 @@ export function montarAusencia(c) {
   let velo = null, puesto = false, late = null, callada = 0, ocupado = 0, antes = 0, r = null, dicho = '', sueltaFondo = false;
 
   /* ---------------- que el teléfono no duerma la página ---------------- */
-  /** Se llama desde el toque de «Salir al aire»: los navegadores solo dejan sonar lo que empieza con un toque. */
-  function sostener() {
-    if (!velo) { velo = new Audio(URL.createObjectURL(casiNada())); velo.loop = true; velo.addEventListener('pause', () => { if (puesto) setTimeout(() => { if (puesto && velo.paused) velo.play().catch(() => {}); }, 250); }); }
-    puesto = true; velo.play().catch(() => {}); rotular();
+  /** Se llama la primera vez que se enciende el sonido, siempre desde un toque: el iPhone solo deja sonar después al que se alistó con uno. */
+  function preparar() {
+    if (velo) return; velo = new Audio(URL.createObjectURL(casiNada())); velo.loop = true; velo.addEventListener('pause', () => { if (puesto) setTimeout(() => { if (puesto && velo.paused) velo.play().catch(() => {}); }, 250); });
+    try { velo.load(); } catch (e) {}
   }
-  function soltar() { puesto = false; if (velo) velo.pause(); parar(); r = null; sueltaFondo = false; dicho = ''; const s = navigator.mediaSession; if (s) try { s.metadata = null; s.playbackState = 'none'; ['play', 'pause', 'nexttrack'].forEach((k) => s.setActionHandler(k, null)); } catch (e) {} }
+  /** Se llama desde el toque de «Salir al aire»: los navegadores solo dejan sonar lo que empieza con un toque. */
+  function sostener() { preparar(); aqui = null; va = false; dicho = ''; puesto = true; velo.play().catch(() => {}); rotular(); }
+  const limpiar = () => { dicho = ''; const s = navigator.mediaSession; if (s) try { s.metadata = null; s.playbackState = 'none'; ['play', 'pause', 'nexttrack'].forEach((k) => s.setActionHandler(k, null)); } catch (e) {} };
+  function soltar() { puesto = false; if (velo) velo.pause(); parar(); r = null; sueltaFondo = false; limpiar(); }
+
+  /* ---------------- fuera del aire, lo que suena por la mezcla ---------------- */
+  let aqui = null, va = false, quieta = 0;
+  /** x: { t, a, foto, alterna(), otra() } de lo que suena, o nada. «ajeno»: los botones de la pantalla bloqueada los tiene oir.js. En pausa se quedan diez minutos a mano. */
+  function deAqui(x, ajeno) {
+    if (puesto) return; const s = navigator.mediaSession;
+    if (ajeno) { if (va) velo.pause(); aqui = null; va = false; dicho = ''; return; }
+    if (!x) { if (va) { va = false; velo.pause(); quieta = Date.now(); if (s) s.playbackState = 'paused'; } else if (aqui && Date.now() - quieta > 600000) { aqui = null; limpiar(); } return; }
+    aqui = x; if (!va || velo.paused) { va = true; preparar(); velo.play().catch(() => {}); } if (!s) return; s.playbackState = 'playing'; const t = x.t + '|' + x.a + '|' + !!x.otra; if (t === dicho) return; dicho = t;
+    try {
+      s.metadata = new MediaMetadata({ title: x.t, artist: x.a || 'Avivando el Fuego Radio', album: 'Cabina · Avivando el Fuego', artwork: [{ src: x.foto || c.foto }] });
+      const tecla = () => { if (aqui) aqui.alterna(); setTimeout(c.otraVez, 200); }; s.setActionHandler('play', tecla); s.setActionHandler('pause', tecla); s.setActionHandler('nexttrack', x.otra ? () => aqui && aqui.otra && aqui.otra() : null);
+    } catch (e) {}
+  }
   /** Lo que se ve en la pantalla bloqueada. Al aire sus botones mueven la música y nunca cortan la transmisión; al grabar, ponen la pausa. */
   function rotular() {
     const s = navigator.mediaSession; if (!s || !puesto) return; const y = c.yo(), t = y.pausa ? 'Grabación en pausa' : y.graba ? 'Estás grabando' : 'Estás al aire', q = y.pausa ? 'Toca para seguir' : y.cancion ? 'Suena «' + y.cancion.t + '»' : y.mudo ? 'Micrófono cerrado' : 'Tu micrófono está abierto'; if (t + q === dicho) return; dicho = t + q;
@@ -67,5 +86,5 @@ export function montarAusencia(c) {
   /** Ya se oye su voz otra vez: el fondo que entró solo se va despacio. */
   function habla() { if (sueltaFondo) { sueltaFondo = false; c.son().pararFondo(5); } }
 
-  return { sostener, soltar, rotular, sale, vuelve, habla, _: () => ({ puesto, suena: !!velo && !velo.paused, r, sueltaFondo, dicho }) };
+  return { preparar, sostener, soltar, deAqui, sostiene: () => va, rotular, sale, vuelve, habla, _: () => ({ puesto, suena: !!velo && !velo.paused, r, sueltaFondo, dicho, aqui: va }) };
 }
