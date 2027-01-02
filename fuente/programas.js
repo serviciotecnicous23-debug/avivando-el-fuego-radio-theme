@@ -42,7 +42,7 @@ const largo = (s) => (s < 90 ? Math.round(s) + ' s' : s < 3600 ? Math.round(s / 
 const corto = (s) => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + z2(s % 60); };
 const punto = (t) => t.replace(/\.?$/, '.');   // «p. m.» ya trae el suyo
 const juntos = (l) => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1]);
-export { DIAS, enRadio, deNumero, aNumero, minutos, hora12, largo, corto, simple, filas, juntos as enLista, semana, sumar, toca, cuenta };   // los mismos para «La radio» (emisora.js)
+export { DIAS, enRadio, deNumero, aNumero, minutos, hora12, largo, corto, simple, punto, filas, juntos as enLista, semana, sumar, toca, cuenta };   // los mismos para «La radio» (emisora.js)
 
 /** Los días del calendario se cuentan sin horas, para que el cambio de horario no estorbe: «2027-01-09». */
 const dia = (y, m, d) => y + '-' + z2(m) + '-' + z2(d), deDia = (t) => { const [y, m, d] = t.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
