@@ -1,0 +1,29 @@
+/* ============================================================================
+   TU PROGRAMA · cuánto dura, la entrada y la despedida, avisar y guardarlo armado (v40)
+   ========================================================================== */
+#cb .cb-ajustes { display: grid; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.1); } #cb .cb-ajustes > * { min-width: 0; margin: 0; }
+#cb .cb-aj { position: relative; display: block; font-size: 14px; font-weight: 600; color: var(--suave); } #cb .cb-aj[hidden] { display: none; }
+#cb .cb-aj > button:first-child { display: block; width: 100%; padding: 0; border: 0; text-align: left; font-size: 14px; font-weight: 600; color: var(--suave); background: none; }
+#cb .cb-aj > button:first-child b { display: block; min-height: 50px; margin-top: 6px; padding: 0 44px 0 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 14px; font: 500 16px/50px var(--af-font); color: rgba(251,238,214,.62); background: rgba(10,3,20,.55) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffd36b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18V5.500l10-2V16'/%3E%3Ccircle cx='6.300' cy='18' r='2.700'/%3E%3Ccircle cx='16.300' cy='16' r='2.700'/%3E%3C/svg%3E") no-repeat right 12px center / 20px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.16); }
+#cb .cb-aj > button[data-hay=true]:first-child b { color: #fff; background-image: none; } #cb .cb-aj > .cb-x { position: absolute; right: 3px; bottom: 3px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; color: var(--suave); background: none; } #cb .cb-aj > .cb-x[hidden] { display: none; } #cb .cb-aj > .cb-x svg { width: 19px; height: 19px; }
+@media (hover: hover) { #cb .cb-aj > button:first-child:hover b { box-shadow: inset 0 0 0 1.5px rgba(255,170,60,.55); } #cb .cb-aj > .cb-x:hover { color: #fff; } }
+#cb .cb-armado { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin-top: 12px !important; } #cb .cb-armado[hidden] { display: none; } #cb .cb-armado .cb-enlace { min-height: 44px; font-size: 14.5px; text-align: left; } #cb .cb-armado span { font-size: 14px; font-weight: 600; color: var(--bien); } #cb #cb-desarma { color: var(--suave); }
+#cb .cb-fichas .cb-guardada { display: inline-flex; align-items: center; gap: 7px; } #cb .cb-guardada svg { flex: none; width: 15px; height: 15px; color: var(--oro); }
+
+/* bajo el reloj: lo que queda */
+#cb .cb-queda { display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; min-height: 44px; padding: 3px 15px; vertical-align: middle; border: 0; border-radius: 16px; line-height: 1.2; text-align: left; color: var(--tinta); background: var(--papel2); } #cb .cb-queda[hidden] { display: none; }
+#cb .cb-queda b { font-size: 15.5px; font-weight: 800; font-variant-numeric: tabular-nums; } #cb .cb-queda small { font-size: 12.5px; font-weight: 600; color: var(--suave) !important; }
+#cb .cb-reloj:not([hidden]):has(+ .cb-queda:not([hidden])) { display: inline-block; margin: 2px 10px 0 0 !important; vertical-align: middle; }
+#cb[data-tiempo=poco] .cb-queda { color: #2a1200; background: var(--ojo); } #cb[data-tiempo=poco] .cb-queda small { color: #5c3600 !important; }
+#cb:is([data-tiempo=ya], [data-tiempo=pasa]) .cb-queda { color: #fff; background: #b3261a; } #cb:is([data-tiempo=ya], [data-tiempo=pasa]) .cb-queda small { color: #ffdcd4 !important; }
+@media (max-width: 899px) {
+  #cb:not([data-vista=mic]) .cb-queda { display: none; } #cb:not([data-vista=mic]):is([data-tiempo=poco], [data-tiempo=ya], [data-tiempo=pasa]) .cb-queda:not([hidden]) { display: inline-flex; min-height: 32px; padding: 2px 11px; border-radius: 99px; } #cb:not([data-vista=mic]) .cb-queda small { display: none; }
+  #cb:not([data-vista=mic]):is([data-tiempo=poco], [data-tiempo=ya], [data-tiempo=pasa]) .cb-reloj { display: none; }
+  #cb[data-tiempo=poco] .cb-vivito { color: #2a1200 !important; background: var(--ojo) !important; } #cb:is([data-tiempo=ya], [data-tiempo=pasa]) .cb-vivito { color: #fff !important; background: #b3261a !important; }
+}
+
+/* ya en vivo: que lo sepan */
+#cb .cb-difunde { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 4px 8px; max-width: 440px; margin: 8px auto 4px; padding: 6px 10px 10px 14px; border-radius: 18px; text-align: left; background: var(--papel2); } #cb .cb-difunde[hidden] { display: none; }
+#cb .cb-difunde p { min-width: 0; grid-column: 1 / -1; margin-right: 44px; font-size: 14.5px; line-height: 38px; } #cb .cb-difunde { position: relative; } #cb .cb-difunde .cb-x { position: absolute; right: 4px; top: 3px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; color: var(--suave); background: none; } #cb .cb-difunde .cb-x svg { width: 18px; height: 18px; }
+#cb .cb-difunde .cb-suave { min-height: 46px; padding: 6px 8px; font-size: 14px; }
+#cb .cb-av-ya { display: block; margin-top: 4px; font-weight: 700; color: var(--ojo); } #cb .cb-pasa { margin: 10px 0 14px !important; padding: 12px 14px !important; border-radius: 14px; background: rgba(10,3,20,.5); user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; } #cb #cb-hoja-c > label:first-child { margin-top: 12px; }
