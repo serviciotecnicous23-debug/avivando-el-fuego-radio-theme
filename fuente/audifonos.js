@@ -69,7 +69,7 @@ export function montarAudifonos({ $, O, recordar, motor, suave, hoja, cerrarHoja
   }
 
   /* ---------------- encender y apagar ---------------- */
-  const conEco = () => { const f = yo().flujo; return !!f && f.getAudioTracks()[0].getSettings().echoCancellation === true; };
+  const conEco = () => { const f = yo().flujo, e = f && f.getAudioTracks()[0].getSettings().echoCancellation; return !!e && e !== 'false'; };   // true, o «all» si quita todo lo que suena en la computadora
   const sinEco = () => probando || si || (!!O.oirme && !bocina);
   const devolverEco = () => { if (yo().flujo && O.modo !== 'mesa' && !conEco() && !sinEco()) abrirMic(true); };
 

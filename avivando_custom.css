@@ -1,4 +1,4 @@
-/* AVIVANDO EL FUEGO · Radio · v36 · estilos. Se arma con armar.mjs desde fuente/ (repositorio avivando-el-fuego-radio-theme): no editar aquí. */
+/* AVIVANDO EL FUEGO · Radio · v37 · estilos. Se arma con armar.mjs desde fuente/ (repositorio avivando-el-fuego-radio-theme): no editar aquí. */
 :root{--af-violet-deep:#13062a;--af-violet:#2d1147;--af-violet-mid:#4a2070;--af-violet-soft:#6b3290;--af-fire-deep:#cc1100;--af-fire:#ff4500;--af-fire-mid:#ff6b00;--af-fire-soft:#ff8800;--af-amber:#ffaa00;--af-gold:#ffd700;
 --af-gold-light:#ffe066;--af-ink:#f7e9c8;--af-muted:rgba(247,233,200,.62);--af-card:rgba(36,14,58,.55);--af-card-brd:rgba(255,107,0,.32);--af-font:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;--af-display:"Inter","\
 Arial Black",Impact,sans-serif}html,body{background:radial-gradient(120% 80% at 50% -10%,var(--af-violet-soft) 0%,var(--af-violet) 32%,var(--af-violet-deep) 64%,#08020f 100%) fixed,#08020f!important;color:var(--af-ink)!important;
@@ -472,4 +472,5 @@ max-width:260px}#cb :is(.cb-emi,.cb-eh) .cb-dos>*{min-width:0}#cb #cb-emi-resto[
 font-size:14.5px!important;line-height:1.35;text-align:center}#cb .cb-eh .cb-bib-pie p:empty{display:none}#cb .cb-eh .cb-bib-pie .cb-fuerte{flex:1}}@media(min-width:900px){#cb[data-vista=radio] .cb-emi{gap:16px;grid-template-columns:minmax(0,1fr)}
 #cb .cb-emi-col{gap:16px}#cb #cb-emi-dice{position:sticky;top:12px;z-index:3}#cb #cb-emi-dice .cb-aviso{box-shadow:0 10px 26px #08020f80}}@media(min-width:1180px){#cb[data-vista=radio] .cb-emi{grid-template-columns:repeat(2,minmax(0,1fr))}
 #cb #cb-emi-dice{grid-column:1 / -1}}@media(min-width:1560px){#cb[data-vista=radio] .cb-emi{grid-template-columns:repeat(3,minmax(0,1fr))}#cb[data-vista=radio] .cb-emi[data-e=lista] .cb-emi-col:last-of-type{display:contents}}
-@media(prefers-reduced-motion:reduce){#cb .cb-emi-sw :is(i,i:after){transition:none}}
+@media(prefers-reduced-motion:reduce){#cb .cb-emi-sw :is(i,i:after){transition:none}}#cb .cb-app{margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,170,60,.16)}#cb .cb-app[hidden]{display:none}#cb .cb-app .cb-suave{
+width:100%}#cb .cb-otra{width:100%;margin-top:8px}#cb .cb-otra[hidden]{display:none}
